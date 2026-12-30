@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -20,9 +21,10 @@ class ImportManager(private val context:Context,private val store:LibraryStore,p
     val state=current.asStateFlow()
     private var job:Job?=null
     private fun start(message:String,task:suspend ()->ImportedArticle) {
-        if(job?.isActive==true)return
-        current.value=ImportState.Running(message)
-        job=scope.launch {
+        // Cancellation can leave a parser or storage write unwinding on IO.
+        if(job?.isCompleted==false)return
+        job=scope.launch(start=CoroutineStart.UNDISPATCHED) {
+            current.value=ImportState.Running(message)
             try {
                 val article=store.add(task())
                 current.value=ImportState.Done(article.id)

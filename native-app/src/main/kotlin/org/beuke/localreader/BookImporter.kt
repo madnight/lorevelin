@@ -22,7 +22,6 @@ import java.io.File
 import java.io.IOException
 import java.net.URI
 import java.util.zip.ZipFile
-import kotlin.math.min
 import kotlin.math.sqrt
 
 class BookImporter(private val context: Context, private val io: CoroutineDispatcher = Dispatchers.IO) {
@@ -141,13 +140,14 @@ class BookImporter(private val context: Context, private val io: CoroutineDispat
                             if(text.count(Char::isLetter)>=12)append(result,text)
                             else {
                                 if(ocr==null) {
+                                    val data=ocrData()
                                     val engine=TessBaseAPI()
-                                    if(!engine.init(ocrData().absolutePath,"eng+deu")){engine.recycle();throw IOException("Local OCR initialization failed")}
-                                    ocr=engine
+                                    ocr=engine // The outer finally owns it even if init throws.
+                                    if(!engine.init(data.absolutePath,"eng+deu"))throw IOException("Local OCR initialization failed")
                                 }
                                 renderer.openPage(n-1).use { page ->
-                                    val ratio=min(2.0,sqrt(MAX_PIXELS.toDouble()/(page.width.toLong()*page.height)))
-                                    val bmp=Bitmap.createBitmap((page.width*ratio).toInt().coerceAtLeast(1),(page.height*ratio).toInt().coerceAtLeast(1),Bitmap.Config.ARGB_8888)
+                                    val (width,height)=ocrDimensions(page.width,page.height)
+                                    val bmp=Bitmap.createBitmap(width,height,Bitmap.Config.ARGB_8888)
                                     try {
                                         bmp.eraseColor(Color.WHITE)
                                         page.render(bmp,null,null,PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
@@ -167,4 +167,15 @@ class BookImporter(private val context: Context, private val io: CoroutineDispat
         val text=result.toString()
         ImportedArticle(name.substringBeforeLast('.'),text,VoiceLanguage.detect(text))
     }
+}
+
+internal fun ocrDimensions(width:Int,height:Int):Pair<Int,Int> {
+    require(width>0 && height>0) { "Invalid PDF page dimensions" }
+    val budget=BookImporter.MAX_PIXELS
+    // After rounding the short side up to one pixel, the long side alone
+    // must still fit within the budget.
+    val ratio=minOf(2.0,sqrt(budget.toDouble()/(width.toLong()*height)),budget.toDouble()/maxOf(width,height))
+    val w=(width*ratio).toInt().coerceAtLeast(1)
+    val h=(height*ratio).toInt().coerceIn(1,(budget/w).toInt())
+    return w to h
 }

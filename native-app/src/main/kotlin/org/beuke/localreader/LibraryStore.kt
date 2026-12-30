@@ -93,55 +93,68 @@ class LibraryStore(context: Context, private val io: CoroutineDispatcher = Dispa
             if (index.baseFile.exists() || File(index.baseFile.path+".bak").exists()) mutable.value = decode(JSONObject(index.readFully().toString(StandardCharsets.UTF_8)))
             else {
                 val list = mutableListOf<Article>()
-                if (legacy.baseFile.exists() || File(legacy.baseFile.path+".bak").exists()) {
-                    require(legacy.baseFile.length() <= 64L*1024*1024) { "Legacy library exceeds migration limit" }
-                    // Stream one legacy article at a time; full book text is never loaded for
-                    // the entire library. Unknown fields are skipped rather than retained.
-                    legacy.openRead().bufferedReader(Charsets.UTF_8).use { input ->
-                        JsonReader(input).use { reader ->
-                            reader.beginArray()
-                            var count=0
-                            while(reader.hasNext()) {
-                                require(++count<=10000)
-                                reader.beginObject()
-                                var text=""
-                                var title=""
-                                var oldTag=""
-                                var url:String?=null
-                                var voice="auto"
-                                var complete=false
-                                var explicit=Double.NaN
-                                var oldIndex=0
-                                var fraction=0.0
-                                fun readString():String=if(reader.peek()==JsonToken.NULL){reader.nextNull();""}else reader.nextString()
-                                while(reader.hasNext()) when(reader.nextName()) {
-                                    "text" -> text=readString()
-                                    "title" -> title=readString()
-                                    "lang" -> oldTag=readString()
-                                    "url" -> url=readString().takeIf(String::isNotBlank)
-                                    "voice" -> voice=readString().ifBlank { "auto" }
-                                    "complete" -> if(reader.peek()==JsonToken.BOOLEAN)complete=reader.nextBoolean() else reader.skipValue()
-                                    "progressEstimate" -> if(reader.peek()==JsonToken.NUMBER)explicit=reader.nextDouble() else reader.skipValue()
-                                    "index" -> if(reader.peek()==JsonToken.NUMBER)oldIndex=reader.nextInt() else reader.skipValue()
-                                    "fraction" -> if(reader.peek()==JsonToken.NUMBER)fraction=reader.nextDouble() else reader.skipValue()
-                                    else -> reader.skipValue()
-                                }
-                                reader.endObject()
-                                if(text.isBlank())continue
-                                require(text.length<=ReadingPlan.MAX_TEXT) { "Legacy article exceeds supported size; original library retained" }
-                                val lang=if(oldTag.isBlank())VoiceLanguage.detect(text)else VoiceLanguage.fromTag(oldTag)
-                                val approximate=if(explicit.isFinite())explicit else ReadingPlan.create(text,lang).progress(Position(oldIndex,fraction))
-                                val id=UUID.randomUUID().toString()
-                                write(AtomicFile(bodyFile(id)),text)
-                                list+=Article(id,title.ifBlank{text.take(70)}.take(512),lang,url,
-                                    estimatedSeconds(text,lang),voice,if(complete)1.0 else approximate.coerceIn(0.0,1.0),complete)
-                            }
-                            reader.endArray()
-                        }
-                    }
+                // Until the index is committed, these files belong only to this attempt.
+                val staged = mutableListOf<AtomicFile>()
+                try {
+                    migrateLegacy(list, staged)
+                    commit(LibraryState(list,list.firstOrNull { !it.complete && it.progress > 0 }?.id,true))
+                } catch (e: Exception) {
+                    // Keep the legacy library as the recovery copy for a retry.
+                    staged.forEach { it.delete() }
+                    throw e
                 }
-                // Never delete the original library: it is the user's recovery copy.
-                commit(LibraryState(list,list.firstOrNull { !it.complete && it.progress > 0 }?.id,true))
+            }
+        }
+    }
+
+    private fun migrateLegacy(list: MutableList<Article>, staged: MutableList<AtomicFile>) {
+        if (legacy.baseFile.exists() || File(legacy.baseFile.path+".bak").exists()) {
+            // Stream one legacy article at a time; full book text is never loaded for
+            // the entire library. Unknown fields are skipped rather than retained.
+            legacy.openRead().use { input ->
+                require(input.channel.size() <= 64L*1024*1024) { "Legacy library exceeds migration limit" }
+                JsonReader(input.bufferedReader(Charsets.UTF_8)).use { reader ->
+                    reader.beginArray()
+                    var count=0
+                    while(reader.hasNext()) {
+                        require(++count<=10000)
+                        reader.beginObject()
+                        var text=""
+                        var title=""
+                        var oldTag=""
+                        var url:String?=null
+                        var voice="auto"
+                        var complete=false
+                        var explicit=Double.NaN
+                        var oldIndex=0
+                        var fraction=0.0
+                        fun readString():String=if(reader.peek()==JsonToken.NULL){reader.nextNull();""}else reader.nextString()
+                        while(reader.hasNext()) when(reader.nextName()) {
+                            "text" -> text=readString()
+                            "title" -> title=readString()
+                            "lang" -> oldTag=readString()
+                            "url" -> url=readString().takeIf(String::isNotBlank)
+                            "voice" -> voice=readString().ifBlank { "auto" }
+                            "complete" -> if(reader.peek()==JsonToken.BOOLEAN)complete=reader.nextBoolean() else reader.skipValue()
+                            "progressEstimate" -> if(reader.peek()==JsonToken.NUMBER)explicit=reader.nextDouble() else reader.skipValue()
+                            "index" -> if(reader.peek()==JsonToken.NUMBER)oldIndex=reader.nextInt() else reader.skipValue()
+                            "fraction" -> if(reader.peek()==JsonToken.NUMBER)fraction=reader.nextDouble() else reader.skipValue()
+                            else -> reader.skipValue()
+                        }
+                        reader.endObject()
+                        if(text.isBlank())continue
+                        require(text.length<=ReadingPlan.MAX_TEXT) { "Legacy article exceeds supported size; original library retained" }
+                        val lang=if(oldTag.isBlank())VoiceLanguage.detect(text)else VoiceLanguage.fromTag(oldTag)
+                        val approximate=if(explicit.isFinite())explicit else ReadingPlan.create(text,lang).progress(Position(oldIndex,fraction))
+                        val id=UUID.randomUUID().toString()
+                        val body = AtomicFile(bodyFile(id))
+                        staged.add(body)
+                        write(body,text)
+                        list+=Article(id,title.ifBlank{text.take(70)}.take(512),lang,url,
+                            estimatedSeconds(text,lang),voice,if(complete)1.0 else approximate.coerceIn(0.0,1.0),complete)
+                    }
+                    reader.endArray()
+                }
             }
         }
     }

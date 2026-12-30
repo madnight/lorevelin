@@ -10,6 +10,9 @@ import android.graphics.pdf.PdfDocument
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.yield
+import kotlin.coroutines.CoroutineContext
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -65,6 +68,54 @@ class NativeReaderTest {
             assertTrue(reopened.state.value.articles.isEmpty())
         }finally{root.deleteRecursively()}
     }
+    @Test fun failedMigrationLeavesNoPartialLibraryAndCanRetry()=runBlocking {
+        val root=File(context.cacheDir,"migration-retry-${System.nanoTime()}").apply{mkdirs()}
+        val isolated=object:ContextWrapper(context){override fun getFilesDir():File=root}
+        try {
+            val legacy=File(root,"library.json")
+            val article="""{"title":"First","text":"Some saved text"}"""
+            val invalid="[$article,false]"
+            legacy.writeText(invalid)
+            val store=LibraryStore(isolated)
+            repeat(2) {
+                try {store.initialize();fail("Expected invalid legacy entry to fail migration")}
+                catch(_:IllegalStateException) { /* false is not an article object */ }
+                assertFalse(store.state.value.ready)
+                assertEquals(invalid,legacy.readText())
+                assertTrue(File(root,"library-v2").listFiles()?.isEmpty()==true)
+            }
+            legacy.writeText("[$article]")
+            store.initialize()
+            assertEquals("Some saved text",store.text(store.state.value.articles.single().id))
+        } finally {root.deleteRecursively()}
+    }
+
+    @Test fun cancellationDoesNotAdmitAnOverlappingImport()=runBlocking {
+        val root=File(context.cacheDir,"import-cancel-${System.nanoTime()}").apply{mkdirs()}
+        val isolated=object:ContextWrapper(context){override fun getFilesDir():File=root}
+        val pending=ArrayDeque<Runnable>()
+        val io=object:CoroutineDispatcher(){
+            override fun dispatch(context:CoroutineContext,block:Runnable){pending.addLast(block)}
+        }
+        val store=LibraryStore(isolated,io)
+        val imports=ImportManager(isolated,store,this)
+        val article=ImportedArticle("Sample","Test text",VoiceLanguage.ENGLISH)
+        try {
+            imports.text(article)
+            yield() // Allow the import to reach the queued IO boundary.
+            imports.cancel()
+            imports.text(article)
+            while(pending.isNotEmpty())pending.removeFirst().run()
+            yield()
+            assertEquals(ImportState.Idle,imports.state.value)
+            assertTrue(store.state.value.articles.isEmpty())
+            imports.text(article)
+            while(pending.isNotEmpty())pending.removeFirst().run()
+            yield()
+            assertEquals(ImportState.Done(store.state.value.articles.single().id),imports.state.value)
+        } finally {root.deleteRecursively()}
+    }
+
     @Test fun realEpubReadingOrder()=runBlocking {
         val f=File.createTempFile("test",".epub",context.cacheDir)
         try{

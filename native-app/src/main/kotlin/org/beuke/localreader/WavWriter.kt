@@ -11,6 +11,7 @@ class WavWriter(val file: File, private val maxBytes: Long = 0xfffffff0L - 44L, 
     private val out = RandomAccessFile(file,"rw")
     private var bytes=resumeBytes
     private var closed=false
+    private val buf=ByteBuffer.allocate(64*1024).order(ByteOrder.LITTLE_ENDIAN)
     init {
         try {
             require(resumeBytes in 0..maxBytes && resumeBytes % 2L==0L)
@@ -25,7 +26,7 @@ class WavWriter(val file: File, private val maxBytes: Long = 0xfffffff0L - 44L, 
         val amount=(end-start)*2L
         if(bytes+amount>maxBytes)throw IOException("WAV exceeds the file size limit")
         if(file.parentFile?.usableSpace?.let { it < amount + 1024*1024 } == true) throw IOException("Insufficient storage space")
-        val buf=ByteBuffer.allocate(64*1024).order(ByteOrder.LITTLE_ENDIAN)
+        buf.clear()
         for(i in start until end) {
             val s=pcm[i].takeIf(Float::isFinite)?.coerceIn(-1f,1f) ?: 0f
             buf.putShort((s*(if(s<0)32768 else 32767)).toInt().toShort())

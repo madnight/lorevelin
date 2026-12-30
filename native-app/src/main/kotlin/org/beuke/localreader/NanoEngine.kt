@@ -197,9 +197,10 @@ class NanoEngine(private val context: Context, private val cpu: CoroutineDispatc
                                 val wave=(result.get(0) as OnnxTensor).floatBuffer
                                 val dur=(result.get(1) as OnnxTensor).longBuffer
                                 require(wave.remaining() in 1..(24_000*90)) { "Unexpected audio segment length" }
+                                require(dur.remaining() in 1..1024) { "Unexpected duration tensor length" }
                                 val totalFrames=LongArray(dur.remaining()).also { dur.get(it) }
                                 val raw=FloatArray(wave.remaining()).also { wave.get(it) }
-                                require(raw.all(Float::isFinite) && totalFrames.size in 1..1024 && totalFrames.all { it in 0..10000 })
+                                require(raw.all(Float::isFinite) && totalFrames.all { it in 0..10000 })
                                 val spf=(raw.size.toDouble()/totalFrames.sum().coerceAtLeast(1)).toInt().coerceAtLeast(1)
                                 val trimEnd=((totalFrames.last()-1).coerceAtLeast(0)*spf).coerceAtMost(raw.size.toLong()).toInt()
                                 val end=(raw.size-trimEnd).takeIf { it>spf } ?: raw.size
