@@ -4,6 +4,10 @@
 
 Lorevelin turns pasted text and web articles into spoken audio. It extracts the readable content of a page, keeps your articles in a local library, and remembers where you stopped listening. Speech synthesis runs entirely on the device using the bundled open-source Mesmer Heart v3 CPU WebAssembly engine, without accounts, cloud TTS services, subscriptions, or WebGPU.
 
+[![Android CI](https://github.com/madnight/lorevelin/actions/workflows/android.yml/badge.svg)](https://github.com/madnight/lorevelin/actions/workflows/android.yml)
+
+**Download:** [latest signed APK release](https://github.com/madnight/lorevelin/releases/latest).
+
 ## Screenshots
 
 <p align="center">
@@ -26,7 +30,7 @@ The screenshots show the actual responsive app interface rendered in Firefox at 
 
 ## Getting started
 
-1. Build the APK using the steps below and install it on an Android device.
+1. Download the signed APK from [Releases](https://github.com/madnight/lorevelin/releases), or build it using the steps below, and install it on Android.
 2. Select **Add** and choose **Article URL** or **Paste text**.
 3. For an article URL, use an English Wikipedia page or another publicly accessible HTTPS article.
 4. Save the article and select **Listen**. Pause or seek whenever necessary.
@@ -104,6 +108,12 @@ python3 tests/browser.py
 ```
 
 The test writes screenshots into `dist/`. Set `CHROMIUM_EXECUTABLE` to a local Chromium executable to use Chromium instead.
+
+## CI and release workflow
+
+GitHub Actions builds and checks the APK on pushes to main and pull requests, runs extraction and real CPU-WASM browser tests, and uploads debug/unsigned APKs, checksums and screenshots as workflow artifacts. Debug APKs use a temporary development key and are not the public release or a substitute for updates.
+
+A versioned release on main has a matching `releases/vX.Y.Z.json` with the immutable staging commit, APK hash, and release certificate fingerprint, plus Markdown release notes. The private key remains offline. An authorized maintainer builds and signs the corresponding APK locally using the same key, stages only that publicly distributable APK on a separate release branch, and pins its commit in the release configuration. CI verifies the SHA-256, certificate, version and every APK payload entry against the independently compiled unsigned build before creating a GitHub Release. Existing releases are never overwritten.
 
 ## License and dependencies
 

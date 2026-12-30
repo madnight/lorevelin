@@ -1,0 +1,158 @@
+name: Android CI and release
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Set up Android toolchain
+        run: |
+          echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"
+          sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
+      - name: Compile and verify APK
+        run: ./build.sh
+      - name: Test article extraction
+        run: |
+          mkdir -p dist/testclasses
+          javac -cp ".deps/jsoup-1.18.3.jar" -d dist/testclasses src/org/beuke/localreader/ArticleExtractor.java tests/ExtractorTest.java tests/LiveFixture.java
+          java -cp "dist/testclasses:.deps/jsoup-1.18.3.jar" ExtractorTest
+      - name: Test the actual WASM engine and reader UI
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install playwright==1.62.0
+          .venv/bin/python -m playwright install --with-deps firefox
+          .venv/bin/python tests/browser.py
+      - name: Prepare CI artifacts
+        run: |
+          mkdir -p ci-artifacts
+          cp dist/Lorevelin.apk ci-artifacts/Lorevelin-debug.apk
+          cp dist/aligned.apk ci-artifacts/Lorevelin-unsigned.apk
+          cp dist/library.png dist/playback.png ci-artifacts/
+          (cd ci-artifacts && sha256sum *.apk > SHA256SUMS)
+      - name: Upload build and screenshots
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: lorevelin-ci-${{ github.sha }}
+          path: ci-artifacts/
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Check out source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Determine release version
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(python3 -c 'import xml.etree.ElementTree as E; print(E.parse("AndroidManifest.xml").getroot().get("{http://schemas.android.com/apk/res/android}versionName"))')
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          tag="v$version"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          # Ordinary commits do not replace an immutable published release.
+          if gh release view "$tag" > /dev/null 2>&1; then
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          elif [[ -f "releases/$tag.json" && -f "releases/$tag.md" ]]; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+            python3 - "$tag" >> "$GITHUB_OUTPUT" <<'PY'
+          import json, re, sys
+          from pathlib import Path
+          config = json.loads(Path("releases", sys.argv[1] + ".json").read_text())
+          for k, pattern in {"staging_commit": r"[0-9a-f]{40}", "sha256": r"[0-9a-f]{64}", "certificate_sha256": r"[0-9a-f]{64}"}.items():
+              value = config[k]
+              if not re.fullmatch(pattern, value):
+                  raise ValueError(f"Invalid {k}")
+              print(f"{k}={value}")
+          PY
+          else
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "No signed release provisioned for $tag; CI artifacts remain available."
+          fi
+      - name: Download independently built APK
+        if: steps.version.outputs.publish == 'true'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: lorevelin-ci-${{ github.sha }}
+          path: ci-artifacts
+      - name: Retrieve pre-signed release by immutable Git reference
+        if: steps.version.outputs.publish == 'true'
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ steps.version.outputs.staging_commit }}
+          path: signed-staging
+          persist-credentials: false
+      - name: Verify the release package and signature
+        if: steps.version.outputs.publish == 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          EXPECTED_SHA: ${{ steps.version.outputs.sha256 }}
+          EXPECTED_CERT: ${{ steps.version.outputs.certificate_sha256 }}
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          sdkmanager --install "build-tools;35.0.0"
+          BT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}/build-tools/35.0.0"
+          mkdir -p release-artifacts
+          APK="release-artifacts/Lorevelin-$VERSION.apk"
+          cp "signed-staging/release/Lorevelin-$VERSION.apk" "$APK"
+          echo "$EXPECTED_SHA  $APK" | sha256sum -c -
+          "$BT/apksigner" verify --verbose --print-certs "$APK" | tee release-artifacts/signature.txt
+          grep -Fx "Signer #1 certificate SHA-256 digest: $EXPECTED_CERT" release-artifacts/signature.txt
+          "$BT/aapt" dump badging "$APK" | grep -F "package: name='org.beuke.localreader'" | grep -F "versionName='$VERSION'"
+          # Compare every payload entry with the CI-built unsigned APK,
+          # excluding only APK signing metadata and ZIP container metadata.
+          python3 - "$APK" ci-artifacts/Lorevelin-unsigned.apk <<'PY'
+          from zipfile import ZipFile
+          from hashlib import sha256
+          import re, sys
+          def contents(path):
+              with ZipFile(path) as z:
+                  assert len(set(z.namelist())) == len(z.namelist()), "Duplicate ZIP entries"
+                  return {n: sha256(z.read(n)).hexdigest() for n in z.namelist() if not re.fullmatch(r'META-INF/(MANIFEST\.MF|[^/]+\.(SF|RSA|DSA|EC))', n, re.IGNORECASE)}
+          signed, unsigned = map(contents, sys.argv[1:])
+          if signed != unsigned:
+              print("Mismatched entries:", sorted(k for k in signed.keys() | unsigned.keys() if signed.get(k) != unsigned.get(k)))
+              raise SystemExit("Signed APK does not match the independent CI build")
+          print("Signed APK payload exactly matches the CI build.")
+          PY
+          (cd release-artifacts && sha256sum Lorevelin-*.apk > SHA256SUMS)
+      - name: Publish GitHub release
+        if: steps.version.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          gh release create "$TAG" \
+            "release-artifacts/Lorevelin-$VERSION.apk" \
+            release-artifacts/SHA256SUMS release-artifacts/signature.txt \
+            --target "$GITHUB_SHA" --title "Lorevelin $TAG" --notes-file "releases/$TAG.md"
