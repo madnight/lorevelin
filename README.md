@@ -88,7 +88,7 @@ The native app retrieves HTML and extracts text; it does not display arbitrary e
 
 ## Testing
 
-The APK build and v2/v3 signature checks have passed. Extraction was tested with an automated HTML fixture and downloaded English Wikipedia HTML (General relativity, about 62,000 characters extracted). The responsive UI was tested in Firefox with actual WASM inference and non-silent PCM, a simulated audio-output clock, and assertions for saving, pause/resume, next segment, completion, reopening, multiple articles and deletion. This does not constitute a native Android/WebView or physical audio-device test. On-device import and playback should be checked on the target device.
+The APK build and v2/v3 signature checks have passed. Extraction was tested with an automated HTML fixture and downloaded English Wikipedia HTML (General relativity, about 62,000 characters extracted). The responsive UI was tested in Firefox with actual WASM inference and non-silent PCM, a simulated audio-output clock, and assertions for saving, pause/resume, next segment, completion, reopening, multiple articles and deletion. The browser test uses a simulated output clock. A separate Android 15 emulator instrumentation job exercises the real native WebView, offline speech playback and progress, Activity recreation, seeking, completion, filters, and the native URL-import bridge. Physical audio-device playback and live web import should still be checked on the target device.
 
 Run the fixture test after building:
 
@@ -99,6 +99,12 @@ javac -cp ".deps/jsoup-1.18.3.jar" -d dist/testclasses \
 java -cp "dist/testclasses:.deps/jsoup-1.18.3.jar" ExtractorTest
 ```
 
+Run the JavaScript unit tests:
+
+```sh
+node --test tests/model.test.mjs
+```
+
 Run the browser regression:
 
 ```sh
@@ -107,13 +113,13 @@ python3 -m playwright install firefox
 python3 tests/browser.py
 ```
 
-The test writes screenshots into `dist/`. Set `CHROMIUM_EXECUTABLE` to a local Chromium executable to use Chromium instead.
+The test writes screenshots into `dist/`. Set `CHROMIUM_EXECUTABLE` to a local Chromium executable to use Chromium instead. The native instrumentation test APK is built with `tests/android/build.sh` after a debug build; the CI emulator installs both APKs signed with the same temporary debug key and runs the test with `adb shell am instrument`. Emulator logs are uploaded separately.
 
 ## CI and release workflow
 
-GitHub Actions builds and checks the APK on pushes to main and pull requests, runs extraction and real CPU-WASM browser tests, and uploads debug/unsigned APKs, checksums and screenshots as workflow artifacts. Debug APKs use a temporary development key and are not the public release or a substitute for updates.
+GitHub Actions builds and checks the APK on pushes to main and pull requests, runs Java and JavaScript unit tests and real CPU-WASM browser integration tests, then executes Android emulator instrumentation against the same debug APK. It uploads debug/unsigned/test APKs, checksums, screenshots and native logs as workflow artifacts. Debug APKs use a temporary development key and are not the public release or a substitute for updates.
 
-A versioned release on main has a matching `releases/vX.Y.Z.json` with the immutable staging commit, APK hash, and release certificate fingerprint, plus Markdown release notes. The private key remains offline. An authorized maintainer builds and signs the corresponding APK locally using the same key, stages only that publicly distributable APK on a separate release branch, and pins its commit in the release configuration. CI verifies the SHA-256, certificate, version and every APK payload entry against the independently compiled unsigned build before creating a GitHub Release. Existing releases are never overwritten.
+A versioned release on main has a matching `releases/vX.Y.Z.json` with the immutable staging commit, APK hash, and release certificate fingerprint, plus Markdown release notes. The private key remains offline. An authorized maintainer builds and signs the corresponding APK locally using the same key, stages only that publicly distributable APK on a separate release branch, and pins its commit in the release configuration. CI verifies the SHA-256, certificate, version and every APK payload entry against the independently compiled unsigned build before creating a GitHub Release. Both build and native-integration jobs must succeed before publishing future releases. Existing releases are never overwritten.
 
 ## License and dependencies
 

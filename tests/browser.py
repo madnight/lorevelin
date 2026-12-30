@@ -46,6 +46,9 @@ try:
   assert page.evaluate('window.pcmPeak')>.01
   print('PAUSE saved',data['index'],data['fraction'],'PCM peak',page.evaluate('window.pcmPeak'))
   page.screenshot(path=str(root/'dist/playback.png'))
+  page.locator('#seek').evaluate("(slider)=>{slider.value=600;slider.dispatchEvent(new Event('input'));slider.dispatchEvent(new Event('change'));}")
+  expect(page.locator('#progress-label')).to_have_text('60% listened')
+  assert page.evaluate("JSON.parse(localStorage.getItem('reader.library'))")[0]['index']>=1
   page.reload()
   page.get_by_role('button',name='Test article',exact=False).click()
   assert 'Resume' in page.locator('#play').inner_text()
@@ -56,6 +59,14 @@ try:
   page.locator('#back').click();page.locator('#add').click();page.locator('#text-tab').click();page.locator('#title').fill('Second article');page.locator('#paste').fill('Another separate article to keep in the library.');page.locator('#save').click();page.locator('#back').click()
   assert page.locator('.card').count()==2
   page.screenshot(path=str(root/'dist/library.png'))
+  page.locator('[data-filter=complete]').click()
+  assert page.locator('.card').count()==1
+  assert 'Test article' in page.locator('.card').inner_text()
+  page.locator('[data-filter=active]').click()
+  assert page.locator('.card').count()==1
+  assert 'Second article' in page.locator('.card').inner_text()
+  page.locator('[data-filter=all]').click()
+  assert page.locator('.card').count()==2
   page.get_by_role('button',name='Second article',exact=False).click()
   page.once('dialog',lambda dialog:dialog.accept())
   page.locator('#delete').click();assert page.locator('.card').count()==1
