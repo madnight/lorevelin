@@ -35,7 +35,7 @@ import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
-@OptIn(ExperimentalMaterial3Api::class,ExperimentalFoundationApi::class)
+@OptIn(ExperimentalMaterial3Api::class,ExperimentalFoundationApi::class,ExperimentalLayoutApi::class)
 @UnstableApi
 class ReaderActivity : ComponentActivity() {
     private val incoming=mutableStateOf<String?>(null)
@@ -246,7 +246,7 @@ class ReaderActivity : ComponentActivity() {
                         TextButton(onClick={command(ReaderCommands.STEP,Bundle().apply{putInt("delta",1)})},enabled=isCurrent){Text("Next")}
                     }
                     if(isCurrent)Text(playback.message)
-                    Row(horizontalArrangement=Arrangement.spacedBy(4.dp)) {
+                    FlowRow(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp)) {
                         TextButton(enabled=!blockingExport&&!activeImport&&export !is ExportState.Ready,onClick={
                             if(isCurrent)command(ReaderCommands.CLOSE,Bundle.EMPTY){app.export.start(currentArticle)}
                             else if(playback.articleId!=null)command(ReaderCommands.CLOSE,Bundle.EMPTY){app.export.start(currentArticle)}

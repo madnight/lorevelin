@@ -26,6 +26,13 @@ class ComposeReaderTest {
         compose.waitUntil(15000) { duration.isDisplayed() }
         compose.onNodeWithText("Native UI fixture", useUnmergedTree = true).assertIsDisplayed()
         duration.assertIsDisplayed()
+        // All reader action labels must remain horizontal on a narrow phone.
+        for (label in listOf("Download WAV", "Mark complete", "Delete")) {
+            val node = compose.onNodeWithText(label, useUnmergedTree = true)
+            node.assertIsDisplayed()
+            val bounds = node.fetchSemanticsNode().boundsInRoot
+            check(bounds.width > bounds.height) { "Wrapped or clipped reader action: $label ($bounds)" }
+        }
         capture("native-reader.png")
         compose.onNodeWithText("Library",substring=false).performClick()
         compose.onNodeWithText("Native UI fixture").assertExists()
