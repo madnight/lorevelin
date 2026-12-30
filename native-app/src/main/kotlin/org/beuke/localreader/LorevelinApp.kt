@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -30,9 +31,15 @@ class LorevelinApp : Application() {
     internal fun updatePlayback(value:PlaybackSnapshot){playbackMutable.value=value}
     private val errorMutable=MutableStateFlow<String?>(null)
     val startupError=errorMutable.asStateFlow()
+    private var initialization:Job?=null
     override fun onCreate() {
         super.onCreate()
-        applicationScope.launch {
+        openLibrary()
+    }
+    fun openLibrary() {
+        if(initialization?.isActive==true)return
+        errorMutable.value=null
+        initialization=applicationScope.launch {
             try { library.initialize() }
             catch(e:Exception) { if(e is kotlinx.coroutines.CancellationException)throw e;errorMutable.value = e.message ?: "Could not open library" }
         }

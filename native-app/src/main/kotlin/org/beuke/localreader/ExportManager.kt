@@ -32,30 +32,33 @@ class ExportManager(private val context:Context,private val scope:CoroutineScope
     private val mutable=MutableStateFlow<ExportState>(ExportState.Idle)
     val state=mutable.asStateFlow()
     private var saveJob:Job?=null
-    private val dismissed=mutableSetOf<java.util.UUID>()
     init {
         scope.launch {
             work.getWorkInfosForUniqueWorkFlow(EXPORT_WORK).collect { list ->
                 if(saveJob?.isActive==true)return@collect
-                val info=list.firstOrNull { !it.state.isFinished } ?: list.filter { it.state==WorkInfo.State.SUCCEEDED && exportFile(context,it.id).isFile }.maxByOrNull { exportFile(context,it.id).lastModified() } ?: list.lastOrNull()
-                if(info==null || info.id in dismissed) { mutable.value=ExportState.Idle;return@collect }
-                val next=when(info.state) {
-                    WorkInfo.State.RUNNING,WorkInfo.State.ENQUEUED,WorkInfo.State.BLOCKED -> ExportState.Running(
-                        info.progress.getString("title") ?: (mutable.value as? ExportState.Running)?.title ?: "Preparing audio",
-                        info.progress.getInt("done",0),info.progress.getInt("total",1))
-                    WorkInfo.State.SUCCEEDED -> {
-                        val file=exportFile(context,info.id)
-                        if(file.isFile) ExportState.Ready(info.outputData.getString("title") ?: "Article",file)
-                        else ExportState.Idle
-                    }
-                    WorkInfo.State.FAILED -> ExportState.Failed(info.outputData.getString("error") ?: "Audio export failed")
-                    WorkInfo.State.CANCELLED -> {
-                        exportFile(context,info.id).delete()
-                        File(exportDirectory(context),"${info.id}.json").delete()
-                        ExportState.Idle
+                val previous=mutable.value
+                val next=withContext(Dispatchers.IO) {
+                    val info=list.firstOrNull { !it.state.isFinished } ?: list.filter { it.state==WorkInfo.State.SUCCEEDED && exportFile(context,it.id).isFile }.maxByOrNull { exportFile(context,it.id).lastModified() } ?: list.lastOrNull()
+                    if(info==null)return@withContext ExportState.Idle
+                    when(info.state) {
+                        WorkInfo.State.RUNNING,WorkInfo.State.ENQUEUED,WorkInfo.State.BLOCKED -> ExportState.Running(
+                            info.progress.getString("title") ?: (previous as? ExportState.Running)?.title ?: "Preparing audio",
+                            info.progress.getInt("done",0),info.progress.getInt("total",1))
+                        WorkInfo.State.SUCCEEDED -> {
+                            val file=exportFile(context,info.id)
+                            if(file.isFile) ExportState.Ready(info.outputData.getString("title") ?: "Article",file)
+                            else ExportState.Idle
+                        }
+                        WorkInfo.State.FAILED -> ExportState.Failed(info.outputData.getString("error") ?: "Audio export failed")
+                        WorkInfo.State.CANCELLED -> {
+                            exportFile(context,info.id).delete()
+                            File(exportDirectory(context),"${info.id}.json").delete()
+                            ExportState.Idle
+                        }
                     }
                 }
-                mutable.value=next
+                // A save, discard or new request may have started during disk IO.
+                mutable.compareAndSet(previous,next)
             }
         }
     }

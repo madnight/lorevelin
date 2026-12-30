@@ -143,7 +143,10 @@ class ReaderActivity : ComponentActivity() {
             if(currentArticle==null)TextButton(onClick={addMode="choose"},enabled=!activeImport&&!blockingExport){Text("Add")}
         })}) { padding ->
             Column(Modifier.fillMaxSize().padding(padding).padding(horizontal=16.dp)) {
-                if(startupError!=null)Text(startupError.orEmpty(),color=MaterialTheme.colorScheme.error)
+                if(!lib.ready && startupError!=null) {
+                    Text(startupError.orEmpty(),color=MaterialTheme.colorScheme.error)
+                    TextButton(onClick=app::openLibrary){Text("Retry opening library")}
+                }
                 if(activeImport) {
                     LinearProgressIndicator(Modifier.fillMaxWidth())
                     Row(verticalAlignment=Alignment.CenterVertically){Text(importStatus.orEmpty(),Modifier.weight(1f));TextButton(onClick={app.imports.cancel()}){Text("Cancel")}}
@@ -169,8 +172,8 @@ class ReaderActivity : ComponentActivity() {
                             FilterChip(selected=filter==i,onClick={filter=i},label={Text(name)})
                         }
                     }
-                    if(!lib.ready)CircularProgressIndicator()
-                    else if(lib.articles.isEmpty())Text("Add a webpage, text, PDF or EPUB to your library.")
+                    if(!lib.ready && startupError==null)CircularProgressIndicator()
+                    else if(lib.ready && lib.articles.isEmpty())Text("Add a webpage, text, PDF or EPUB to your library.")
                     LazyColumn(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(8.dp)) {
                         items(lib.articles.filter{filter==0||filter==1&&!it.complete||filter==2&&it.complete},key={it.id}) { a->
                             val n=if(playback.articleId==a.id)playback.progress else a.progress

@@ -60,6 +60,7 @@ class ReadingService : MediaSessionService() {
     private var snapshot=PlaybackSnapshot()
     private var ticks=0
     private var userWantsPlayback=false
+    private var playbackError:String?=null
     private val audioDir by lazy { File(cacheDir,"reader-playback-v1").apply { mkdirs() } }
     override fun onCreate() {
         super.onCreate()
@@ -127,7 +128,7 @@ class ReadingService : MediaSessionService() {
             current!=null -> a.plan.progress(Position(index,fraction))
             else -> snapshot.progress
         }
-        val status=message ?: when {
+        val status=message ?: playbackError ?: when {
             player.playbackState==Player.STATE_BUFFERING -> "Buffering offline audio…"
             player.isPlaying -> "Playing offline"
             completed -> "Completed"
@@ -189,7 +190,8 @@ class ReadingService : MediaSessionService() {
             fillJob=null
             player.clearMediaItems()
             active?.files?.values?.forEach { it.file.delete() }
-            active=null;generation++
+            active=null;generation++;playbackError=null
+            snapshot=PlaybackSnapshot();graph.updatePlayback(snapshot)
             userWantsPlayback=false
         } finally { changing=false }
     }
@@ -218,7 +220,7 @@ class ReadingService : MediaSessionService() {
     }
     private fun scheduleFill() {
         val a=active ?: return
-        if(changing || fillJob?.isActive==true || a.next>=a.plan.segments.size || player.mediaItemCount==0)return
+        if(changing || playbackError!=null || fillJob?.isActive==true || a.next>=a.plan.segments.size || player.mediaItemCount==0)return
         fillJob=scope.launch {
             try {
                 while(active===a && a.next<a.plan.segments.size && player.mediaItemCount-player.currentMediaItemIndex<3) {
@@ -240,14 +242,11 @@ class ReadingService : MediaSessionService() {
         }
     }
     private fun fail(message:String) {
+        playbackError="Playback error: $message"
         userWantsPlayback=false
         player.pause()
-        publish("Playback error: $message",false)
-        val previous=snapshot
-        scope.launch { 
-            save()
-            if(active?.article?.id==previous.articleId) { snapshot=previous;graph.updatePlayback(previous) }
-        }
+        publish(loading=false)
+        scope.launch { save() }
     }
     private val callback=object:MediaSession.Callback {
         override fun onConnect(session:MediaSession,controller:MediaSession.ControllerInfo):MediaSession.ConnectionResult {
@@ -272,12 +271,11 @@ class ReadingService : MediaSessionService() {
                     commands.withLock {
                         val wasPlaying=player.playWhenReady
                         when(customCommand.customAction) {
-                            ReaderCommands.CLOSE.customAction -> { reset();snapshot=PlaybackSnapshot();graph.updatePlayback(snapshot) }
+                            ReaderCommands.CLOSE.customAction -> reset()
                             ReaderCommands.MARK.customAction -> {
                                 val id=checkNotNull(args.getString("id"))
                                 if(active?.article?.id==id) {
                                     reset()
-                                    snapshot=PlaybackSnapshot();graph.updatePlayback(snapshot)
                                 }
                                 val done=args.getBoolean("complete")
                                 graph.library.checkpoint(id,if(done)1.0 else 0.0,done,activate=false)
@@ -319,7 +317,7 @@ class ReadingService : MediaSessionService() {
                     }
                     result.set(playlist)
                 } catch(e:CancellationException){result.cancel(false);throw e}
-                catch(e:Exception){result.setException(e)}
+                catch(e:Exception){fail(e.message ?: "Could not resume playback");result.setException(e)}
             }
             return result
         }
