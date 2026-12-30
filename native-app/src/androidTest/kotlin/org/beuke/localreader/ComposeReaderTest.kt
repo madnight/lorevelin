@@ -22,9 +22,10 @@ class ComposeReaderTest {
         compose.onNodeWithText("Title (optional)").performTextInput("Native UI fixture")
         compose.onNodeWithText("Text",substring=false).performTextInput("the word and the article ".repeat(30))
         compose.onAllNodesWithText("Add",substring=false).onLast().performClick()
-        compose.waitUntil(15000){compose.onAllNodesWithText("Native UI fixture",substring=false).fetchSemanticsNodes().isNotEmpty()}
-        compose.onNodeWithText("Native UI fixture").assertIsDisplayed()
-        compose.onNodeWithText("Est. 0:00 / 1:00").assertExists()
+        val duration = compose.onNodeWithText("Est. 0:00 / 1:00", useUnmergedTree = true)
+        compose.waitUntil(15000) { duration.isDisplayed() }
+        compose.onNodeWithText("Native UI fixture", useUnmergedTree = true).assertIsDisplayed()
+        duration.assertIsDisplayed()
         capture("native-reader.png")
         compose.onNodeWithText("Library",substring=false).performClick()
         compose.onNodeWithText("Native UI fixture").assertExists()
