@@ -4,8 +4,9 @@ The regular Android CI downloads six original documents to the instrumentation A
 generated assets, then runs the production BookImporter on the offline Android 15 emulator.
 They are **not included in production APKs**. Run the same preparation locally with
 `bash scripts/prepare-document-test-fixtures.sh` before assembling the instrumentation APK.
-The script checks file format, pins known archival checksums and prints SHA-256 checksums
-for the exact downloads. Download or fixture failure fails CI rather than skipping coverage.
+The script checks file format and verifies pinned SHA-256 checksums for all six downloads.
+Download or fixture failure fails CI rather than skipping coverage. If a publisher updates an EPUB,
+review the replacement against the source, update its checksum deliberately, and rerun all tests.
 
 | Fixture | Source and rights | Coverage |
 | --- | --- | --- |
@@ -18,7 +19,8 @@ for the exact downloads. Download or fixture failure fails CI rather than skippi
 
 These tests check minimum text length, sequential and complete progress, known ordered
 prose excerpts, and metadata for EPUBs. They complement the synthetic EPUB-order and
-mixed text/image PDF tests, including actual offline OCR. They do not prove exact extraction
+mixed text/image PDF tests, including actual offline OCR. PDF extraction preserves the content-stream
+order instead of sorting glyphs across independent columns. They do not prove exact extraction
 of every character, arbitrary scientific equation, or all possible PDF layouts.
 The copyrighted modern paper is licensed separately; the app's MIT license does not apply
 to the external fixtures. Project Gutenberg's original notices are preserved.
