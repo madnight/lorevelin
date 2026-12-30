@@ -54,3 +54,18 @@ test('unbroken text does not create an oversized synthesis job', () => {
   assert.ok(chunks.every(s=>s.text.length<=500));
   assert.equal(chunks.map(s=>s.text).join(''),text);
 });
+
+test('listening time estimates count words with distinct German and English rates', async () => {
+  const {estimateListeningSeconds} = await import('../assets/model.mjs');
+  assert.equal(estimateListeningSeconds('Hello '.repeat(150), 'en-US'), 60);
+  assert.equal(estimateListeningSeconds('Grüße '.repeat(135), 'de-DE'), 60);
+  assert.equal(estimateListeningSeconds("English-speaking people don’t count punctuation!", 'en'), 2);
+  assert.equal(estimateListeningSeconds('…!?', 'de'), 0);
+  assert.equal(estimateListeningSeconds('Wort '.repeat(135 * 65), 'de'), 3900);
+});
+test('listening clock formats seconds and hours without wrapping', async () => {
+  const {formatListeningTime} = await import('../assets/model.mjs');
+  assert.equal(formatListeningTime(0), '0:00');
+  assert.equal(formatListeningTime(215), '3:35');
+  assert.equal(formatListeningTime(3901), '1:05:01');
+});

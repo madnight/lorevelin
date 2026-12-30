@@ -1,4 +1,4 @@
-import {segmentText,legacySegmentText,progress,seekTo} from './model.mjs';
+import {segmentText,legacySegmentText,progress,seekTo,estimateListeningSeconds,formatListeningTime} from './model.mjs';
 import {attachAudioExport} from './audio-export.mjs';
 import {createSpeechWorker} from './worker-host.mjs';
 import {attachBookImport} from './book-import-ui.mjs';
@@ -13,6 +13,15 @@ const persist=()=>{try{if(selected&&segments.length)selected.progressEstimate=pr
 const id=()=>crypto.randomUUID?.()||String(Date.now())+Math.random();
 const currentProgress=d=>d.complete?1:Number.isFinite(d.progressEstimate)?Math.max(0,Math.min(1,d.progressEstimate)):d.index||d.fraction?progress(d,d.segmentationVersion===2?segmentText(d.text,documentLang(d)):legacySegmentText(d.text)):0;
 const pct=n=>Math.round(n*100)+'%';
+const durationCache=new WeakMap();
+function durationFor(d){
+ if(!durationCache.has(d))durationCache.set(d,estimateListeningSeconds(d.text,documentLang(d)));
+ return durationCache.get(d);
+}
+function showListeningTime(n){
+ const total=durationFor(selected);
+ $('listening-time').textContent='Est. '+formatListeningTime(total*n)+' / '+formatListeningTime(total);
+}
 const source=d=>{if(d.fileType)return d.fileType+' book';try{return new URL(d.url).hostname}catch{return 'Pasted text'}};
 let actionDoc=null;
 const actionDialog=$('article-actions-dialog');
@@ -72,7 +81,7 @@ function render(){
  for(const d of visible){
   const n=currentProgress(d),card=make('button','card');card.type='button';
   const title=make('h3','',d.title);title.id='article-title-'+d.id;
-  card.append(title,make('p','',source(d)));
+  card.append(title,make('p','',source(d)),make('p','card-duration','Est. '+formatListeningTime(durationFor(d))+' total'));
   const bar=make('div','bar'),fill=make('span');fill.style.width=pct(n);bar.append(fill);
   const meta=make('div','card-meta');meta.append(make('span','',d.complete?'Completed':n?'In progress':'Unread'),make('span','',pct(n)));card.append(bar,meta);
   installArticleActions(card,d);
@@ -143,7 +152,7 @@ function refreshReader(scroll=false){
  renderTextWindow(selected.index||0);
  const n=progress(selected,segments);
  $('seek').value=Math.round(n*1000);$('progress-label').textContent=selected.complete?'Completed':pct(n)+' listened';
- $('progress-pct').textContent=pct(n);$('segment-label').textContent='Sentence '+Math.min(segments.length,selected.index+1)+' of '+segments.length;
+ $('progress-pct').textContent=pct(n);showListeningTime(n);$('segment-label').textContent='Sentence '+Math.min(segments.length,selected.index+1)+' of '+segments.length;
  $('mark').textContent=selected.complete?'Mark unread':'Mark complete';
  $('text-view').querySelector('.current')?.classList.remove('current');
  const span=$('text-view').querySelector('[data-index="'+selected.index+'"]');if(span&&!selected.complete){span.classList.add('current');if(scroll)span.scrollIntoView({block:'nearest',behavior:'smooth'})}
@@ -196,7 +205,7 @@ function jump(index,fraction){
  if(!selected||!segments.length)return;
  const playing=!!session&&!session.paused;stop(false);selected.complete=false;selected.index=Math.max(0,Math.min(segments.length-1,index));selected.fraction=fraction;persist();refreshReader(true);$('player-status').textContent='Position saved.';if(playing)start();
 }
-$('seek').oninput=()=>{$('progress-pct').textContent=pct($('seek').value/1000)};
+$('seek').oninput=()=>{if(selected){const n=$('seek').value/1000;$('progress-pct').textContent=pct(n);showListeningTime(n)}};
 $('seek').onchange=()=>{if(selected){const pos=seekTo(segments,$('seek').value/1000);jump(pos.index,pos.fraction)}};
 $('prev').onclick=()=>jump((selected?.index||0)-1,0);$('next').onclick=()=>jump((selected?.index||0)+1,0);
 $('mark').onclick=()=>{if(!selected)return;stop(false);selected.complete=!selected.complete;selected.index=selected.complete?segments.length:0;selected.fraction=0;persist();refreshReader();$('player-status').textContent=selected.complete?'Marked complete.':'Marked unread.'};

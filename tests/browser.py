@@ -113,6 +113,26 @@ try:
   page.locator('#delete').click();page.get_by_role('button',name='Delete',exact=True).click()
   expect(page.locator('.card')).to_have_count(0)
   page.reload();expect(page.locator('.card')).to_have_count(0)
+  # Previously saved articles need no re-import or storage migration.
+  page.evaluate("""() => localStorage.setItem('reader.library', JSON.stringify([
+    {id:'english',title:'English estimate',lang:'en',text:'word '.repeat(1500),segmentationVersion:2},
+    {id:'german',title:'German estimate',lang:'de',text:'Wörter '.repeat(1350),segmentationVersion:2}
+  ]))""")
+  page.reload()
+  for title in ('English estimate','German estimate'):
+   expect(page.locator('.card',has_text=title).locator('.card-duration')).to_have_text('Est. 10:00 total')
+  page.locator('.card',has_text='German estimate').click()
+  expect(page.locator('#listening-time')).to_have_text('Est. 0:00 / 10:00')
+  page.locator('#seek').evaluate("(slider)=>{slider.value=370;slider.dispatchEvent(new Event('input'))}")
+  expect(page.locator('#progress-pct')).to_have_text('37%')
+  expect(page.locator('#listening-time')).to_have_text('Est. 3:42 / 10:00')
+  page.locator('#seek').evaluate("(slider)=>slider.dispatchEvent(new Event('change'))")
+  page.reload();page.locator('.card',has_text='German estimate').click()
+  expect(page.locator('#progress-label')).to_have_text('37% listened')
+  expect(page.locator('#listening-time')).to_have_text('Est. 3:42 / 10:00')
+  page.locator('#mark').click()
+  expect(page.locator('#listening-time')).to_have_text('Est. 10:00 / 10:00')
+  print('PASS: bilingual listening duration, seek preview, resumed estimate, and completion')
   print('PASS: add, actual offline WASM non-silent PCM (simulated audio output clock), pause, reopen, resume, next, complete, multiple articles, long-press/context menu, cancel, accessible options, reader/library deletion, persistence')
   b.close()
 finally:s.shutdown()

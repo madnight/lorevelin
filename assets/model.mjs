@@ -59,3 +59,17 @@ export function legacySegmentText(text){
  }
  return result;
 }
+
+// Rough defaults for narration, not measured durations or silent reading rates.
+const WORDS_PER_MINUTE={en:150,de:135};
+export function estimateListeningSeconds(text,lang='en'){
+ const words=/[\p{L}\p{N}][\p{L}\p{M}\p{N}]*(?:[’'\u2010-\u2011-][\p{L}\p{N}][\p{L}\p{M}\p{N}]*)*/gu;
+ let count=0;while(words.exec(text)!==null)count++;
+ const rate=WORDS_PER_MINUTE[String(lang).toLowerCase().split(/[-_]/)[0]]||WORDS_PER_MINUTE.en;
+ return count?Math.max(1,Math.round(count*60/rate)):0;
+}
+export function formatListeningTime(seconds){
+ const t=Math.max(0,Math.round(seconds)),hours=Math.floor(t/3600),minutes=Math.floor(t/60)%60;
+ const pad=n=>String(n).padStart(2,'0');
+ return (hours?hours+':'+pad(minutes):minutes)+':'+pad(t%60);
+}

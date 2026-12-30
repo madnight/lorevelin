@@ -12,3 +12,7 @@
 .text-window-controls button{font-size:12px}
 
 .book-progress{display:block;width:100%;margin:12px 0;accent-color:var(--accent)}#cancel-book{margin-top:8px}
+
+.seek-label{gap:8px;flex-wrap:wrap}
+#listening-time{font-variant-numeric:tabular-nums;white-space:nowrap}
+.card p.card-duration{font-variant-numeric:tabular-nums}

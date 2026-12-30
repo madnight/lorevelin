@@ -6,7 +6,7 @@ Lorevelin turns pasted text and web articles into spoken audio. It extracts the 
 
 [![Android CI](https://github.com/madnight/lorevelin/actions/workflows/android.yml/badge.svg)](https://github.com/madnight/lorevelin/actions/workflows/android.yml)
 
-**Download:** [latest published APK release](https://github.com/madnight/lorevelin/releases/latest). Main is the development branch and includes unreleased 0.0.2 features.
+**Download:** [latest published APK release](https://github.com/madnight/lorevelin/releases/latest). Main is the development branch and may include features not yet released.
 
 ## Screenshots
 
@@ -25,6 +25,7 @@ The screenshots show the actual responsive app interface rendered in Firefox at 
 - **Pasted text:** save up to two million characters with an optional title, or share text from another app.
 - **Local library:** keep multiple articles; filter all, in-progress, or completed items; long-press or right-click an article to delete it with confirmation, or reset entries.
 - **Player:** stream short segments incrementally, play, pause, resume, navigate between sentences, tap text to move to a particular sentence, and seek with the progress slider. Select any supported Nano voice in the reader.
+- **Estimated listening time:** see the total in the library and estimated elapsed / total time alongside the player percentage. Estimates use 150 words per minute for English (also the fallback) and 135 for German; actual narration varies by voice and text.
 - **Persistent progress:** saves the current text segment and fractional position, including after closing and reopening the app. Percentage is estimated from text lengths and position within a segment.
 - **Offline audio export:** generate an article or book as a WAV in the background with progress and cancellation, then choose a destination with Android Save As. Audio is written in bounded blocks, not accumulated in RAM.
 - **Offline narration:** the voice model, phonemizer, and WebAssembly runtime are bundled in the app. No speech-generation API or model download is needed.
