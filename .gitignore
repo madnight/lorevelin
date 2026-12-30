@@ -1,0 +1,11 @@
+/dist/
+/.deps/
+/sdk/
+*.apk
+*.idsig
+*.jks
+*.keystore
+*.p12
+*.key
+local.properties
+__pycache__/
