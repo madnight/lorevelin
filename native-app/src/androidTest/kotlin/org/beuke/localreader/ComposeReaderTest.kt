@@ -1,71 +1,121 @@
 package org.beuke.localreader
 
+import android.graphics.Bitmap
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.media3.common.util.UnstableApi
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
-import androidx.test.platform.app.InstrumentationRegistry
-import android.graphics.Bitmap
-import java.io.File
 import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 @UnstableApi
 class ComposeReaderTest {
-    @get:Rule val compose=createAndroidComposeRule<ReaderActivity>()
-    @Test fun openingLongArticleShowsSavedWindow() {
-        val library=compose.activity.graph.library
-        val article=runBlocking {
-            library.add(ImportedArticle("Window fixture","Paragraph\n".repeat(200),VoiceLanguage.ENGLISH))
+    @get:Rule val compose = createAndroidComposeRule<ReaderActivity>()
+
+    @Test
+    fun openingLongArticleShowsSavedWindow() {
+        val library = compose.activity.graph.library
+        val article = runBlocking {
+            library.add(
+                ImportedArticle("Window fixture", "Paragraph\n".repeat(200), VoiceLanguage.ENGLISH)
+            )
         }
         try {
-            runBlocking { library.checkpoint(article.id,0.75,activate=false) }
-            compose.waitUntil(15000){compose.onAllNodesWithText("75% · In progress").fetchSemanticsNodes().isNotEmpty()}
+            runBlocking { library.checkpoint(article.id, 0.75, activate = false) }
+            compose.waitUntil(15000) {
+                compose
+                    .onAllNodesWithText("75%", useUnmergedTree = true)
+                    .fetchSemanticsNodes()
+                    .isNotEmpty() &&
+                    compose
+                        .onAllNodesWithText("In progress", useUnmergedTree = true)
+                        .fetchSemanticsNodes()
+                        .isNotEmpty()
+            }
             compose.onNodeWithText(article.title).performClick()
-            compose.waitUntil(15000){compose.onAllNodesWithText("101–200 / 200").fetchSemanticsNodes().isNotEmpty()}
+            compose.waitUntil(15000) {
+                compose
+                    .onAllNodesWithText("Sentence 151 of 200", useUnmergedTree = true)
+                    .fetchSemanticsNodes()
+                    .isNotEmpty()
+            }
+            compose.onNodeWithTag("ReaderBody").performScrollToNode(hasText("101–200 / 200"))
+            compose.onNodeWithText("101–200 / 200").assertIsDisplayed()
         } finally {
             runBlocking { library.delete(article.id) }
         }
     }
-    @Test fun addTextEstimatedDurationAndDeleteFromLibrary(){
-        compose.waitUntil(15000){compose.onAllNodesWithText("Add",substring=false).fetchSemanticsNodes().isNotEmpty()}
-        compose.onNodeWithText("Add",substring=false).performClick()
+
+    @Test
+    fun addTextEstimatedDurationAndDeleteFromLibrary() {
+        compose.waitUntil(15000) {
+            compose.onAllNodesWithText("Add", substring = false).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("Add", substring = false).performClick()
         compose.onNodeWithText("Pasted text").performClick()
         compose.onNodeWithText("Title (optional)").performTextInput("Native UI fixture")
-        compose.onNodeWithText("Text",substring=false).performTextInput("the word and the article ".repeat(30))
-        compose.onAllNodesWithText("Add",substring=false).onLast().performClick()
+        compose
+            .onNodeWithText("Text", substring = false)
+            .performTextInput("the word and the article ".repeat(30))
+        compose.onAllNodesWithText("Add", substring = false).onLast().performClick()
         val duration = compose.onNodeWithText("Est. 0:00 / 1:00", useUnmergedTree = true)
         compose.waitUntil(15000) { duration.isDisplayed() }
         compose.onNodeWithText("Native UI fixture", useUnmergedTree = true).assertIsDisplayed()
         duration.assertIsDisplayed()
+        compose.waitUntil(15000) {
+            compose
+                .onAllNodesWithText("Preparing text", useUnmergedTree = true)
+                .fetchSemanticsNodes()
+                .isEmpty()
+        }
         // All reader action labels must remain horizontal on a narrow phone.
-        for (label in listOf("Download WAV", "Mark complete", "Delete")) {
+        for (label in listOf("Download WAV", "Mark complete", "Remove article")) {
+            compose.onNodeWithTag("ReaderBody").performScrollToNode(hasText(label))
             val node = compose.onNodeWithText(label, useUnmergedTree = true)
             node.assertIsDisplayed()
             val bounds = node.fetchSemanticsNode().boundsInRoot
-            check(bounds.width > bounds.height) { "Wrapped or clipped reader action: $label ($bounds)" }
+            check(bounds.width > bounds.height) {
+                "Wrapped or clipped reader action: $label ($bounds)"
+            }
         }
-        compose.waitUntil(15000){compose.onAllNodesWithText("the word and the article",substring=true,useUnmergedTree=true).fetchSemanticsNodes().isNotEmpty()}
+        compose.onNodeWithTag("ReaderBody").performScrollToIndex(0)
+        compose.waitUntil(15000) {
+            compose
+                .onAllNodesWithText(
+                    "the word and the article",
+                    substring = true,
+                    useUnmergedTree = true,
+                )
+                .fetchSemanticsNodes()
+                .isNotEmpty()
+        }
         capture("native-reader.png")
-        compose.onNodeWithText("Library",substring=false).performClick()
+        compose.onNodeWithText("Library", substring = false).performClick()
         compose.onNodeWithText("Native UI fixture").assertExists()
         capture("native-library.png")
         compose.onNodeWithText("Native UI fixture").performTouchInput { longClick() }
         compose.onNodeWithText("Delete article?").assertExists()
-        compose.onAllNodesWithText("Delete",substring=false).onLast().performClick()
-        compose.waitUntil(10000){compose.onAllNodesWithText("Native UI fixture").fetchSemanticsNodes().isEmpty()}
+        compose.onAllNodesWithText("Delete", substring = false).onLast().performClick()
+        compose.waitUntil(10000) {
+            compose.onAllNodesWithText("Native UI fixture").fetchSemanticsNodes().isEmpty()
+        }
     }
-    private fun capture(name:String) {
+
+    private fun capture(name: String) {
         compose.waitForIdle()
-        val instrument=InstrumentationRegistry.getInstrumentation()
-        val bitmap=instrument.uiAutomation.takeScreenshot() ?: error("No screenshot")
+        val instrument = InstrumentationRegistry.getInstrumentation()
+        val bitmap = instrument.uiAutomation.takeScreenshot() ?: error("No screenshot")
         try {
-            File(instrument.targetContext.cacheDir,name).outputStream().use { out->
-                check(bitmap.compress(Bitmap.CompressFormat.PNG,100,out))
+            File(instrument.targetContext.cacheDir, name).outputStream().use { out ->
+                check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, out))
             }
-        }finally{bitmap.recycle()}
+        } finally {
+            bitmap.recycle()
+        }
     }
 }

@@ -1,20 +1,112 @@
 package org.beuke.localreader
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import java.net.URI
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
-/** Render the filtered library and delegate all mutations to the caller. */
-@OptIn(ExperimentalFoundationApi::class)
+/**
+ * The original brand bar: green logo, title, private narration subtitle and rectangular Add button.
+ */
+@Composable
+internal fun LorevelinHeader(canAdd: Boolean, onAdd: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Surface(color = colors.surface) {
+        Column(Modifier.statusBarsPadding()) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(colors.primary),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text("◉", fontSize = 26.sp, color = colors.onPrimary)
+                }
+                Column(Modifier.weight(1f)) {
+                    Text("Lorevelin", style = MaterialTheme.typography.titleLarge, maxLines = 1)
+                    Text(
+                        "Private, offline narration",
+                        color = colors.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Button(
+                    onClick = onAdd,
+                    enabled = canAdd,
+                    shape = RoundedCornerShape(12.dp),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                    modifier = Modifier.heightIn(min = 44.dp),
+                ) {
+                    Text("＋", fontSize = 17.sp)
+                    Spacer(Modifier.width(4.dp))
+                    Text("Add")
+                }
+            }
+            HorizontalDivider(color = colors.outlineVariant)
+        }
+    }
+}
+
+/**
+ * Show a source hint for a pasted text, local document or website without exposing raw URL
+ * credentials.
+ */
+internal fun articleSource(article: Article): String =
+    article.url?.let { runCatching { URI(it).host }.getOrNull() } ?: "Local text"
+
+/** Apply the original card border, rounded surface and light-mode shadow. */
+@Composable
+private fun OriginalCard(
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        color = colors.surface,
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, colors.outlineVariant),
+        shadowElevation = if (isSystemInDarkTheme()) 0.dp else 6.dp,
+        tonalElevation = 0.dp,
+    ) {
+        Column(Modifier.padding(16.dp), content = content)
+    }
+}
+
+/** Render the original library cards, filters and footer, retaining long-press removal. */
+@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun ColumnScope.LibraryPanel(
     lib: LibraryState,
@@ -28,116 +120,316 @@ internal fun ColumnScope.LibraryPanel(
     onBlocked: () -> Unit,
     onToggle: () -> Unit,
     onBatterySettings: () -> Unit,
+    onAdd: () -> Unit,
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        listOf("All", "In progress", "Completed").forEachIndexed { i, name ->
-            FilterChip(selected = filter == i, onClick = { onFilter(i) }, label = { Text(name) })
+    val colors = MaterialTheme.colorScheme
+    val visible =
+        lib.articles.filter {
+            filter == 0 || filter == 1 && !it.complete || filter == 2 && it.complete
         }
-    }
-    if (!lib.ready && startupError == null) CircularProgressIndicator()
-    else if (lib.ready && lib.articles.isEmpty())
-        Text("Add a webpage, text, PDF or EPUB to your library.")
-    LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        items(
-            lib.articles.filter {
-                filter == 0 || filter == 1 && !it.complete || filter == 2 && it.complete
-            },
-            key = { it.id },
-        ) { a ->
-            val n = if (playback.articleId == a.id) playback.progress else a.progress
-            Card(
-                Modifier.fillMaxWidth()
-                    .combinedClickable(
-                        onClick = { onChoose(a) },
-                        onLongClick = { if (!blockingExport) onDelete(a) else onBlocked() },
-                    )
+    LazyColumn(
+        Modifier.weight(1f).fillMaxWidth().testTag("LibraryList"),
+        contentPadding = PaddingValues(top = 18.dp, bottom = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item {
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Column(Modifier.padding(14.dp)) {
-                    Text(a.title, style = MaterialTheme.typography.titleMedium)
-                    Text("${a.language.title} · Est. ${clock(a.seconds)} total")
-                    LinearProgressIndicator(
-                        progress = { n.toFloat().coerceIn(0f, 1f) },
-                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                    )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Your library", style = MaterialTheme.typography.headlineSmall)
+                Text(
+                    "${lib.articles.size} ${if(lib.articles.size==1)"article" else "articles"}",
+                    color = colors.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+        }
+        item {
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                listOf("All", "In progress", "Completed").forEachIndexed { index, name ->
+                    val selected = filter == index
+                    Box(
+                        Modifier.clip(RoundedCornerShape(12.dp))
+                            .background(
+                                if (selected) colors.secondaryContainer
+                                else androidx.compose.ui.graphics.Color.Transparent
+                            )
+                            .selectable(
+                                selected = selected,
+                                role = Role.Tab,
+                                onClick = { onFilter(index) },
+                            )
+                            .heightIn(min = 44.dp)
+                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
                         Text(
-                            "${(n*100).roundToInt()}% · ${if(a.complete)"Completed" else if(n>0)"In progress" else "Unread"}",
-                            Modifier.weight(1f),
+                            name,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = if (selected) colors.primary else colors.onSurfaceVariant,
+                            maxLines = 1,
                         )
-                        TextButton(enabled = !blockingExport, onClick = { onDelete(a) }) {
-                            Text("Delete")
-                        }
                     }
                 }
             }
         }
-    }
-    if (playback.articleId != null) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(playback.message, Modifier.weight(1f))
-            TextButton(onClick = { onToggle() }) {
-                Text(if (playback.playing) "Pause" else "Resume")
+        if (!lib.ready && startupError == null) item { CircularProgressIndicator() }
+        else if (lib.ready && lib.articles.isEmpty())
+            item {
+                Column(
+                    Modifier.fillMaxWidth().padding(vertical = 28.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text("▤", fontSize = 44.sp, color = colors.primary)
+                    Text(
+                        "Make time for reading.",
+                        style = MaterialTheme.typography.headlineSmall,
+                        textAlign = TextAlign.Center,
+                    )
+                    Text(
+                        "Add a Wikipedia article, webpage, PDF, EPUB or your own text. Narration stays on your device.",
+                        color = colors.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(vertical = 12.dp),
+                    )
+                    Button(onClick = onAdd, enabled = !blockingExport) {
+                        Text("Add your first article")
+                    }
+                }
+            }
+        else if (visible.isEmpty())
+            item {
+                Text(
+                    "No articles in this view.",
+                    color = colors.onSurfaceVariant,
+                    modifier = Modifier.padding(vertical = 16.dp),
+                )
+            }
+        items(visible, key = { it.id }) { a ->
+            val n = if (playback.articleId == a.id) playback.progress else a.progress
+            val status = if (a.complete) "Completed" else if (n > 0) "In progress" else "Unread"
+            OriginalCard(
+                modifier =
+                    Modifier.combinedClickable(
+                        onClick = { onChoose(a) },
+                        onLongClickLabel = "Remove article",
+                        onLongClick = { if (!blockingExport) onDelete(a) else onBlocked() },
+                    )
+            ) {
+                Text(
+                    a.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    "${articleSource(a)} · ${a.language.title}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    "Est. ${clock(a.seconds)} total",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colors.onSurfaceVariant,
+                )
+                Box(
+                    Modifier.fillMaxWidth()
+                        .padding(top = 10.dp)
+                        .height(6.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(colors.outlineVariant)
+                ) {
+                    Box(
+                        Modifier.fillMaxWidth(n.toFloat().coerceIn(0f, 1f))
+                            .fillMaxHeight()
+                            .background(colors.primary)
+                    )
+                }
+                Row(
+                    Modifier.fillMaxWidth().padding(top = 6.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        status,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colors.onSurfaceVariant,
+                    )
+                    Text(
+                        "${(n*100).roundToInt()}%",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colors.onSurfaceVariant,
+                    )
+                }
             }
         }
+        if (playback.articleId != null)
+            item {
+                OriginalCard {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            playback.message,
+                            Modifier.weight(1f),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                        TextButton(onClick = onToggle) {
+                            Text(if (playback.playing) "Pause" else "Resume")
+                        }
+                    }
+                }
+            }
+        item { ReaderFooter(onBatterySettings) }
     }
-    Text(
-        "For interrupted screen-off playback, review Android’s battery settings.",
-        style = MaterialTheme.typography.bodySmall,
-    )
-    TextButton(onClick = onBatterySettings) { Text("Battery optimization settings") }
 }
 
-/** Render only a bounded window of text while keeping the seek action outside the UI. */
+/** Show the original privacy footer with accurate native engine and license information. */
+@Composable
+internal fun ReaderFooter(onBatterySettings: (() -> Unit)? = null) {
+    var about by remember { mutableStateOf(false) }
+    val colors = MaterialTheme.colorScheme
+    Column(
+        Modifier.fillMaxWidth().padding(top = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            "KittenTTS Nano · Local CPU · No account or cloud speech API",
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        TextButton(onClick = { about = true }) {
+            Text("About & licenses", style = MaterialTheme.typography.labelMedium)
+        }
+        if (onBatterySettings != null) {
+            Text(
+                "For interrupted screen-off playback, review Android’s battery settings.",
+                color = colors.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall,
+                textAlign = TextAlign.Center,
+            )
+            TextButton(onClick = onBatterySettings) { Text("Battery optimization settings") }
+        }
+    }
+    if (about)
+        AlertDialog(
+            onDismissRequest = { about = false },
+            title = { Text("About Lorevelin") },
+            text = {
+                Text(
+                    "Text, OCR, voice synthesis and listening progress remain local. Web content is downloaded only when requested. Original app code: MIT. KittenTTS Nano: Apache 2.0. eSpeak NG: GPL-3.0-or-later. ONNX Runtime: MIT. Full notices and corresponding source are available in the repository."
+                )
+            },
+            confirmButton = { TextButton(onClick = { about = false }) { Text("Close") } },
+        )
+}
+
+/** Bound the visible sentence list and group contiguous sentences into paragraphs. */
+internal fun visibleParagraphs(
+    segments: List<Segment>,
+    offset: Int,
+): List<List<IndexedValue<Segment>>> {
+    val start = offset.coerceIn(0, segments.size)
+    val result = mutableListOf<MutableList<IndexedValue<Segment>>>()
+    for (index in start until minOf(start + 100, segments.size)) {
+        val segment = segments[index]
+        if (result.isEmpty() || segment.paragraph) result.add(mutableListOf())
+        result.last().add(IndexedValue(index, segment))
+    }
+    return result.map { it.toList() }
+}
+
+/** Keep the player panel sticky while long documents, heading and actions remain scrollable. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun ColumnScope.ReaderTextWindow(
+internal fun ColumnScope.ReaderArticleContent(
     readerText: List<Segment>,
     viewWindow: Int,
     isCurrent: Boolean,
     playbackIndex: Int,
     onWindow: (Int) -> Unit,
     onSeek: (Int) -> Unit,
+    header: @Composable () -> Unit,
+    controls: @Composable () -> Unit,
+    actions: @Composable () -> Unit,
 ) {
-    if (readerText.size > 100) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton(
-                enabled = viewWindow > 0,
-                onClick = { onWindow((viewWindow - 100).coerceAtLeast(0)) },
-            ) {
-                Text("Previous")
+    val colors = MaterialTheme.colorScheme
+    val paragraphs = remember(readerText, viewWindow) { visibleParagraphs(readerText, viewWindow) }
+    val stickyControls =
+        LocalConfiguration.current.screenHeightDp >= 480 &&
+            LocalConfiguration.current.fontScale <= 1.4f
+    LazyColumn(
+        Modifier.weight(1f).fillMaxWidth().testTag("ReaderBody"),
+        contentPadding = PaddingValues(top = 8.dp, bottom = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item { Column { header() } }
+        if (stickyControls)
+            stickyHeader {
+                Box(Modifier.fillMaxWidth().background(colors.background).padding(bottom = 6.dp)) {
+                    controls()
+                }
             }
-            Text(
-                "${viewWindow+1}–${minOf(viewWindow+100,readerText.size)} / ${readerText.size}",
-                Modifier.weight(1f),
-            )
-            TextButton(
-                enabled = viewWindow + 100 < readerText.size,
-                onClick = { onWindow(viewWindow + 100) },
-            ) {
-                Text("Next")
+        else item { controls() }
+        if (readerText.size > 100)
+            item {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(
+                        enabled = viewWindow > 0,
+                        onClick = { onWindow((viewWindow - 100).coerceAtLeast(0)) },
+                    ) {
+                        Text("Previous")
+                    }
+                    Text(
+                        "${viewWindow+1}–${minOf(viewWindow+100,readerText.size)} / ${readerText.size}",
+                        Modifier.weight(1f),
+                        color = colors.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall,
+                        textAlign = TextAlign.Center,
+                    )
+                    TextButton(
+                        enabled = viewWindow + 100 < readerText.size,
+                        onClick = { onWindow(viewWindow + 100) },
+                    ) {
+                        Text("Next")
+                    }
+                }
             }
+        items(paragraphs, key = { it.first().index }) { paragraph ->
+            val rich = buildAnnotatedString {
+                paragraph.forEachIndexed { i, entry ->
+                    if (i > 0) append(' ')
+                    val selected = isCurrent && entry.index == playbackIndex
+                    withLink(
+                        LinkAnnotation.Clickable(
+                            tag = entry.index.toString(),
+                            styles =
+                                TextLinkStyles(
+                                    style =
+                                        SpanStyle(
+                                            color = colors.onSurface,
+                                            background =
+                                                if (selected) colors.secondaryContainer
+                                                else androidx.compose.ui.graphics.Color.Transparent,
+                                        )
+                                ),
+                            linkInteractionListener = { onSeek(entry.index) },
+                        )
+                    ) {
+                        append(entry.value.text)
+                    }
+                }
+            }
+            Text(rich, style = MaterialTheme.typography.bodyLarge, color = colors.onSurface)
         }
-    }
-    LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        val start = viewWindow.coerceAtMost(readerText.size)
-        val end = (start + 100).coerceAtMost(readerText.size)
-        items(end - start) { relative ->
-            val index = start + relative
-            val seg = readerText[index]
-            val selectedSegment = isCurrent && index == playbackIndex
-            Text(
-                seg.text,
-                style = MaterialTheme.typography.bodyLarge,
-                color =
-                    if (selectedSegment) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.fillMaxWidth().combinedClickable(onClick = { onSeek(index) }),
-            )
-        }
+        item { actions() }
+        item { ReaderFooter() }
     }
 }
 
-/** Present available offline voices while leaving selection and persistence to the host. */
+/** Present native voice selection while retaining the original reader heading hierarchy. */
 @Composable
 internal fun VoiceSelector(
     article: Article,
@@ -146,9 +438,15 @@ internal fun VoiceSelector(
     onVoice: (Voice) -> Unit,
 ) {
     Box {
-        OutlinedButton(onClick = { onExpanded(true) }) {
+        OutlinedButton(
+            onClick = { onExpanded(true) },
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+        ) {
             val voice = Voice.resolve(article.voice, article.language)
-            Text("${voice.name} · ${voice.language.title}")
+            Text(
+                "${voice.name} · ${voice.language.title}",
+                style = MaterialTheme.typography.labelLarge,
+            )
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { onExpanded(false) }) {
             VoiceLanguage.entries.forEach { lang ->
@@ -163,36 +461,109 @@ internal fun VoiceSelector(
     }
 }
 
-/** Show estimated duration and playback controls without directly accessing the media session. */
+/** Render the original progress card, including the newer estimated-duration information. */
 @Composable
-internal fun PlaybackButtons(
+internal fun ReaderPlayerPanel(
     seconds: Long,
     position: Float,
     playing: Boolean,
     isCurrent: Boolean,
     enabled: Boolean,
+    status: String,
+    segment: Int,
+    totalSegments: Int,
+    onPosition: (Float) -> Unit,
+    onPositionFinished: () -> Unit,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
     onToggle: () -> Unit,
 ) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text("${(position*100).roundToInt()}%")
-        Text("Est. ${clock((seconds*position).roundToLong())} / ${clock(seconds)}")
-    }
-    Row(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        TextButton(onClick = onPrevious, enabled = isCurrent) { Text("Previous") }
-        Button(enabled = enabled, onClick = onToggle) {
-            Text(if (playing) "Pause" else if (position > 0 && position < 1) "Resume" else "Listen")
+    val colors = MaterialTheme.colorScheme
+    OriginalCard {
+        Text(
+            "${(position*100).roundToInt()}% listened",
+            style = MaterialTheme.typography.titleMedium,
+        )
+        Slider(
+            position,
+            onValueChange = onPosition,
+            onValueChangeFinished = onPositionFinished,
+            modifier = Modifier.fillMaxWidth().height(40.dp),
+            colors =
+                SliderDefaults.colors(
+                    thumbColor = colors.primary,
+                    activeTrackColor = colors.primary,
+                    inactiveTrackColor = colors.outlineVariant,
+                ),
+        )
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                if (totalSegments > 0)
+                    "Sentence ${segment.coerceIn(0,totalSegments-1)+1} of $totalSegments"
+                else "Preparing text",
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant,
+            )
+            Text(
+                "Est. ${clock((seconds*position).roundToLong())} / ${clock(seconds)}",
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant,
+            )
         }
-        TextButton(onClick = onNext, enabled = isCurrent) { Text("Next") }
+        Row(
+            Modifier.fillMaxWidth().padding(top = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            FilledTonalButton(
+                onClick = onPrevious,
+                enabled = isCurrent,
+                shape = RoundedCornerShape(12.dp),
+                modifier =
+                    Modifier.size(48.dp).semantics { contentDescription = "Previous sentence" },
+                contentPadding = PaddingValues(0.dp),
+            ) {
+                Text("↶", fontSize = 23.sp)
+            }
+            Button(
+                enabled = enabled,
+                onClick = onToggle,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
+            ) {
+                val label =
+                    if (playing) "Pause"
+                    else if (position > 0 && position < 1) "Resume" else "Listen"
+                Text(if (playing) "Ⅱ" else "▶", fontSize = 15.sp)
+                Spacer(Modifier.width(6.dp))
+                Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+            }
+            FilledTonalButton(
+                onClick = onNext,
+                enabled = isCurrent,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.size(48.dp).semantics { contentDescription = "Next sentence" },
+                contentPadding = PaddingValues(0.dp),
+            ) {
+                Text("↷", fontSize = 23.sp)
+            }
+        }
+        Text(
+            status,
+            Modifier.fillMaxWidth().padding(top = 9.dp),
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
-/** Wrap document actions on small screens; the host handles commands and confirmation. */
+/** Put document actions after the text, with a separate native WAV export action. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ArticleActionRow(
@@ -203,14 +574,38 @@ internal fun ArticleActionRow(
     onMark: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    val colors = MaterialTheme.colorScheme
+    FlowRow(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        OutlinedButton(
+            onClick = onMark,
+            shape = RoundedCornerShape(12.dp),
+            border = BorderStroke(1.dp, colors.outlineVariant),
+            colors =
+                ButtonDefaults.outlinedButtonColors(
+                    containerColor = colors.surface,
+                    contentColor = colors.onSurface,
+                ),
+        ) {
+            Text(if (complete) "Mark unread" else "Mark complete")
+        }
+        OutlinedButton(
+            enabled = canDelete,
+            onClick = onDelete,
+            shape = RoundedCornerShape(12.dp),
+            border = BorderStroke(1.dp, colors.outlineVariant),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.error),
+        ) {
+            Text("Remove article")
+        }
         TextButton(enabled = canExport, onClick = onExport) { Text("Download WAV") }
-        TextButton(onClick = onMark) { Text(if (complete) "Mark unread" else "Mark complete") }
-        TextButton(enabled = canDelete, onClick = onDelete) { Text("Delete") }
     }
 }
 
-/** Present the add-document form with read-only inputs and explicit UI callbacks. */
+/** Present the add-document form with the original rounded surfaces and explicit callbacks. */
 @Composable
 internal fun AddArticleDialog(
     mode: String,
@@ -227,18 +622,38 @@ internal fun AddArticleDialog(
     onDismiss: () -> Unit,
     onCancel: () -> Unit,
 ) {
+    val colors = MaterialTheme.colorScheme
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Add to library") },
+        title = { Text("Add to library", style = MaterialTheme.typography.headlineSmall) },
+        shape = RoundedCornerShape(20.dp),
+        containerColor = colors.surface,
         text = {
-            Column {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (mode == "choose") {
-                    TextButton(onClick = { onMode("url") }) { Text("Article URL") }
-                    TextButton(onClick = { onMode("text") }) { Text("Pasted text") }
-                    TextButton(onClick = onBook) { Text("PDF or EPUB") }
+                    FilledTonalButton(
+                        onClick = { onMode("url") },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text("Article URL")
+                    }
+                    FilledTonalButton(
+                        onClick = { onMode("text") },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text("Pasted text")
+                    }
+                    FilledTonalButton(onClick = onBook, modifier = Modifier.fillMaxWidth()) {
+                        Text("PDF or EPUB")
+                    }
                 } else {
                     if (mode == "text")
-                        OutlinedTextField(title, onTitle, label = { Text("Title (optional)") })
+                        OutlinedTextField(
+                            title,
+                            onTitle,
+                            label = { Text("Title (optional)") },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
                     if (mode == "text" && largeText != null) {
                         Text("${largeText.length} characters ready to import.")
                         Text(largeText.take(400) + "…", style = MaterialTheme.typography.bodyMedium)
@@ -249,6 +664,13 @@ internal fun AddArticleDialog(
                             onInput,
                             label = { Text(if (mode == "url") "HTTPS URL" else "Text") },
                             maxLines = 8,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    if (mode == "url")
+                        Text(
+                            "Wikipedia articles are cleaned automatically. Other sites are supported where readable HTML is available.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.onSurfaceVariant,
                         )
                 }
             }

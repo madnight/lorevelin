@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
@@ -45,11 +46,14 @@ class ReaderActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         receiveShare(intent)
         setContent {
-            MaterialTheme(
-                colorScheme = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()
-            ) {
-                ReaderScreen(incoming.value) { incoming.value = null }
+            val darkMode = isSystemInDarkTheme()
+            SideEffect {
+                WindowCompat.getInsetsController(window, window.decorView).apply {
+                    isAppearanceLightStatusBars = !darkMode
+                    isAppearanceLightNavigationBars = !darkMode
+                }
             }
+            LorevelinTheme(darkMode) { ReaderScreen(incoming.value) { incoming.value = null } }
         }
     }
 
@@ -225,25 +229,14 @@ class ReaderActivity : ComponentActivity() {
         val currentArticle = article
         Scaffold(
             topBar = {
-                TopAppBar(
-                    title = { Text(if (currentArticle == null) "Lorevelin" else "Reader") },
-                    navigationIcon = {
-                        if (currentArticle != null)
-                            TextButton(onClick = { selected = null }) { Text("Library") }
-                    },
-                    actions = {
-                        if (currentArticle == null)
-                            TextButton(
-                                onClick = { addMode = "choose" },
-                                enabled = !activeImport && !blockingExport,
-                            ) {
-                                Text("Add")
-                            }
-                    },
+                LorevelinHeader(
+                    canAdd = !activeImport && !blockingExport,
+                    onAdd = { addMode = "choose" },
                 )
-            }
+            },
+            containerColor = MaterialTheme.colorScheme.background,
         ) { padding ->
-            Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp)) {
+            Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 20.dp)) {
                 if (!lib.ready && startupError != null) {
                     Text(startupError.orEmpty(), color = MaterialTheme.colorScheme.error)
                     TextButton(onClick = app::openLibrary) { Text("Retry opening library") }
@@ -284,6 +277,7 @@ class ReaderActivity : ComponentActivity() {
                                     "Open Android Settings > Apps > Lorevelin > Battery to review background restrictions."
                             }
                         },
+                        onAdd = { addMode = "choose" },
                     )
                 } else {
                     val isCurrent = playback.articleId == currentArticle.id
@@ -293,113 +287,7 @@ class ReaderActivity : ComponentActivity() {
                                 .toFloat()
                                 .coerceIn(0f, 1f)
                     val playing = isCurrent && playback.playing
-                    Text(currentArticle.title, style = MaterialTheme.typography.headlineSmall)
-                    VoiceSelector(
-                        currentArticle,
-                        voiceMenu,
-                        onExpanded = { voiceMenu = it },
-                        onVoice = { voice ->
-                            voiceMenu = false
-                            scope.launch {
-                                if (isCurrent)
-                                    command(
-                                        ReaderCommands.VOICE,
-                                        Bundle().apply {
-                                            putString("id", currentArticle.id)
-                                            putString("voice", voice.id)
-                                        },
-                                    )
-                                else
-                                    try {
-                                        app.library.checkpoint(
-                                            currentArticle.id,
-                                            currentArticle.progress,
-                                            currentArticle.complete,
-                                            voice.id,
-                                            activate = false,
-                                        )
-                                    } catch (e: CancellationException) {
-                                        throw e
-                                    } catch (e: Exception) {
-                                        error = e.message ?: "Could not save voice"
-                                    }
-                            }
-                        },
-                    )
-                    Slider(
-                        position,
-                        onValueChange = { sliderPreview = it },
-                        onValueChangeFinished = {
-                            val requested = sliderPreview
-                            if (requested != null) {
-                                command(
-                                    ReaderCommands.SEEK,
-                                    Bundle().apply {
-                                        putString("id", currentArticle.id)
-                                        putDouble("progress", requested.toDouble())
-                                        putBoolean("play", playing)
-                                    },
-                                )
-                            }
-                            sliderPreview = null
-                        },
-                    )
-                    PlaybackButtons(
-                        currentArticle.seconds,
-                        position,
-                        playing,
-                        isCurrent,
-                        enabled = !blockingExport && !activeImport && controller != null,
-                        onPrevious = {
-                            command(ReaderCommands.STEP, Bundle().apply { putInt("delta", -1) })
-                        },
-                        onNext = {
-                            command(ReaderCommands.STEP, Bundle().apply { putInt("delta", 1) })
-                        },
-                        onToggle = {
-                            if (isCurrent && playing) controller?.pause()
-                            else if (
-                                isCurrent &&
-                                    !currentArticle.complete &&
-                                    position < 1f &&
-                                    !playback.message.startsWith("Playback error")
-                            )
-                                controller?.play()
-                            else
-                                command(
-                                    ReaderCommands.OPEN,
-                                    Bundle().apply {
-                                        putString("id", currentArticle.id)
-                                        putBoolean("play", true)
-                                    },
-                                )
-                        },
-                    )
-                    if (isCurrent) Text(playback.message)
-                    ArticleActionRow(
-                        currentArticle.complete,
-                        canExport =
-                            !blockingExport && !activeImport && export !is ExportState.Ready,
-                        canDelete = !blockingExport,
-                        onExport = {
-                            if (playback.articleId != null)
-                                command(ReaderCommands.CLOSE, Bundle.EMPTY) {
-                                    app.export.start(currentArticle)
-                                }
-                            else app.export.start(currentArticle)
-                        },
-                        onMark = {
-                            command(
-                                ReaderCommands.MARK,
-                                Bundle().apply {
-                                    putString("id", currentArticle.id)
-                                    putBoolean("complete", !currentArticle.complete)
-                                },
-                            )
-                        },
-                        onDelete = { deleting = currentArticle },
-                    )
-                    ReaderTextWindow(
+                    ReaderArticleContent(
                         readerText,
                         viewWindow,
                         isCurrent,
@@ -416,6 +304,143 @@ class ReaderActivity : ComponentActivity() {
                                     },
                                 )
                             }
+                        },
+                        header = {
+                            TextButton(
+                                onClick = { selected = null },
+                                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
+                            ) {
+                                Text("←")
+                                Spacer(Modifier.width(4.dp))
+                                Text("Library")
+                            }
+                            Text(
+                                articleSource(currentArticle),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Text(
+                                currentArticle.title,
+                                style = MaterialTheme.typography.headlineSmall,
+                            )
+                            VoiceSelector(
+                                currentArticle,
+                                voiceMenu,
+                                onExpanded = { voiceMenu = it },
+                                onVoice = { voice ->
+                                    voiceMenu = false
+                                    scope.launch {
+                                        if (isCurrent)
+                                            command(
+                                                ReaderCommands.VOICE,
+                                                Bundle().apply {
+                                                    putString("id", currentArticle.id)
+                                                    putString("voice", voice.id)
+                                                },
+                                            )
+                                        else
+                                            try {
+                                                app.library.checkpoint(
+                                                    currentArticle.id,
+                                                    currentArticle.progress,
+                                                    currentArticle.complete,
+                                                    voice.id,
+                                                    activate = false,
+                                                )
+                                            } catch (e: CancellationException) {
+                                                throw e
+                                            } catch (e: Exception) {
+                                                error = e.message ?: "Could not save voice"
+                                            }
+                                    }
+                                },
+                            )
+                        },
+                        controls = {
+                            val segment =
+                                if (isCurrent && sliderPreview == null) playback.index
+                                else readerPlan?.seek(position.toDouble())?.index ?: 0
+                            ReaderPlayerPanel(
+                                currentArticle.seconds,
+                                position,
+                                playing,
+                                isCurrent,
+                                enabled = !blockingExport && !activeImport && controller != null,
+                                status = if (isCurrent) playback.message else "Ready to listen.",
+                                segment = segment,
+                                totalSegments = readerText.size,
+                                onPosition = { sliderPreview = it },
+                                onPositionFinished = {
+                                    val requested = sliderPreview
+                                    if (requested != null)
+                                        command(
+                                            ReaderCommands.SEEK,
+                                            Bundle().apply {
+                                                putString("id", currentArticle.id)
+                                                putDouble("progress", requested.toDouble())
+                                                putBoolean("play", playing)
+                                            },
+                                        )
+                                    sliderPreview = null
+                                },
+                                onPrevious = {
+                                    command(
+                                        ReaderCommands.STEP,
+                                        Bundle().apply { putInt("delta", -1) },
+                                    )
+                                },
+                                onNext = {
+                                    command(
+                                        ReaderCommands.STEP,
+                                        Bundle().apply { putInt("delta", 1) },
+                                    )
+                                },
+                                onToggle = {
+                                    if (isCurrent && playing) controller?.pause()
+                                    else if (
+                                        isCurrent &&
+                                            !currentArticle.complete &&
+                                            position < 1f &&
+                                            !playback.message.startsWith("Playback error")
+                                    )
+                                        controller?.play()
+                                    else
+                                        command(
+                                            ReaderCommands.OPEN,
+                                            Bundle().apply {
+                                                putString("id", currentArticle.id)
+                                                putBoolean("play", true)
+                                            },
+                                        )
+                                },
+                            )
+                        },
+                        actions = {
+                            ArticleActionRow(
+                                currentArticle.complete,
+                                canExport =
+                                    !blockingExport &&
+                                        !activeImport &&
+                                        export !is ExportState.Ready,
+                                canDelete = !blockingExport,
+                                onExport = {
+                                    if (playback.articleId != null)
+                                        command(ReaderCommands.CLOSE, Bundle.EMPTY) {
+                                            app.export.start(currentArticle)
+                                        }
+                                    else app.export.start(currentArticle)
+                                },
+                                onMark = {
+                                    command(
+                                        ReaderCommands.MARK,
+                                        Bundle().apply {
+                                            putString("id", currentArticle.id)
+                                            putBoolean("complete", !currentArticle.complete)
+                                        },
+                                    )
+                                },
+                                onDelete = { deleting = currentArticle },
+                            )
                         },
                     )
                 }

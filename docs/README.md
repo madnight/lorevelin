@@ -14,3 +14,5 @@ Start with [Architecture and component map](ARCHITECTURE.md). Lorevelin has one 
 The [native preview guide](native-kotlin.md) covers installation and device limitations. The [project README](../README.md) describes supported operations for users.
 
 For the full generated Kotlin API reference, run `./gradlew :native-app:dokkaGenerate` and open `native-app/build/docs/api/index.html`. The CI build also publishes the HTML artifact.
+
+- [Visual design](visual-design.md) - original palette and native reader components.
