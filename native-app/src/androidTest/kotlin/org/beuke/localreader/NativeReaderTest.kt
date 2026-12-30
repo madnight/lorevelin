@@ -1,0 +1,103 @@
+package org.beuke.localreader
+
+import android.content.Context
+import android.content.ContextWrapper
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.pdf.PdfDocument
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.File
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+
+@RunWith(AndroidJUnit4::class)
+class NativeReaderTest {
+    private val context get()=InstrumentationRegistry.getInstrumentation().targetContext
+    @Test fun nativeNanoAllEightLanguagesOffline()=runBlocking {
+        val engine=NanoEngine(context)
+        val samples=mapOf(
+            VoiceLanguage.ENGLISH to "Hello, this is a short test of the reading voice.",
+            VoiceLanguage.GERMAN to "Guten Morgen. Dies ist ein Test der deutschen Stimme.",
+            VoiceLanguage.SPANISH to "Hola, esta es una prueba de la voz.",
+            VoiceLanguage.ITALIAN to "Buongiorno, questa è una prova della voce.",
+            VoiceLanguage.PORTUGUESE to "Olá, este é um teste da voz.",
+            VoiceLanguage.RUSSIAN to "Доброе утро, это проверка голоса.",
+            VoiceLanguage.HINDI to "नमस्ते, यह आवाज का एक परीक्षण है।",
+            VoiceLanguage.FRENCH to "Bonjour, ceci est un test de la voix."
+        )
+        for((lang,text) in samples) {
+            val file=File.createTempFile("sample",".wav",context.cacheDir)
+            try {
+                WavWriter(file).use { engine.synthesize(text,Voice(lang,lang.voices.first()),it) }
+                assertTrue("${lang.tag}: ${file.length()}",file.length()>2400)
+                val b=file.readBytes()
+                val pcm=ByteBuffer.wrap(b,44,b.size-44).order(ByteOrder.LITTLE_ENDIAN)
+                var max=0
+                while(pcm.remaining()>=2)max=maxOf(max,kotlin.math.abs(pcm.short.toInt()))
+                assertTrue("${lang.tag} non-silent PCM: $max",max>200)
+                android.util.Log.i("LorevelinKotlinTest","PASS ${lang.tag} PCM bytes=${file.length()} peak=$max")
+            }finally{file.delete()}
+        }
+    }
+    @Test fun migrationCheckpointReopenAndDelete()=runBlocking {
+        val root=File(context.cacheDir,"test-library-${System.nanoTime()}").apply{mkdirs()}
+        val isolated=object:ContextWrapper(context){override fun getFilesDir():File=root}
+        try{
+            File(root,"library.json").writeText("""[{"id":"legacy","title":"Old article","text":"A saved article of adequate length.","lang":"en","progressEstimate":0.37,"complete":false}]""")
+            val store=LibraryStore(isolated);store.initialize()
+            val old=store.state.value.articles.single()
+            assertEquals(.37,old.progress,0.00001)
+            assertEquals("A saved article of adequate length.",store.text(old.id))
+            store.checkpoint(old.id,.62)
+            val reopened=LibraryStore(isolated);reopened.initialize()
+            assertEquals(.62,reopened.state.value.articles.single().progress,.00001)
+            assertTrue(File(root,"library.json").isFile)
+            reopened.delete(old.id)
+            assertTrue(reopened.state.value.articles.isEmpty())
+        }finally{root.deleteRecursively()}
+    }
+    @Test fun realEpubReadingOrder()=runBlocking {
+        val f=File.createTempFile("test",".epub",context.cacheDir)
+        try{
+            ZipOutputStream(f.outputStream()).use{z->
+                fun add(name:String,data:String){z.putNextEntry(ZipEntry(name));z.write(data.toByteArray());z.closeEntry()}
+                add("META-INF/container.xml","""<container><rootfiles><rootfile full-path="OPS/package.opf"/></rootfiles></container>""")
+                add("OPS/package.opf","""<package xmlns:dc="http://purl.org/dc/elements/1.1/"><metadata><dc:title>Native book</dc:title><dc:language>en</dc:language></metadata><manifest><item id="two" href="two.xhtml"/><item id="one" href="one.xhtml"/></manifest><spine><itemref idref="one"/><itemref idref="two"/></spine></package>""")
+                add("OPS/two.xhtml","<html><body><p>Second paragraph comes later.</p></body></html>")
+                add("OPS/one.xhtml","<html><body><nav>Navigation junk</nav><p>First paragraph comes first.</p></body></html>")
+            }
+            val a=BookImporter(context).parse(f,"Example.epub","application/epub+zip"){_,_->}
+            assertTrue(a.text.indexOf("First paragraph")<a.text.indexOf("Second paragraph"))
+            assertFalse(a.text.contains("Navigation junk"))
+        }finally{f.delete()}
+    }
+    @Test fun pdfEmbeddedTextAndLocalScannedOcr()=runBlocking {
+        val f=File.createTempFile("test",".pdf",context.cacheDir)
+        try{
+            val doc=PdfDocument()
+            try{
+                val p1=doc.startPage(PdfDocument.PageInfo.Builder(500,350,1).create())
+                p1.canvas.drawText("Embedded text begins here and remains intact.",24f,60f,Paint().apply{textSize=16f;color=Color.BLACK})
+                doc.finishPage(p1)
+                val p2=doc.startPage(PdfDocument.PageInfo.Builder(500,350,2).create())
+                val bitmap=Bitmap.createBitmap(1000,700,Bitmap.Config.ARGB_8888)
+                val canvas=Canvas(bitmap);canvas.drawColor(Color.WHITE)
+                canvas.drawText("Scanned page with readable words",35f,100f,Paint().apply{textSize=42f;color=Color.BLACK;isAntiAlias=true})
+                p2.canvas.drawBitmap(bitmap,null,android.graphics.Rect(0,0,500,350),null);bitmap.recycle();doc.finishPage(p2)
+                f.outputStream().use{doc.writeTo(it)}
+            }finally{doc.close()}
+            val a=BookImporter(context).parse(f,"Mixed.pdf","application/pdf"){_,_->}
+            assertTrue(a.text,a.text.contains("Embedded text begins"))
+            assertTrue(a.text,a.text.contains("Scanned page",true))
+        }finally{f.delete()}
+    }
+}

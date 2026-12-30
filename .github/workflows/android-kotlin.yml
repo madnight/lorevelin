@@ -1,0 +1,90 @@
+name: Native Kotlin Android CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: kotlin-android-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Set up Android toolchain
+        run: |
+          if [[ -z "${JAVA_HOME_21_X64:-}" || ! -x "$JAVA_HOME_21_X64/bin/javac" ]]; then
+            sudo apt-get update
+            sudo apt-get install -y openjdk-21-jdk-headless
+            JAVA_HOME_21_X64=/usr/lib/jvm/java-21-openjdk-amd64
+          fi
+          echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"
+          export ANDROID_SDK_ROOT="$RUNNER_TEMP/lorevelin-kotlin-sdk"
+          bash scripts/install-kotlin-ci-sdk.sh
+          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT" >> "$GITHUB_ENV"
+      - name: Prepare offline speech and OCR assets
+        run: |
+          python3 scripts/prepare-kotlin-assets.py
+          bash scripts/build-kotlin-espeak.sh
+      - name: Build, test and verify APK
+        run: |
+          ./gradlew --no-daemon :native-app:testDebugUnitTest :native-app:assembleDebug :native-app:assembleDebugAndroidTest :native-app:lintDebug
+          mkdir -p kotlin-artifacts
+          cp native-app/build/outputs/apk/debug/native-app-debug.apk kotlin-artifacts/Lorevelin-preview.apk
+          cp native-app/build/outputs/apk/androidTest/debug/native-app-debug-androidTest.apk kotlin-artifacts/Lorevelin-native-test.apk
+          python3 scripts/check-apk-alignment.py kotlin-artifacts/Lorevelin-preview.apk
+          "$ANDROID_SDK_ROOT/build-tools/35.0.0/apksigner" verify --verbose kotlin-artifacts/Lorevelin-preview.apk
+          (cd kotlin-artifacts && sha256sum *.apk > SHA256SUMS)
+      - name: Upload compiled preview and test results
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: lorevelin-kotlin-${{ github.sha }}
+          path: |
+            kotlin-artifacts/
+            native-app/build/test-results/testDebugUnitTest/
+          if-no-files-found: error
+          retention-days: 14
+  native-integration:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: lorevelin-kotlin-${{ github.sha }}
+          path: kotlin-download
+      - name: Run installed app offline on Android 15
+        run: |
+          if [[ -z "${JAVA_HOME_21_X64:-}" || ! -x "$JAVA_HOME_21_X64/bin/java" ]]; then
+            sudo apt-get update
+            sudo apt-get install -y openjdk-21-jdk-headless
+            JAVA_HOME_21_X64=/usr/lib/jvm/java-21-openjdk-amd64
+          fi
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          export ANDROID_SDK_ROOT="$RUNNER_TEMP/lorevelin-kotlin-emulator"
+          mkdir -p kotlin-artifacts
+          find kotlin-download -name '*.apk' -exec cp {} kotlin-artifacts/ \;
+          bash scripts/run-kotlin-emulator.sh
+      - name: Upload native test log and memory samples
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: lorevelin-kotlin-native-${{ github.sha }}
+          path: |
+            native-*.txt
+            native-*.log
+            native-screenshot.png
+          if-no-files-found: warn
+          retention-days: 14

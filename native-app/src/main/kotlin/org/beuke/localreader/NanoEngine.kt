@@ -1,0 +1,224 @@
+package org.beuke.localreader
+
+import ai.onnxruntime.OnnxTensor
+import ai.onnxruntime.OrtEnvironment
+import ai.onnxruntime.OrtSession
+import android.content.Context
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.io.File
+import java.io.IOException
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.nio.FloatBuffer
+import java.nio.LongBuffer
+import java.util.Locale
+import java.util.zip.ZipFile
+import kotlin.math.min
+
+class EspeakPhonemizer(private val context: Context) {
+    companion object { init { System.loadLibrary("lorevelin_espeak") } }
+    private external fun nativePhonemes(path: ByteArray, voice: ByteArray, text: ByteArray): ByteArray
+    private var initialized = false
+    private val dir = File(context.filesDir,"phonemes-1.52.0")
+    private fun copyTree(asset: String, output: File) {
+        val children = context.assets.list(asset).orEmpty()
+        if (children.isEmpty()) {
+            output.parentFile?.mkdirs()
+            context.assets.open(asset).use { input -> output.outputStream().use { input.copyTo(it,65536) } }
+        } else children.forEach { child -> copyTree("$asset/$child",File(output,child)) }
+    }
+    fun phonemize(text: String, language: VoiceLanguage): List<String> {
+        if (!initialized) {
+            if (!File(dir,"ready").isFile) {
+                val target = File(dir,"espeak-ng-data")
+                copyTree("espeak-ng-data",target)
+                File(dir,"ready").writeText("1.52.0")
+            }
+            initialized = true
+        }
+        val voice = when(language) {
+            VoiceLanguage.ENGLISH -> "gmw/en-US"
+            VoiceLanguage.GERMAN -> "gmw/de"
+            VoiceLanguage.SPANISH -> "roa/es"
+            VoiceLanguage.ITALIAN -> "roa/it"
+            VoiceLanguage.PORTUGUESE -> "roa/pt-BR"
+            VoiceLanguage.RUSSIAN -> "zle/ru"
+            VoiceLanguage.HINDI -> "inc/hi"
+            VoiceLanguage.FRENCH -> "roa/fr"
+        }
+        val substitutions = linkedMapOf("a^ɪ" to "I","a^ʊ" to "W","d^z" to "ʣ","d^ʒ" to "ʤ","e^ɪ" to "A","o^ʊ" to "O","s^s" to "S","t^s" to "ʦ","t^ʃ" to "ʧ","ɔ^ɪ" to "Y","ə^ʊ" to "Q","^" to "","-" to "","\u032a" to "","\u0329" to "","\u030d" to "","\u032f" to "","ɭ" to "l","ɫ" to "l","ɵ" to "ø","ε" to "ɛ","{" to "","}" to "","[" to "","]" to "","¿" to "","¡" to "","\u202f" to " ")
+        val normalized = text.replace('।','.').replace('॥','.')
+        val pieces = Regex("[^.!?;:,…]+|[.!?;:,…]+").findAll(normalized)
+        val out = StringBuilder()
+        for (piece in pieces) {
+            val value = piece.value.trim()
+            if (value.isBlank()) continue
+            if (value.all { it in ".!?;:,…" }) { out.append(value); continue }
+            var phonemes = nativePhonemes(dir.absolutePath.toByteArray(),voice.toByteArray(),value.toByteArray()).toString(Charsets.UTF_8)
+                .replace(Regex("\\([a-zA-Z-]{2,8}\\)"),"")
+            substitutions.forEach { (old,new) -> phonemes = phonemes.replace(old,new) }
+            if (out.isNotEmpty()) out.append(' ')
+            out.append(phonemes.trim())
+        }
+        val words = Regex("\\S+").findAll(out).map { it.value }
+        val chunks = mutableListOf<String>()
+        val current = StringBuilder()
+        for (word in words) {
+            if (current.length + word.length + 1 > 160 && current.isNotEmpty()) { chunks.add(current.toString()); current.setLength(0) }
+            if (word.length > 160) {
+                if (current.isNotEmpty()) { chunks.add(current.toString());current.setLength(0) }
+                chunks.addAll(word.chunked(160))
+            } else {
+                if(current.isNotEmpty())current.append(' ')
+                current.append(word)
+            }
+        }
+        if(current.isNotEmpty())chunks.add(current.toString())
+        return chunks
+    }
+}
+
+internal data class VoiceEmbedding(val rows: Int, val values: FloatArray) {
+    fun row(tokens: Int) = values.copyOfRange(min(tokens,rows-1)*256,(min(tokens,rows-1)+1)*256)
+}
+internal object Npy {
+    private fun half(bits: Int): Float {
+        val sign = if(bits and 0x8000 != 0) -1 else 1
+        val exp = (bits ushr 10) and 31
+        val f = bits and 1023
+        return when(exp) {
+            0 -> (sign * Math.scalb(f.toDouble(),-24)).toFloat()
+            31 -> if(f==0) sign * Float.POSITIVE_INFINITY else Float.NaN
+            else -> (sign * Math.scalb(1.0+f/1024.0,exp-15)).toFloat()
+        }
+    }
+    fun read(bytes: ByteArray): VoiceEmbedding {
+        require(bytes.size in 10..4_000_000)
+        require(bytes[0].toInt() and 255 == 0x93 && bytes.copyOfRange(1,6).toString(Charsets.US_ASCII)=="NUMPY")
+        val b = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
+        val major = bytes[6].toInt()
+        require(major in 1..3)
+        val start = if(major==1)10 else 12
+        val len = if(major==1)b.getShort(8).toInt() and 65535 else b.getInt(8)
+        require(len in 1..4096 && start+len < bytes.size)
+        val header = bytes.copyOfRange(start,start+len).toString(Charsets.US_ASCII)
+        require("'fortran_order': False" in header)
+        val shape = Regex("\\(([^)]*)\\)").find(header)?.groupValues?.get(1)?.split(',')?.mapNotNull{it.trim().toIntOrNull()} ?: error("Missing NPY shape")
+        require(shape.size == 2 && shape[0] in 1..4096 && shape[1]==256)
+        val rows=shape[0]
+        val floats=FloatArray(rows*256)
+        val isHalf=header.contains("<f2") || header.contains(">f2")
+        require(isHalf || header.contains("<f4") || header.contains(">f4"))
+        b.order(if(header.contains(">f"))ByteOrder.BIG_ENDIAN else ByteOrder.LITTLE_ENDIAN)
+        b.position(start+len)
+        require(b.remaining()==floats.size*(if(isHalf)2 else 4))
+        for(i in floats.indices) floats[i]=if(isHalf)half(b.short.toInt() and 65535) else b.float
+        require(floats.all(Float::isFinite))
+        return VoiceEmbedding(rows,floats)
+    }
+}
+
+interface SpeechSynthesizer {
+    suspend fun synthesize(text: String, voice: Voice, output: WavWriter)
+}
+
+class NanoEngine(private val context: Context, private val cpu: CoroutineDispatcher = Dispatchers.Default) : SpeechSynthesizer {
+    private val mutex = Mutex()
+    private val env by lazy { OrtEnvironment.getEnvironment() }
+    private val phonemizer by lazy { EspeakPhonemizer(context) }
+    private var session: OrtSession? = null
+    private var lang: VoiceLanguage? = null
+    private var embedding: VoiceEmbedding? = null
+    private var voiceId: String? = null
+    private val vocabulary by lazy {
+        val json = JSONObject(context.assets.open("nano/model/vocab.json").bufferedReader().use { it.readText() })
+        json.keys().asSequence().associateWith { json.getInt(it).toLong() }
+    }
+    private fun assetFile(path: String): File {
+        val dir=File(context.cacheDir,"nano-models-v2").apply { mkdirs() }
+        val target=File(dir,path.substringAfterLast('/'))
+        if (!target.isFile) {
+            val tmp=File(dir,target.name+".part")
+            context.assets.open(path).use { input -> tmp.outputStream().use { input.copyTo(it,65536) } }
+            if(!tmp.renameTo(target))throw IOException("Unable to stage bundled model")
+        }
+        return target
+    }
+    private fun prepare(voice: Voice): Pair<OrtSession,VoiceEmbedding> {
+        if (lang != voice.language || session == null) {
+            session?.close();session=null;embedding=null;voiceId=null;lang=null
+            val file=assetFile("nano/model/kitten_tts_2_nano_${voice.language.tag}_int4.onnx")
+            OrtSession.SessionOptions().use { options ->
+                options.setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
+                options.setIntraOpNumThreads(2);options.setInterOpNumThreads(1)
+                session=env.createSession(file.absolutePath,options)
+            }
+            lang=voice.language
+        }
+        if(voiceId != voice.id || embedding == null) {
+            val file=assetFile("nano/model/voices_${voice.language.tag}.npz")
+            ZipFile(file).use { zip ->
+                val entry=zip.getEntry("${voice.name.lowercase(Locale.ROOT)}.npy") ?: throw IOException("Voice not present in pack")
+                require(entry.size in 10..4_000_000)
+                embedding=Npy.read(zip.getInputStream(entry).use { it.readBytes() })
+            }
+            voiceId=voice.id
+        }
+        return checkNotNull(session) to checkNotNull(embedding)
+    }
+    internal fun tokens(phonemes: String): LongArray {
+        val values=phonemes.codePoints().toArray().asSequence().mapNotNull { ch ->
+            val key=String(Character.toChars(ch))
+            vocabulary[key] ?: if(key=="("||key==")")vocabulary[","] else null
+        }
+        return (listOf(0L)+values.toList()+listOf(10L,0L)).toLongArray()
+    }
+    override suspend fun synthesize(text: String, voice: Voice, output: WavWriter) = withContext(cpu) {
+        mutex.withLock {
+            require(text.length in 1..500)
+            val (model,style)=prepare(voice)
+            val phonemes=phonemizer.phonemize(text,voice.language)
+            var emitted=false
+            for((i,part) in phonemes.withIndex()) {
+                ensureActive()
+                val ids=tokens(part)
+                if(ids.size<=3)continue
+                val styleRow=style.row(ids.size-1)
+                OnnxTensor.createTensor(env,LongBuffer.wrap(ids),longArrayOf(1,ids.size.toLong())).use { input ->
+                    OnnxTensor.createTensor(env,FloatBuffer.wrap(styleRow),longArrayOf(1,256)).use { voiceTensor ->
+                        OnnxTensor.createTensor(env,FloatBuffer.wrap(floatArrayOf(1f)),longArrayOf(1)).use { speed ->
+                            model.run(mapOf("input_ids" to input,"style" to voiceTensor,"speed" to speed)).use { result ->
+                                val wave=(result.get(0) as OnnxTensor).floatBuffer
+                                val dur=(result.get(1) as OnnxTensor).longBuffer
+                                require(wave.remaining() in 1..(24_000*90)) { "Unexpected audio segment length" }
+                                val totalFrames=LongArray(dur.remaining()).also { dur.get(it) }
+                                val raw=FloatArray(wave.remaining()).also { wave.get(it) }
+                                require(raw.all(Float::isFinite) && totalFrames.size in 1..1024 && totalFrames.all { it in 0..10000 })
+                                val spf=(raw.size.toDouble()/totalFrames.sum().coerceAtLeast(1)).toInt().coerceAtLeast(1)
+                                val trimEnd=((totalFrames.last()-1).coerceAtLeast(0)*spf).coerceAtMost(raw.size.toLong()).toInt()
+                                val end=(raw.size-trimEnd).takeIf { it>spf } ?: raw.size
+                                val start=if(i==0)0 else (((totalFrames.first()-1).coerceAtLeast(0)*spf).coerceAtMost((end-1).toLong())).toInt()
+                                val fade=min(120,(end-start)/8)
+                                for(j in 0 until fade) {
+                                    val gain=j.toFloat()/maxOf(1,fade-1)
+                                    raw[start+j]*=gain; raw[end-1-j]*=gain
+                                }
+                                if(i>0)output.append(FloatArray(3600))
+                                output.append(raw,start,end)
+                                emitted=true
+                            }
+                        }
+                    }
+                }
+            }
+            // Unrepresentable punctuation must not abort a book.
+            if(!emitted)output.append(FloatArray(3600))
+        }
+    }
+}

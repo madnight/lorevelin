@@ -1,0 +1,9 @@
+# Native Kotlin migration
+Goal: replace the web UI and application bridge with an Android-native Kotlin/Compose app while preserving offline library, narration and import/export features. Existing releases remain immutable.
+
+1. Establish Gradle, Kotlin/JVM, Compose, unit tests and native media service. Work against the exact v0.0.3 code; retain the legacy build until replacement is verified.
+2. Port bounded segmentation, estimated durations, voices, progress/migration and secure article extraction to Kotlin. Store article text separately from transactional position metadata; migrate legacy JSON without deleting it.
+3. Use a single native ONNX inference session for the selected Kitten Nano language. Port tokenization, NPZ voice row selection and trimming. Native eSpeak 1.52.0 G2P uses the existing pinned language data; English phonemizer parity and old Mesmer are separately tracked. Constrain PCM duration and memory, cancel cooperatively, clean partial files; no remote speech.
+4. Compose view model owns UI state; foreground Media3 service owns playback independently. Media button resumption persists and reconstructs article, voice, segment and fractional position. Generate bounded WAV segments and prefetch only a few; persist periodically, on pause and on segment transition. Handle audio focus, noisy devices, error recovery, and process termination. No unrestricted background wake loops.
+5. EPUB spine, native PDF text extraction and page-sized local OCR fallback, WAV streaming export and Android file picker. Separate cancelable jobs; serialize inference to prevent memory spikes.
+6. Run unit and emulator integration tests, including malformed inputs, cancellation, process death, screen-off, resume, media controls, long books and memory. Physical Bluetooth/arm64/OEM battery behaviors require target-phone testing. Do not promise zero bugs or guaranteed survival of a force-stop. Do not publish with a mismatched signing key.

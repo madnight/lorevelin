@@ -1,0 +1,32 @@
+package org.beuke.localreader
+
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.media3.common.util.UnstableApi
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+@UnstableApi
+class ComposeReaderTest {
+    @get:Rule val compose=createAndroidComposeRule<ReaderActivity>()
+    @Test fun addTextEstimatedDurationAndDeleteFromLibrary(){
+        compose.waitUntil(15000){compose.onAllNodesWithText("Add",substring=false).fetchSemanticsNodes().isNotEmpty()}
+        compose.onNodeWithText("Add",substring=false).performClick()
+        compose.onNodeWithText("Pasted text").performClick()
+        compose.onNodeWithText("Title (optional)").performTextInput("Native UI fixture")
+        compose.onNodeWithText("Text",substring=false).performTextInput("the word and the article ".repeat(30))
+        compose.onAllNodesWithText("Add",substring=false).onLast().performClick()
+        compose.waitUntil(15000){compose.onAllNodesWithText("Native UI fixture",substring=false).fetchSemanticsNodes().isNotEmpty()}
+        compose.onNodeWithText("Native UI fixture").assertIsDisplayed()
+        compose.onNodeWithText("Est. 0:00 / 1:00").assertExists()
+        compose.onNodeWithText("Library",substring=false).performClick()
+        compose.onNodeWithText("Native UI fixture").assertExists()
+        compose.onNodeWithText("Native UI fixture").performTouchInput { longClick() }
+        compose.onNodeWithText("Delete article?").assertExists()
+        compose.onAllNodesWithText("Delete",substring=false).onLast().performClick()
+        compose.waitUntil(10000){compose.onAllNodesWithText("Native UI fixture").fetchSemanticsNodes().isEmpty()}
+    }
+}

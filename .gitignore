@@ -16,3 +16,7 @@ __pycache__/
 /book-deps/node_modules/
 /book-deps/install.log
 /assets/book-vendor/
+/.gradle/
+/.kotlin/
+/native-app/build/
+/native-app/.cxx/
