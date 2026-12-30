@@ -48,6 +48,7 @@ class ComposeReaderTest {
             val bounds = node.fetchSemanticsNode().boundsInRoot
             check(bounds.width > bounds.height) { "Wrapped or clipped reader action: $label ($bounds)" }
         }
+        compose.waitUntil(15000){compose.onAllNodesWithText("the word and the article",substring=true,useUnmergedTree=true).fetchSemanticsNodes().isNotEmpty()}
         capture("native-reader.png")
         compose.onNodeWithText("Library",substring=false).performClick()
         compose.onNodeWithText("Native UI fixture").assertExists()

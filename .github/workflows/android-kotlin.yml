@@ -8,7 +8,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: kotlin-android-${{ github.ref }}
+  group: kotlin-android-${{ github.ref }}-${{ github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[idle-soak]') }}
   cancel-in-progress: false
 jobs:
   build:
