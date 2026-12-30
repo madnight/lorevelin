@@ -1,0 +1,176 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ComplexCondition:ArticleImporter.kt$ArticleImporter$ip.isAnyLocalAddress || ip.isLoopbackAddress || ip.isLinkLocalAddress || ip.isSiteLocalAddress || ip.isMulticastAddress</ID>
+    <ID>ComplexCondition:ReaderActivity.kt$ReaderActivity$isCurrent &amp;&amp; !currentArticle.complete &amp;&amp; position &lt; 1f &amp;&amp; !playback.message.startsWith("Playback error")</ID>
+    <ID>ComplexCondition:ReadingService.kt$ReadingService$changing || playbackError != null || fillJob?.isActive == true || a.next &gt;= a.plan.segments.size || player.mediaItemCount == 0</ID>
+    <ID>ComplexCondition:ResumeClipStore.kt$ResumeClipStore$clip.article != article || clip.voice != voice.id || clip.segment != index || clip.digest != digest(text)</ID>
+    <ID>ComplexCondition:ResumeClipStore.kt$ResumeClipStore$old?.article == article &amp;&amp; old.voice == voice.id &amp;&amp; old.segment == index &amp;&amp; old.digest == hash</ID>
+    <ID>CyclomaticComplexMethod:ArticleImporter.kt$ArticleImporter$fun extract(html: String, url: String): ImportedArticle</ID>
+    <ID>CyclomaticComplexMethod:ExportWorker.kt$ExportWorker$override suspend fun doWork(): Result</ID>
+    <ID>CyclomaticComplexMethod:LegacyEntry.kt$internal fun readLegacyEntry(reader: JsonReader): LegacyEntry</ID>
+    <ID>CyclomaticComplexMethod:NanoEngine.kt$EspeakPhonemizer$fun phonemize(text: String, language: VoiceLanguage): List&lt;String&gt;</ID>
+    <ID>CyclomaticComplexMethod:NanoEngine.kt$Npy$fun read(bytes: ByteArray): VoiceEmbedding</ID>
+    <ID>CyclomaticComplexMethod:ReaderActivity.kt$ReaderActivity$@Composable private fun ReaderScreen(shared: String?, consumed: () -&gt; Unit)</ID>
+    <ID>CyclomaticComplexMethod:ReaderPanels.kt$@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class) @Composable internal fun ColumnScope.LibraryPanel( lib: LibraryState, filter: Int, startupError: String?, playback: PlaybackSnapshot, blockingExport: Boolean, onFilter: (Int) -&gt; Unit, onChoose: (Article) -&gt; Unit, onDelete: (Article) -&gt; Unit, onBlocked: () -&gt; Unit, onToggle: () -&gt; Unit, onBatterySettings: () -&gt; Unit, onAdd: () -&gt; Unit, )</ID>
+    <ID>CyclomaticComplexMethod:ReadingService.kt$ReadingService$private fun publish(message: String? = null, loading: Boolean? = null)</ID>
+    <ID>CyclomaticComplexMethod:ReadingService.kt$ReadingService$private fun scheduleFill()</ID>
+    <ID>CyclomaticComplexMethod:ResumeClipStore.kt$ResumeClipStore$@Synchronized fun pin(article: String, voice: Voice, index: Int, text: String, source: File, duration: Long)</ID>
+    <ID>LongMethod:ArticleImporter.kt$ArticleImporter$fun extract(html: String, url: String): ImportedArticle</ID>
+    <ID>LongMethod:BookImporter.kt$BookImporter$private suspend fun pdf( file: File, name: String, progress: (Int, Int) -&gt; Unit, ): ImportedArticle</ID>
+    <ID>LongMethod:IdleSoakTest.kt$IdleSoakTest$@Test fun resumeAfterSixtyMinutesScreenOff()</ID>
+    <ID>LongMethod:NanoEngine.kt$EspeakPhonemizer$fun phonemize(text: String, language: VoiceLanguage): List&lt;String&gt;</ID>
+    <ID>LongMethod:PlaybackServiceTest.kt$PlaybackServiceTest$@Test fun offlineServiceHardwarePauseAndResumeAfterActivityClosed()</ID>
+    <ID>LongMethod:ReaderActivity.kt$ReaderActivity$@Composable private fun ReaderScreen(shared: String?, consumed: () -&gt; Unit)</ID>
+    <ID>LongMethod:ReaderPanels.kt$@Composable internal fun AddArticleDialog( mode: String, title: String, input: String, largeText: String?, activeImport: Boolean, onMode: (String) -&gt; Unit, onTitle: (String) -&gt; Unit, onInput: (String) -&gt; Unit, onClear: () -&gt; Unit, onBook: () -&gt; Unit, onConfirm: () -&gt; Unit, onDismiss: () -&gt; Unit, onCancel: () -&gt; Unit, )</ID>
+    <ID>LongMethod:ReaderPanels.kt$@Composable internal fun ReaderPlayerPanel( seconds: Long, position: Float, playing: Boolean, isCurrent: Boolean, enabled: Boolean, status: String, segment: Int, totalSegments: Int, onPosition: (Float) -&gt; Unit, onPositionFinished: () -&gt; Unit, onPrevious: () -&gt; Unit, onNext: () -&gt; Unit, onToggle: () -&gt; Unit, )</ID>
+    <ID>LongMethod:ReaderPanels.kt$@OptIn(ExperimentalFoundationApi::class) @Composable internal fun ColumnScope.ReaderArticleContent( readerText: List&lt;Segment&gt;, viewWindow: Int, isCurrent: Boolean, playbackIndex: Int, onWindow: (Int) -&gt; Unit, onSeek: (Int) -&gt; Unit, header: @Composable () -&gt; Unit, controls: @Composable () -&gt; Unit, actions: @Composable () -&gt; Unit, )</ID>
+    <ID>LongMethod:ReaderPanels.kt$@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class) @Composable internal fun ColumnScope.LibraryPanel( lib: LibraryState, filter: Int, startupError: String?, playback: PlaybackSnapshot, blockingExport: Boolean, onFilter: (Int) -&gt; Unit, onChoose: (Article) -&gt; Unit, onDelete: (Article) -&gt; Unit, onBlocked: () -&gt; Unit, onToggle: () -&gt; Unit, onBatterySettings: () -&gt; Unit, onAdd: () -&gt; Unit, )</ID>
+    <ID>LongParameterList:ResumeClipStore.kt$ResumeClipStore$(article: String, voice: Voice, index: Int, text: String, source: File, duration: Long)</ID>
+    <ID>LoopWithTooManyJumpStatements:ArticleImporter.kt$ArticleImporter$for</ID>
+    <ID>LoopWithTooManyJumpStatements:NanoEngine.kt$EspeakPhonemizer$for</ID>
+    <ID>MagicNumber:ArticleImporter.kt$ArticleImporter$0xfc</ID>
+    <ID>MagicNumber:ArticleImporter.kt$ArticleImporter$0xfe</ID>
+    <ID>MagicNumber:ArticleImporter.kt$ArticleImporter$100</ID>
+    <ID>MagicNumber:ArticleImporter.kt$ArticleImporter$127</ID>
+    <ID>MagicNumber:ArticleImporter.kt$ArticleImporter$16</ID>
+    <ID>MagicNumber:ArticleImporter.kt$ArticleImporter$200</ID>
+    <ID>MagicNumber:ArticleImporter.kt$ArticleImporter$224</ID>
+    <ID>MagicNumber:ArticleImporter.kt$ArticleImporter$255</ID>
+    <ID>MagicNumber:ArticleImporter.kt$ArticleImporter$30</ID>
+    <ID>MagicNumber:ArticleImporter.kt$ArticleImporter$4</ID>
+    <ID>MagicNumber:ArticleImporter.kt$ArticleImporter$443</ID>
+    <ID>MagicNumber:ArticleImporter.kt$ArticleImporter$6</ID>
+    <ID>MagicNumber:ArticleImporter.kt$ArticleImporter$64</ID>
+    <ID>MagicNumber:ArticleImporter.kt$ArticleImporter.&lt;no name provided&gt;$300</ID>
+    <ID>MagicNumber:ArticleImporter.kt$ArticleImporter.&lt;no name provided&gt;$32768</ID>
+    <ID>MagicNumber:ArticleImporter.kt$ArticleImporter.&lt;no name provided&gt;$399</ID>
+    <ID>MagicNumber:BookImporter.kt$BookImporter$10000</ID>
+    <ID>MagicNumber:BookImporter.kt$BookImporter$1024</ID>
+    <ID>MagicNumber:BookImporter.kt$BookImporter$12</ID>
+    <ID>MagicNumber:BookImporter.kt$BookImporter$32768</ID>
+    <ID>MagicNumber:BookImporter.kt$BookImporter$512</ID>
+    <ID>MagicNumber:BookImporter.kt$BookImporter$65536</ID>
+    <ID>MagicNumber:BookImporter.kt$BookImporter$8L</ID>
+    <ID>MagicNumber:ExportManager.kt$ExportManager$65536</ID>
+    <ID>MagicNumber:ExportStatus.kt$100</ID>
+    <ID>MagicNumber:ExportWorker.kt$ExportWorker$1000</ID>
+    <ID>MagicNumber:ExportWorker.kt$ExportWorker$29</ID>
+    <ID>MagicNumber:ExportWorker.kt$ExportWorker$35</ID>
+    <ID>MagicNumber:ExportWorker.kt$ExportWorker$5</ID>
+    <ID>MagicNumber:ExportWorker.kt$ExportWorker$512</ID>
+    <ID>MagicNumber:ExportWorker.kt$ExportWorker$713</ID>
+    <ID>MagicNumber:LegacyEntry.kt$LegacyEntry$512</ID>
+    <ID>MagicNumber:LegacyEntry.kt$LegacyEntry$70</ID>
+    <ID>MagicNumber:LibraryStore.kt$LibraryStore$10000</ID>
+    <ID>MagicNumber:LibraryStore.kt$LibraryStore$1024</ID>
+    <ID>MagicNumber:LibraryStore.kt$LibraryStore$512</ID>
+    <ID>MagicNumber:LibraryStore.kt$LibraryStore$64L</ID>
+    <ID>MagicNumber:LibraryStore.kt$LibraryStore$70</ID>
+    <ID>MagicNumber:LibraryStore.kt$LibraryStore$8L</ID>
+    <ID>MagicNumber:NanoEngine.kt$EspeakPhonemizer$160</ID>
+    <ID>MagicNumber:NanoEngine.kt$EspeakPhonemizer$65536</ID>
+    <ID>MagicNumber:NanoEngine.kt$NanoEngine$10</ID>
+    <ID>MagicNumber:NanoEngine.kt$NanoEngine$1024</ID>
+    <ID>MagicNumber:NanoEngine.kt$NanoEngine$10L</ID>
+    <ID>MagicNumber:NanoEngine.kt$NanoEngine$24_000</ID>
+    <ID>MagicNumber:NanoEngine.kt$NanoEngine$256</ID>
+    <ID>MagicNumber:NanoEngine.kt$NanoEngine$3</ID>
+    <ID>MagicNumber:NanoEngine.kt$NanoEngine$3600</ID>
+    <ID>MagicNumber:NanoEngine.kt$NanoEngine$4_000_000</ID>
+    <ID>MagicNumber:NanoEngine.kt$NanoEngine$65536</ID>
+    <ID>MagicNumber:NanoEngine.kt$NanoEngine$90</ID>
+    <ID>MagicNumber:NanoEngine.kt$Npy$0x8000</ID>
+    <ID>MagicNumber:NanoEngine.kt$Npy$0x93</ID>
+    <ID>MagicNumber:NanoEngine.kt$Npy$10</ID>
+    <ID>MagicNumber:NanoEngine.kt$Npy$1023</ID>
+    <ID>MagicNumber:NanoEngine.kt$Npy$1024.0</ID>
+    <ID>MagicNumber:NanoEngine.kt$Npy$12</ID>
+    <ID>MagicNumber:NanoEngine.kt$Npy$15</ID>
+    <ID>MagicNumber:NanoEngine.kt$Npy$24</ID>
+    <ID>MagicNumber:NanoEngine.kt$Npy$255</ID>
+    <ID>MagicNumber:NanoEngine.kt$Npy$256</ID>
+    <ID>MagicNumber:NanoEngine.kt$Npy$3</ID>
+    <ID>MagicNumber:NanoEngine.kt$Npy$31</ID>
+    <ID>MagicNumber:NanoEngine.kt$Npy$4</ID>
+    <ID>MagicNumber:NanoEngine.kt$Npy$4096</ID>
+    <ID>MagicNumber:NanoEngine.kt$Npy$4_000_000</ID>
+    <ID>MagicNumber:NanoEngine.kt$Npy$6</ID>
+    <ID>MagicNumber:NanoEngine.kt$Npy$65535</ID>
+    <ID>MagicNumber:NanoEngine.kt$Npy$8</ID>
+    <ID>MagicNumber:NanoEngine.kt$VoiceEmbedding$256</ID>
+    <ID>MagicNumber:PcmWindow.kt$10000</ID>
+    <ID>MagicNumber:PcmWindow.kt$1024</ID>
+    <ID>MagicNumber:PcmWindow.kt$PcmWindow$120</ID>
+    <ID>MagicNumber:PcmWindow.kt$PcmWindow$8</ID>
+    <ID>MagicNumber:ReaderActivity.kt$ReaderActivity$100</ID>
+    <ID>MagicNumber:ReaderActivity.kt$ReaderActivity$50_000</ID>
+    <ID>MagicNumber:ReaderModel.kt$3600</ID>
+    <ID>MagicNumber:ReaderModel.kt$60</ID>
+    <ID>MagicNumber:ReaderModel.kt$60.0</ID>
+    <ID>MagicNumber:ReaderModel.kt$Voice.Companion$3</ID>
+    <ID>MagicNumber:ReaderModel.kt$VoiceLanguage.Companion$4</ID>
+    <ID>MagicNumber:ReaderModel.kt$VoiceLanguage.Companion$8000</ID>
+    <ID>MagicNumber:ReaderModel.kt$VoiceLanguage.GERMAN$135</ID>
+    <ID>MagicNumber:ReaderPanels.kt$1.4f</ID>
+    <ID>MagicNumber:ReaderPanels.kt$100</ID>
+    <ID>MagicNumber:ReaderPanels.kt$400</ID>
+    <ID>MagicNumber:ReaderPanels.kt$480</ID>
+    <ID>MagicNumber:ReadingService.kt$ReadingService$0.999999999</ID>
+    <ID>MagicNumber:ReadingService.kt$ReadingService$1000</ID>
+    <ID>MagicNumber:ReadingService.kt$ReadingService$180</ID>
+    <ID>MagicNumber:ReadingService.kt$ReadingService$24_000L</ID>
+    <ID>MagicNumber:ReadingService.kt$ReadingService$3</ID>
+    <ID>MagicNumber:ReadingService.kt$ReadingService$5</ID>
+    <ID>MagicNumber:ResumeClipStore.kt$ResumeClipStore$180_000</ID>
+    <ID>MagicNumber:ResumeClipStore.kt$ResumeClipStore$46</ID>
+    <ID>MagicNumber:ResumeClipStore.kt$ResumeClipStore$65536</ID>
+    <ID>MagicNumber:WavWriter.kt$WavWriter$0xfffffff0L</ID>
+    <ID>MagicNumber:WavWriter.kt$WavWriter$1024</ID>
+    <ID>MagicNumber:WavWriter.kt$WavWriter$16</ID>
+    <ID>MagicNumber:WavWriter.kt$WavWriter$24000</ID>
+    <ID>MagicNumber:WavWriter.kt$WavWriter$32767</ID>
+    <ID>MagicNumber:WavWriter.kt$WavWriter$32768</ID>
+    <ID>MagicNumber:WavWriter.kt$WavWriter$36</ID>
+    <ID>MagicNumber:WavWriter.kt$WavWriter$44</ID>
+    <ID>MagicNumber:WavWriter.kt$WavWriter$44L</ID>
+    <ID>MagicNumber:WavWriter.kt$WavWriter$48000</ID>
+    <ID>MaxLineLength:ArticleImporter.kt$ArticleImporter$"script,style,noscript,svg,iframe,canvas,form,button,nav,header,footer,aside,figure,table,math,.mwe-math-element,[role=navigation],[hidden],[aria-hidden=true],.reference,.references,.reflist,.mw-ref,.mw-editsection,.mw-editsection-like,.mw-cite-backlink,.mw-jump-link,.hatnote,.infobox,.navbox,.vertical-navbox,.sidebar,.metadata,.ambox,.sistersitebox,.portal,.authority-control,.shortdescription,.mw-empty-elt,.toc,#toc,.thumb,.gallery,.noprint,.printfooter,.catlinks,.advertisement,.ads,.social-share,.cookie-banner,.related-posts,.comments,sup:has(a[href^=#cite_note]),sup[typeof=mw:Extension/ref],span[typeof=mw:Extension/ref]"</ID>
+    <ID>MaxLineLength:ArticleImporterTest.kt$ArticleImporterTest$ &lt;h2&gt;</ID>
+    <ID>MaxLineLength:BookImporter.kt$BookImporter$"script,style,svg,nav,header,footer,aside,figure,table,.footnote,[role=doc-noteref],[role=doc-footnote],sup"</ID>
+    <ID>MaxLineLength:ColdResumeTest.kt$ColdResumeTest$("Dies ist ein Test der gespeicherten Bluetooth-Wiedergabe. Die Position muss nach dem Neustart stimmen. ")</ID>
+    <ID>MaxLineLength:IdleSoakTest.kt$IdleSoakTest$"Abschnitt $it. Wir testen die dauerhafte Wiedergabe. Dieser Text ist bewusst lang genug, um die Wiederaufnahme zu prüfen."</ID>
+    <ID>MaxLineLength:NativeReaderTest.kt$NativeReaderTest$"""&lt;package xmlns:dc="http://purl.org/dc/elements/1.1/"&gt;&lt;metadata&gt;&lt;dc:title&gt;Native book&lt;/dc:title&gt;&lt;dc:language&gt;en&lt;/dc:language&gt;&lt;/metadata&gt;&lt;manifest&gt;&lt;item id="two" href="two.xhtml"/&gt;&lt;item id="one" href="one.xhtml"/&gt;&lt;/manifest&gt;&lt;spine&gt;&lt;itemref idref="one"/&gt;&lt;itemref idref="two"/&gt;&lt;/spine&gt;&lt;/package&gt;"""</ID>
+    <ID>MaxLineLength:NativeReaderTest.kt$NativeReaderTest$"""[{"id":"legacy","title":"Old article","text":"A saved article of adequate length.","lang":"en","progressEstimate":0.37,"complete":false}]"""</ID>
+    <ID>MaxLineLength:PlaybackServiceTest.kt$PlaybackServiceTest$("Dies ist ein ausführlicher Test der stabilen Hintergrundwiedergabe. Wir prüfen, ob der Player zuverlässig anhält und fortgesetzt werden kann. ")</ID>
+    <ID>MaxLineLength:ReaderActivity.kt$ReaderActivity$"Open Android Settings &gt; Apps &gt; Lorevelin &gt; Battery to review background restrictions."</ID>
+    <ID>MaxLineLength:ReaderModel.kt$VoiceLanguage.Companion$"der die das den dem des ein eine einer und ist sind nicht mit für auf von im zu auch sich werden dass"</ID>
+    <ID>MaxLineLength:ReaderPanels.kt$"Text, OCR, voice synthesis and listening progress remain local. Web content is downloaded only when requested. Original app code: MIT. KittenTTS Nano: Apache 2.0. eSpeak NG: GPL-3.0-or-later. ONNX Runtime: MIT. Full notices and corresponding source are available in the repository."</ID>
+    <ID>MaxLineLength:ReaderPanels.kt$"Wikipedia articles are cleaned automatically. Other sites are supported where readable HTML is available."</ID>
+    <ID>NestedBlockDepth:BookImporter.kt$BookImporter$private fun ocrData(): File</ID>
+    <ID>NestedBlockDepth:NanoEngine.kt$NanoEngine$private fun appendPart( model: OrtSession, ids: LongArray, styleRow: FloatArray, index: Int, output: WavWriter, )</ID>
+    <ID>ReturnCount:ReaderModel.kt$ReadingPlan$fun progress(position: Position): Double</ID>
+    <ID>ReturnCount:ReaderModel.kt$ReadingPlan$fun seek(percent: Double): Position</ID>
+    <ID>ReturnCount:ReaderModel.kt$VoiceLanguage.Companion$fun detect(text: String): VoiceLanguage</ID>
+    <ID>ReturnCount:ResumeClipStore.kt$ResumeClipStore$@Synchronized fun restore(article: String, voice: Voice, index: Int, text: String, destination: File): Long?</ID>
+    <ID>ReturnCount:ResumeClipStore.kt$ResumeClipStore$private fun metadata(): Clip?</ID>
+    <ID>ThrowsCount:ExportManager.kt$ExportManager$fun save(uri: Uri)</ID>
+    <ID>ThrowsCount:ReaderActivity.kt$ReaderActivity$@Composable private fun ReaderScreen(shared: String?, consumed: () -&gt; Unit)</ID>
+    <ID>ThrowsCount:ResumeClipStore.kt$ResumeClipStore$@Synchronized fun pin(article: String, voice: Voice, index: Int, text: String, source: File, duration: Long)</ID>
+    <ID>TooGenericExceptionCaught:ArticleImporter.kt$ArticleImporter.&lt;no name provided&gt;$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:ExportManager.kt$ExportManager$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:ExportWorker.kt$ExportWorker$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:ImportManager.kt$ImportManager$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:LibraryStore.kt$LibraryStore$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:LorevelinApp.kt$LorevelinApp$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:ReaderActivity.kt$ReaderActivity$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:ReadingService.kt$ReadingService$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:ReadingService.kt$ReadingService.&lt;no name provided&gt;$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:ResumeClipStore.kt$ResumeClipStore$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:WavWriter.kt$WavWriter$e: Exception</ID>
+    <ID>TooManyFunctions:LibraryStore.kt$LibraryStore</ID>
+    <ID>TooManyFunctions:ReaderPanels.kt$org.beuke.localreader.ReaderPanels.kt</ID>
+    <ID>TooManyFunctions:ReadingService.kt$ReadingService : MediaSessionService</ID>
+  </CurrentIssues>
+</SmellBaseline>

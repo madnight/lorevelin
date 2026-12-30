@@ -54,8 +54,9 @@ class LorevelinApp : Application() {
             applicationScope.launch {
                 try {
                     library.initialize()
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
                 } catch (e: Exception) {
-                    if (e is kotlinx.coroutines.CancellationException) throw e
                     errorMutable.value = e.message ?: "Could not open library"
                 }
             }

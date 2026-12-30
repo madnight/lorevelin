@@ -18,3 +18,11 @@ bash scripts/build-kotlin-espeak.sh
 The [CI workflow](../.github/workflows/android-kotlin.yml) is the executable build recipe: it runs Kotlin compilation with warnings treated as errors, Android Lint, JVM tests, APK checks and offline Android 15 instrumentation. The long idle soak has separate triggering conditions. A green ordinary build is not evidence that the soak ran. CI uploads test results and integration diagnostics; inspect the first failing stage before attributing a failure to application code. There is no enforced line-coverage target or generated API site in this build.
 
 Keep behavior-preserving refactors separate from policy changes. Add a characterization case before moving a rule used by saved progress or export checkpoints. Update [domain contracts](DOMAIN_MODEL.md) if the meaning changes and record a durable trade-off in [ADRs](adr/README.md). Return to the [guide index](README.md).
+
+## Kotlin static analysis
+
+Run `./gradlew detekt` (or `bash scripts/run-detekt.sh`) before submitting changes. CI runs the same check and uploads HTML, Checkstyle XML and SARIF reports, including on failure. Detekt 1.23.8 is checksum-pinned and uses its default rules with limited Compose convention adjustments. It analyzes application, unit-test and instrumentation-test Kotlin sources. This standalone syntax analysis intentionally does not change the app compiler or add a runtime dependency; Android lint and compilation remain separate checks.
+
+The initial baseline records 170 existing unique signatures (228 reported occurrences), primarily numeric literals, long functions and broad boundary exception handlers. It is not a clean bill of health. New findings fail CI. Review and remove baseline entries as they are fixed; never regenerate the baseline automatically. Run `bash scripts/run-detekt.sh --all` for the complete report without the baseline, and only use `--create-baseline` for a deliberately reviewed baseline revision.
+
+See [ADR 0003](adr/0003-detekt.md).

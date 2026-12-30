@@ -273,6 +273,11 @@ class ReaderActivity : ComponentActivity() {
                                     Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
                                 )
                             } catch (e: Exception) {
+                                android.util.Log.w(
+                                    "LorevelinSettings",
+                                    "Could not open battery settings",
+                                    e,
+                                )
                                 error =
                                     "Open Android Settings > Apps > Lorevelin > Battery to review background restrictions."
                             }

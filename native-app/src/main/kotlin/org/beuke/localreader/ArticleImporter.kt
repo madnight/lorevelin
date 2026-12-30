@@ -84,7 +84,7 @@ object ArticleImporter {
             "बाहरी कड़ियाँ",
             "बाहरी कड़ियां",
         )
-    private val clutter =
+    private const val clutter =
         "script,style,noscript,svg,iframe,canvas,form,button,nav,header,footer,aside,figure,table,math,.mwe-math-element,[role=navigation],[hidden],[aria-hidden=true],.reference,.references,.reflist,.mw-ref,.mw-editsection,.mw-editsection-like,.mw-cite-backlink,.mw-jump-link,.hatnote,.infobox,.navbox,.vertical-navbox,.sidebar,.metadata,.ambox,.sistersitebox,.portal,.authority-control,.shortdescription,.mw-empty-elt,.toc,#toc,.thumb,.gallery,.noprint,.printfooter,.catlinks,.advertisement,.ads,.social-share,.cookie-banner,.related-posts,.comments,sup:has(a[href^=#cite_note]),sup[typeof=mw:Extension/ref],span[typeof=mw:Extension/ref]"
 
     /** Normalize prose and remove citation markers and invisible formatting characters. */

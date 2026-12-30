@@ -33,6 +33,15 @@ jobs:
           echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT" >> "$GITHUB_ENV"
           echo "ANDROID_HOME=$ANDROID_SDK_ROOT" >> "$GITHUB_ENV"
           echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/27.2.12479018" >> "$GITHUB_ENV"
+      - name: Run Detekt static analysis
+        run: ./gradlew --no-daemon detekt
+      - name: Upload Detekt reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: lorevelin-detekt-${{ github.sha }}
+          path: native-app/build/reports/detekt/
+          if-no-files-found: warn
       - name: Prepare offline speech and OCR assets
         run: |
           python3 scripts/prepare-kotlin-assets.py
