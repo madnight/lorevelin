@@ -8,6 +8,7 @@
 namespace {
 std::mutex engine;
 bool initialized = false;
+/// Copy a bounded UTF-8 byte array and reject embedded NUL or JNI errors.
 std::string bytes(JNIEnv* env, jbyteArray input, jsize limit) {
     if (!input) throw std::invalid_argument("Null phonemizer input");
     jsize n = env->GetArrayLength(input);
@@ -17,6 +18,7 @@ std::string bytes(JNIEnv* env, jbyteArray input, jsize limit) {
     if (env->ExceptionCheck() || result.find('\0') != std::string::npos) throw std::invalid_argument("Invalid phonemizer input");
     return result;
 }
+/// Translate the native failure into IOException without masking a pending Java exception.
 void fail(JNIEnv* env, const char* message) {
     if (!env->ExceptionCheck()) {
         auto type = env->FindClass("java/io/IOException");
@@ -24,6 +26,7 @@ void fail(JNIEnv* env, const char* message) {
     }
 }
 }
+/// Serialize eSpeak access and return bounded phonemes to the Kotlin inference frontend.
 extern "C" JNIEXPORT jbyteArray JNICALL
 Java_org_beuke_localreader_EspeakPhonemizer_nativePhonemes(JNIEnv* env, jobject, jbyteArray path, jbyteArray voice, jbyteArray text) {
     try {

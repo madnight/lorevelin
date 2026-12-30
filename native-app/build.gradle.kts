@@ -1,7 +1,10 @@
+import org.jetbrains.dokka.gradle.engine.parameters.VisibilityModifier
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
+    id("org.jetbrains.dokka")
 }
 android {
     namespace = "org.beuke.localreader"
@@ -51,4 +54,23 @@ dependencies {
     androidTestImplementation(platform("androidx.compose:compose-bom:2025.05.01"))
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
+}
+
+dokka {
+    dokkaPublications.html {
+        moduleName.set("Lorevelin")
+        outputDirectory.set(layout.buildDirectory.dir("docs/api"))
+        offlineMode.set(true)
+        suppressInheritedMembers.set(true)
+        includes.from(rootProject.file("docs/dokka-module.md"))
+    }
+    dokkaSourceSets.configureEach {
+        documentedVisibilities.set(setOf(VisibilityModifier.Public, VisibilityModifier.Internal,
+            VisibilityModifier.Protected, VisibilityModifier.Private))
+        sourceLink {
+            localDirectory.set(file("src/main/kotlin"))
+            remoteUrl("https://github.com/madnight/lorevelin/tree/main/native-app/src/main/kotlin")
+            remoteLineSuffix.set("#L")
+        }
+    }
 }

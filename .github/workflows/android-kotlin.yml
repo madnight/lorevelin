@@ -46,6 +46,16 @@ jobs:
           python3 scripts/check-apk-alignment.py kotlin-artifacts/Lorevelin-preview.apk
           "$ANDROID_SDK_ROOT/build-tools/35.0.0/apksigner" verify --verbose kotlin-artifacts/Lorevelin-preview.apk
           (cd kotlin-artifacts && sha256sum *.apk > SHA256SUMS)
+      - name: Generate Kotlin API documentation
+        run: |
+          ./gradlew --no-daemon :native-app:dokkaGenerate
+          test -s native-app/build/docs/api/index.html
+      - name: Upload Kotlin API documentation
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: lorevelin-api-docs-${{ github.sha }}
+          path: native-app/build/docs/api/
+          if-no-files-found: error
       - name: Upload compiled preview and test results
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:

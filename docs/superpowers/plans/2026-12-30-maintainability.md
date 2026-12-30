@@ -1,0 +1,3 @@
+# Maintainability and API documentation
+
+Preserve the native app, on-disk schemas, model, UI labels, session behavior and existing tests. Extract presentation components from ReaderActivity, isolate service command handling and storage/processing helpers, and favor read-only parameters and pure transformations where practical. Keep mutable state where lifecycle, IO or streaming requires it. Document nontrivial Kotlin functions with KDoc, including private implementation functions. Generate Dokka HTML, document how to rebuild, and upload it in CI. Verify tests, lint, APK and native integration before considering the work complete.

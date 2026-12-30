@@ -106,4 +106,8 @@ if [[ "${SOAK_MINUTES:-0}" == "0" ]]; then
     python3 -c 'import sys; assert float(sys.argv[2]) >= float(sys.argv[1])-.002' "$saved" "$actual"
     echo "Cold process resumed from $saved to $actual without opening Activity"
     adb shell input keyevent 127
+    # Exercise screen-off media routing on every fast CI run before the long soak.
+    timeout 240 adb shell am instrument -w -r -e class org.beuke.localreader.IdleSoakTest -e soakMinutes 1 org.beuke.localreader.preview.test/androidx.test.runner.AndroidJUnitRunner | tee native-short-idle.txt
+    grep -q 'OK (' native-short-idle.txt
+    ! grep -q 'FAILURES!!!' native-short-idle.txt
 fi

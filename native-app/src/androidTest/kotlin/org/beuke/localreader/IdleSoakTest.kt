@@ -75,7 +75,9 @@ class IdleSoakTest {
             android.util.Log.i("LorevelinKotlinTest","Idle soak started for $minutes minutes at progress=$p (deep=$idleState)")
             while(SystemClock.elapsedRealtime()<deadline)Thread.sleep(minOf(30_000L,(deadline-SystemClock.elapsedRealtime()).coerceAtLeast(1)))
             shell("dumpsys deviceidle unforce")
-            shell("input keyevent 126") // media play through Android system routing
+            android.util.Log.i("LorevelinKotlinTest","Media sessions before resume: "+shell("cmd media_session list-sessions").trim())
+            // Dispatch through MediaSessionService, not a display-dependent injected key.
+            shell("cmd media_session dispatch play")
             until("resume from external media play after idle",60) {graph.playback.value.playing}
             assertEquals(article.id,graph.playback.value.articleId)
             val resumed=graph.playback.value.progress

@@ -10,41 +10,57 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-/** Last service observation for the UI. Durable progress belongs to [LibraryStore], not this snapshot. */
+/** Immutable observed playback state shared between service and reader UI. */
 data class PlaybackSnapshot(
-    val articleId:String? = null,
-    val index:Int = 0,
-    val progress:Double=0.0,
-    val playing:Boolean=false,
-    val loading:Boolean=false,
-    val message:String="Ready"
+    val articleId: String? = null,
+    val index: Int = 0,
+    val progress: Double = 0.0,
+    val playing: Boolean = false,
+    val loading: Boolean = false,
+    val message: String = "Ready",
 )
 
-/** Composition root for process-owned services. Never give these collaborators an Activity context. */
+/** Composition root for long-lived native services and observable application state. */
 class LorevelinApp : Application() {
-    val applicationScope=CoroutineScope(SupervisorJob()+Dispatchers.Main.immediate)
+    val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     val clips by lazy { ResumeClipStore(this) }
-    val library by lazy { LibraryStore(this,resumeClips=clips) }
+    val library by lazy { LibraryStore(this, resumeClips = clips) }
     val synthesis by lazy { NanoEngine(this) }
-    val imports by lazy { ImportManager(this,library,applicationScope) }
-    val export by lazy { ExportManager(this,applicationScope) }
-    private val playbackMutable=MutableStateFlow(PlaybackSnapshot())
-    val playback=playbackMutable.asStateFlow()
-    internal fun updatePlayback(value:PlaybackSnapshot){playbackMutable.value=value}
-    private val errorMutable=MutableStateFlow<String?>(null)
-    val startupError=errorMutable.asStateFlow()
-    private var initialization:Job?=null
+    val imports by lazy { ImportManager(this, library, applicationScope) }
+    val export by lazy { ExportManager(this, applicationScope) }
+    private val playbackMutable = MutableStateFlow(PlaybackSnapshot())
+    val playback = playbackMutable.asStateFlow()
+
+    /** Publish the latest immutable playback snapshot for UI observers. */
+    internal fun updatePlayback(value: PlaybackSnapshot) {
+        playbackMutable.value = value
+    }
+
+    private val errorMutable = MutableStateFlow<String?>(null)
+    val startupError = errorMutable.asStateFlow()
+    private var initialization: Job? = null
+
+    /** Initialize application-scoped services and open the local library. */
     override fun onCreate() {
         super.onCreate()
         openLibrary()
     }
+
+    /** Start or retry initialization without overlapping another startup job. */
     fun openLibrary() {
-        if(initialization?.isActive==true)return
-        errorMutable.value=null
-        initialization=applicationScope.launch {
-            try { library.initialize() }
-            catch(e:Exception) { if(e is kotlinx.coroutines.CancellationException)throw e;errorMutable.value = e.message ?: "Could not open library" }
-        }
+        if (initialization?.isActive == true) return
+        errorMutable.value = null
+        initialization =
+            applicationScope.launch {
+                try {
+                    library.initialize()
+                } catch (e: Exception) {
+                    if (e is kotlinx.coroutines.CancellationException) throw e
+                    errorMutable.value = e.message ?: "Could not open library"
+                }
+            }
     }
 }
-internal val Context.graph get()=applicationContext as LorevelinApp
+
+internal val Context.graph
+    get() = applicationContext as LorevelinApp

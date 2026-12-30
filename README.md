@@ -45,15 +45,14 @@ installed-app verification runs on Android 15. Physical-device validation is sti
 English in the native version uses Nano/eSpeak instead of the original Mesmer frontend.
 No remote TTS, OCR or model-download service is needed.
 
-## Earlier interface
+## Native Android interface
 
 <p align="center">
-  <img src="docs/screenshots/library.png" alt="Earlier Lorevelin library interface" width="300">
-  <img src="docs/screenshots/playback.png" alt="Earlier Lorevelin player interface" width="300">
+  <img src="docs/screenshots/library.png" alt="Native Lorevelin library interface" width="300">
+  <img src="docs/screenshots/playback.png" alt="Native Lorevelin reader interface" width="300">
 </p>
 
-These screenshots show the earlier WebView-based UI, retained as historical reference.
-Native Compose screenshots will replace them after device verification.
+Screenshots from the Android 15 emulator integration tests of the native Jetpack Compose interface.
 
 ## Privacy and reliability
 - Article URLs are explicit user requests; no analytics, accounts, remote inference or synchronization.
@@ -75,3 +74,14 @@ Original Lorevelin application code is MIT. Native eSpeak NG and its glue are di
 with the GPL-3.0-or-later component; the combined multilingual build is not MIT-only.
 Model and runtime licenses are recorded in [Nano notices](nano/LICENSE-NOTICE.md).
 All corresponding eSpeak sources and build scripts are pinned and freely available.
+
+## Developer API documentation
+
+Lorevelin uses [Dokka](https://kotlinlang.org/docs/dokka-introduction.html) to generate HTML from KDoc, including public, internal, protected and private Kotlin declarations. Generate and open the documentation locally:
+
+```sh
+./gradlew :native-app:dokkaGenerate
+# Open native-app/build/docs/api/index.html in a browser.
+```
+
+The native Android CI uploads the browsable HTML as a `lorevelin-api-docs-<commit>` artifact on every successful build. The KDoc and source are the canonical documentation; generated files are not manually maintained.

@@ -5,7 +5,10 @@ import java.text.BreakIterator
 private val words = Regex("\\S+")
 private const val MAX_WORDS = 50
 
-/** Visits one line using the caller's plan-local iterator. The iterator is not shared across threads. */
+/**
+ * Visits one line using the caller's plan-local iterator. The iterator is not shared across
+ * threads.
+ */
 internal fun forEachSentence(line: String, iterator: BreakIterator, emit: (String) -> Unit) {
     iterator.setText(line)
     var start = iterator.first()
@@ -33,7 +36,11 @@ internal fun emitChunks(sentence: String, emit: (String) -> Unit) {
             splitLongWord(word, emit)
             continue
         }
-        if (count == MAX_WORDS || (count > 0 && chunk.length + 1 + word.length > ReadingPlan.MAX_SEGMENT_LENGTH)) flush()
+        if (
+            count == MAX_WORDS ||
+                (count > 0 && chunk.length + 1 + word.length > ReadingPlan.MAX_SEGMENT_LENGTH)
+        )
+            flush()
         if (count > 0) chunk.append(' ')
         chunk.append(word)
         count++
