@@ -98,9 +98,7 @@ class ReadingService : MediaSessionService() {
                     val c=player.currentMediaItem?.mediaId?.let(a.files::get)
                     if(c!=null && c.index==a.plan.segments.lastIndex) {
                         userWantsPlayback=false
-                        snapshot=snapshot.copy(progress=1.0,playing=false,loading=false,message="Completed")
-                        graph.updatePlayback(snapshot)
-                        scope.launch { graph.library.checkpoint(a.article.id,1.0,true,a.voice.id) }
+                        scope.launch { save() }
                     } else scheduleFill()
                 }
             }
@@ -123,11 +121,16 @@ class ReadingService : MediaSessionService() {
         val current=player.currentMediaItem?.mediaId?.let(a.files::get)
         val fraction=if(current!=null && current.durationMs>0) (player.currentPosition.toDouble()/current.durationMs).coerceIn(0.0,1.0) else 0.0
         val index=current?.index ?: snapshot.index
-        val p=if(current!=null)a.plan.progress(Position(index,fraction)) else snapshot.progress
+        val completed=player.playbackState==Player.STATE_ENDED && current?.index==a.plan.segments.lastIndex
+        val p=when {
+            completed -> 1.0
+            current!=null -> a.plan.progress(Position(index,fraction))
+            else -> snapshot.progress
+        }
         val status=message ?: when {
             player.playbackState==Player.STATE_BUFFERING -> "Buffering offline audio…"
             player.isPlaying -> "Playing offline"
-            snapshot.message=="Completed" -> "Completed"
+            completed -> "Completed"
             loading==true -> "Preparing offline audio…"
             else -> "Paused"
         }
@@ -272,11 +275,13 @@ class ReadingService : MediaSessionService() {
                             ReaderCommands.CLOSE.customAction -> { reset();snapshot=PlaybackSnapshot();graph.updatePlayback(snapshot) }
                             ReaderCommands.MARK.customAction -> {
                                 val id=checkNotNull(args.getString("id"))
-                                if(active?.article?.id==id)reset()
+                                if(active?.article?.id==id) {
+                                    reset()
+                                    snapshot=PlaybackSnapshot();graph.updatePlayback(snapshot)
+                                }
                                 val done=args.getBoolean("complete")
                                 graph.library.checkpoint(id,if(done)1.0 else 0.0,done,activate=false)
                                 withContext(Dispatchers.IO){graph.clips.clearIf(id)}
-                                snapshot=PlaybackSnapshot();graph.updatePlayback(snapshot)
                             }
                             else -> {
                                 val id=args.getString("id") ?: active?.article?.id ?: error("No article selected")

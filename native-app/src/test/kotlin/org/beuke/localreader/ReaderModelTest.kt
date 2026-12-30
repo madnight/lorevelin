@@ -20,6 +20,17 @@ class ReaderModelTest {
         assertEquals(0.0, plan.progress(plan.seek(-1.0)), 0.00001)
         assertEquals(1.0, plan.progress(plan.seek(4.0)), 0.00001)
     }
+    @Test fun savedSegmentBoundaryDoesNotSeekIntoPreviousAudio() {
+        val plan = ReadingPlan.create("a".repeat(15) + "\n" + "b".repeat(7), VoiceLanguage.ENGLISH)
+        val start = Position(1, 0.0)
+        val progress = plan.progress(start)
+        assertEquals(start, plan.seek(progress))
+        assertEquals(0, plan.seek(Math.nextDown(progress)).index)
+    }
+    @Test fun longCompoundWordsDoNotExhaustTheStack() {
+        val compound = "a-".repeat(20_000) + "b"
+        assertEquals(2L, estimatedSeconds("$compound ".repeat(5), VoiceLanguage.ENGLISH))
+    }
     @Test fun approximateDurationAndClock() {
         assertEquals(600L, estimatedSeconds("word ".repeat(1500), VoiceLanguage.ENGLISH))
         assertEquals(600L, estimatedSeconds("Wörter ".repeat(1350), VoiceLanguage.GERMAN))

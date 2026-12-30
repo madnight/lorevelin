@@ -122,14 +122,15 @@ class ReaderActivity : ComponentActivity() {
                 consumed()
             }
         }
-        LaunchedEffect(selected) {
+        LaunchedEffect(article?.id) {
             readerPlan=null;sliderPreview=null;viewWindow=0
             if(article!=null) {
                 try{
                     val text=app.library.text(article.id)
                     val plan=withContext(Dispatchers.Default){ReadingPlan.create(text,article.language)}
                     readerPlan=plan
-                    viewWindow=(plan.seek(article.progress).index/100*100).coerceAtMost((readerText.lastIndex.coerceAtLeast(0)/100)*100)
+                    val index=plan.seek(article.progress).index.coerceAtMost(plan.segments.lastIndex.coerceAtLeast(0))
+                    viewWindow=index/100*100
                 }catch(e:CancellationException){throw e}
                 catch(e:Exception){error=e.message ?: "Could not open article"}
             }

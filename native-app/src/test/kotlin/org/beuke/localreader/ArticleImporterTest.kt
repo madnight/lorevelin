@@ -4,6 +4,11 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ArticleImporterTest {
+    @Test fun longCitationListIsRemovedWithoutLosingProse() {
+        val citation = "[1" + ", 2".repeat(20_000) + "]"
+        val article = ArticleImporter.extract("<p>Useful text before$citation and after a long citation.</p>", "https://example.org/")
+        assertEquals("Useful text before and after a long citation.", article.text)
+    }
     @Test fun localizedWikipediaTailOmittedButLastBodyKept() {
         for ((language, heading) in mapOf("en" to "References","de" to "Einzelnachweise","pt" to "Ver também","it" to "Voci correlate","ru" to "Примечания","hi" to "सन्दर्भ","fr" to "Notes et références")) {
             val html = """<html lang="$language"><h1 id="firstHeading">Title</h1><main><div class="mw-parser-output">

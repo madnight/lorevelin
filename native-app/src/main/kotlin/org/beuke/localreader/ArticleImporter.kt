@@ -38,7 +38,7 @@ object ArticleImporter {
     )
     private val clutter = "script,style,noscript,svg,iframe,canvas,form,button,nav,header,footer,aside,figure,table,math,.mwe-math-element,[role=navigation],[hidden],[aria-hidden=true],.reference,.references,.reflist,.mw-ref,.mw-editsection,.mw-editsection-like,.mw-cite-backlink,.mw-jump-link,.hatnote,.infobox,.navbox,.vertical-navbox,.sidebar,.metadata,.ambox,.sistersitebox,.portal,.authority-control,.shortdescription,.mw-empty-elt,.toc,#toc,.thumb,.gallery,.noprint,.printfooter,.catlinks,.advertisement,.ads,.social-share,.cookie-banner,.related-posts,.comments,sup:has(a[href^=#cite_note]),sup[typeof=mw:Extension/ref],span[typeof=mw:Extension/ref]"
     private fun clean(value: String) = value
-        .replace(Regex("\\[(?:\\d+(?:\\s*[,–-]\\s*\\d+)*|citation needed|edit|bearbeiten|beleg benötigt)]",RegexOption.IGNORE_CASE),"")
+        .replace(Regex("\\[(?:\\d+(?:\\s*[,–-]\\s*\\d+)*+|citation needed|edit|bearbeiten|beleg benötigt)]",RegexOption.IGNORE_CASE),"")
         .replace(Regex("[\\u200B-\\u200F\\u202A-\\u202E\\u2060\\uFEFF]"),"")
         .replace(Regex("\\s+")," ").trim()
     fun extract(html: String, url: String): ImportedArticle {

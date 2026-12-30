@@ -83,13 +83,16 @@ class ReadingPlan private constructor(val segments: List<Segment>) {
         if (segments.isEmpty()) return Position(0,0.0)
         val p = percent.takeIf(Double::isFinite)?.coerceIn(0.0,1.0) ?: 0.0
         if (p == 1.0) return Position(segments.size,0.0)
-        val target = p * totalCharacters
+        // Compare in progress space: multiplying a saved boundary back can round down.
         var lo = 0
         var hi = segments.size
         while (lo + 1 < hi) {
             val mid = (lo + hi) / 2
-            if (offsets[mid] <= target) lo = mid else hi = mid
+            val boundary = offsets[mid].toDouble() / totalCharacters
+            if (p == boundary) return Position(mid, 0.0)
+            if (boundary < p) lo = mid else hi = mid
         }
+        val target = p * totalCharacters
         return Position(lo, (target - offsets[lo]) / (offsets[lo + 1] - offsets[lo]))
     }
     companion object {
@@ -135,7 +138,7 @@ class ReadingPlan private constructor(val segments: List<Segment>) {
     }
 }
 
-private val wordPattern = Regex("[\\p{L}\\p{N}][\\p{L}\\p{M}\\p{N}]*(?:[’'‐‑-][\\p{L}\\p{N}][\\p{L}\\p{M}\\p{N}]*)*")
+private val wordPattern = Regex("[\\p{L}\\p{N}][\\p{L}\\p{M}\\p{N}]*(?:[’'‐‑-][\\p{L}\\p{N}][\\p{L}\\p{M}\\p{N}]*)*+")
 fun estimatedSeconds(text: String, language: VoiceLanguage): Long {
     val count=wordPattern.findAll(text).count()
     return if(count==0)0 else (count*60.0/language.wpm).roundToLong().coerceAtLeast(1)
