@@ -38,7 +38,7 @@ jobs:
       - name: Compile and verify APK
         run: ./build.sh
       - name: Unit test segmentation, progress and seek
-        run: node --test tests/model.test.mjs
+        run: node --test tests/model.test.mjs tests/voices.test.mjs tests/audio-export.test.mjs
       - name: Build native instrumentation APK
         run: tests/android/build.sh
       - name: Test article extraction
@@ -46,12 +46,20 @@ jobs:
           mkdir -p dist/testclasses
           javac -cp ".deps/jsoup-1.18.3.jar" -d dist/testclasses src/org/beuke/localreader/ArticleExtractor.java tests/ExtractorTest.java tests/LiveFixture.java
           java -cp "dist/testclasses:.deps/jsoup-1.18.3.jar" ExtractorTest
+      - name: Unit test bounded WAV export
+        run: |
+          mkdir -p dist/export-test
+          javac -d dist/export-test src/org/beuke/localreader/WavExport.java tests/WavExportTest.java
+          java -Xmx32m -cp dist/export-test org.beuke.localreader.WavExportTest
       - name: Test the actual WASM engine and reader UI
         run: |
           python3 -m venv .venv
-          .venv/bin/pip install playwright==1.62.0
+          .venv/bin/pip install playwright==1.62.0 psutil==7.0.0 pillow reportlab
           .venv/bin/python -m playwright install --with-deps firefox
           .venv/bin/python tests/browser.py
+          .venv/bin/python tests/audio-export-browser.py
+          .venv/bin/python tests/nano-browser.py
+          .venv/bin/python tests/book-import.py
       - name: Prepare CI artifacts
         run: |
           mkdir -p ci-artifacts

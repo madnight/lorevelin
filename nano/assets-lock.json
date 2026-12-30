@@ -1,0 +1,302 @@
+[
+  {
+    "url": "https://huggingface.co/KittenML/kitten-tts-2-nano/resolve/0843ae614780b04e4260c91b601e374c4b81250d/config.json",
+    "path": "nano-assets/model/config.json",
+    "sha256": "165db76ea801f743b41ab922bdb50d0fcd40ea2b03db1dd0c9c3ce240cf73db7",
+    "bytes": 21108
+  },
+  {
+    "url": "https://huggingface.co/KittenML/kitten-tts-2-nano/resolve/0843ae614780b04e4260c91b601e374c4b81250d/vocab.json",
+    "path": "nano-assets/model/vocab.json",
+    "sha256": "f96ba7baac25095152c28d9d23bca33685cd7411aad802f9fb1c9a3d2b06d046",
+    "bytes": 1313
+  },
+  {
+    "url": "https://huggingface.co/KittenML/kitten-tts-2-nano/resolve/0843ae614780b04e4260c91b601e374c4b81250d/README.md",
+    "path": "nano-assets/model/README.md",
+    "sha256": "381c3c1a52b5737b8255620c90b515617fb9199736ba5226718522cd19fe8872",
+    "bytes": 3714
+  },
+  {
+    "url": "https://huggingface.co/KittenML/kitten-tts-2-nano/resolve/0843ae614780b04e4260c91b601e374c4b81250d/g2p/g2p_bart_en_us/config.json",
+    "path": "nano-assets/model/g2p/g2p_bart_en_us/config.json",
+    "sha256": "8deb3537fb29c63cd9f20d75515ae06e4c92f1b6db0703a2d45bca95b33a53a4",
+    "bytes": 1257
+  },
+  {
+    "url": "https://huggingface.co/KittenML/kitten-tts-2-nano/resolve/0843ae614780b04e4260c91b601e374c4b81250d/g2p/g2p_bart_en_us/model.safetensors",
+    "path": "nano-assets/model/g2p/g2p_bart_en_us/model.safetensors",
+    "sha256": "dc4a02e62d4fcb4bb4097ecf00db89b8e1a12a549a52ab6adfbba220b80a55c5",
+    "bytes": 3011692
+  },
+  {
+    "url": "https://huggingface.co/KittenML/kitten-tts-2-nano/resolve/0843ae614780b04e4260c91b601e374c4b81250d/g2p/g2p_bart_en_us/README.md",
+    "path": "nano-assets/model/g2p/g2p_bart_en_us/README.md",
+    "sha256": "4bcf87ecfbbb8e07a01b21415a970c8b53a5283bf6872b657040d3f45c9241f7",
+    "bytes": 31
+  },
+  {
+    "url": "https://huggingface.co/KittenML/kitten-tts-2-nano/resolve/0843ae614780b04e4260c91b601e374c4b81250d/kitten_tts_2_nano_en_int4.onnx",
+    "path": "nano-assets/model/kitten_tts_2_nano_en_int4.onnx",
+    "sha256": "f6a5c905c0cdc079c224dd569e934dd7aa1a3fd10b045624b34d3128779c21c2",
+    "bytes": 8832023
+  },
+  {
+    "url": "https://huggingface.co/KittenML/kitten-tts-2-nano/resolve/0843ae614780b04e4260c91b601e374c4b81250d/voices_en.npz",
+    "path": "nano-assets/model/voices_en.npz",
+    "sha256": "8dd673489b0130f23dd32d8c8b7cd49cf454cad029eaa6f0cd8c0f386c374e3e",
+    "bytes": 5224846
+  },
+  {
+    "url": "https://huggingface.co/KittenML/kitten-tts-2-nano/resolve/0843ae614780b04e4260c91b601e374c4b81250d/kitten_tts_2_nano_de_int4.onnx",
+    "path": "nano-assets/model/kitten_tts_2_nano_de_int4.onnx",
+    "sha256": "74597d6263a5643563fcedbba72b718935524905926cf265d7763746b4799c87",
+    "bytes": 8832665
+  },
+  {
+    "url": "https://huggingface.co/KittenML/kitten-tts-2-nano/resolve/0843ae614780b04e4260c91b601e374c4b81250d/voices_de.npz",
+    "path": "nano-assets/model/voices_de.npz",
+    "sha256": "6e2d792497a0097ce8deec3ec1ead649653dcaf7c1819faadc2789e89ac31827",
+    "bytes": 2089942
+  },
+  {
+    "url": "https://huggingface.co/KittenML/kitten-tts-2-nano/resolve/0843ae614780b04e4260c91b601e374c4b81250d/kitten_tts_2_nano_es_int4.onnx",
+    "path": "nano-assets/model/kitten_tts_2_nano_es_int4.onnx",
+    "sha256": "297a4206f32ff99b235916f633cd0b6d9838e0eed2280c2b12b418448c97995c",
+    "bytes": 8832919
+  },
+  {
+    "url": "https://huggingface.co/KittenML/kitten-tts-2-nano/resolve/0843ae614780b04e4260c91b601e374c4b81250d/voices_es.npz",
+    "path": "nano-assets/model/voices_es.npz",
+    "sha256": "e88542f65387a9b00700ba0b65361ac6329cfc35a97386a6cd232267f8e50052",
+    "bytes": 2089950
+  },
+  {
+    "url": "https://huggingface.co/KittenML/kitten-tts-2-nano/resolve/0843ae614780b04e4260c91b601e374c4b81250d/kitten_tts_2_nano_it_int4.onnx",
+    "path": "nano-assets/model/kitten_tts_2_nano_it_int4.onnx",
+    "sha256": "b37da4a620fbe0fd2ac64537e46fa90ce5af27d838cb37d4438f6b47247bfa56",
+    "bytes": 8832665
+  },
+  {
+    "url": "https://huggingface.co/KittenML/kitten-tts-2-nano/resolve/0843ae614780b04e4260c91b601e374c4b81250d/voices_it.npz",
+    "path": "nano-assets/model/voices_it.npz",
+    "sha256": "314a0321a0764c0af60b59b71db4b2df276eb0013a797e51a03fabec6fcb9355",
+    "bytes": 2089974
+  },
+  {
+    "url": "https://huggingface.co/KittenML/kitten-tts-2-nano/resolve/0843ae614780b04e4260c91b601e374c4b81250d/kitten_tts_2_nano_pt_int4.onnx",
+    "path": "nano-assets/model/kitten_tts_2_nano_pt_int4.onnx",
+    "sha256": "5597ba35140af6742793b05be460818bf88782bb6590ed22e7c944b92017436b",
+    "bytes": 8832665
+  },
+  {
+    "url": "https://huggingface.co/KittenML/kitten-tts-2-nano/resolve/0843ae614780b04e4260c91b601e374c4b81250d/voices_pt.npz",
+    "path": "nano-assets/model/voices_pt.npz",
+    "sha256": "080d85a7f4d3b3ab5deb83bd7f4ba3278ef040a0be86b743ca80ad4a9e277807",
+    "bytes": 2089960
+  },
+  {
+    "url": "https://huggingface.co/KittenML/kitten-tts-2-nano/resolve/0843ae614780b04e4260c91b601e374c4b81250d/kitten_tts_2_nano_ru_int4.onnx",
+    "path": "nano-assets/model/kitten_tts_2_nano_ru_int4.onnx",
+    "sha256": "a699efe6ad0f891e4cb7f79c8c9361dbfac79f8f6fa01748551aa9be46b5c534",
+    "bytes": 8829593
+  },
+  {
+    "url": "https://huggingface.co/KittenML/kitten-tts-2-nano/resolve/0843ae614780b04e4260c91b601e374c4b81250d/voices_ru.npz",
+    "path": "nano-assets/model/voices_ru.npz",
+    "sha256": "833bb1d28a719c0ce4fd969bf1377ea03099fa1e6714949e0df5b0fd5c1bebe7",
+    "bytes": 2089956
+  },
+  {
+    "url": "https://huggingface.co/KittenML/kitten-tts-2-nano/resolve/0843ae614780b04e4260c91b601e374c4b81250d/kitten_tts_2_nano_hi_int4.onnx",
+    "path": "nano-assets/model/kitten_tts_2_nano_hi_int4.onnx",
+    "sha256": "f3279d0028314d6e3658b80ebbce1dcf28e1f6618925308a25b75315d8870a08",
+    "bytes": 8832665
+  },
+  {
+    "url": "https://huggingface.co/KittenML/kitten-tts-2-nano/resolve/0843ae614780b04e4260c91b601e374c4b81250d/voices_hi.npz",
+    "path": "nano-assets/model/voices_hi.npz",
+    "sha256": "10a0e6474419bfda843adede81ca3cb22cfd428319a40979ecb26761fb2cce3d",
+    "bytes": 2089954
+  },
+  {
+    "url": "https://huggingface.co/KittenML/kitten-tts-2-nano/resolve/0843ae614780b04e4260c91b601e374c4b81250d/kitten_tts_2_nano_fr_int4.onnx",
+    "path": "nano-assets/model/kitten_tts_2_nano_fr_int4.onnx",
+    "sha256": "0220989ea1ce4418ea12215d3ab00c77e7718df723db3671b3bf52ae1d40f332",
+    "bytes": 8832919
+  },
+  {
+    "url": "https://huggingface.co/KittenML/kitten-tts-2-nano/resolve/0843ae614780b04e4260c91b601e374c4b81250d/voices_fr.npz",
+    "path": "nano-assets/model/voices_fr.npz",
+    "sha256": "0ea74dde2948acc3a5e7ebb664a2cbc0e7c6d021ffdaf3edbbb1707a35355c22",
+    "bytes": 1567482
+  },
+  {
+    "url": "https://huggingface.co/dewan-sl/kitten-tts-2-text/resolve/aa463ca42e6346689c2193c57646aaa5530b5640/manifest.json",
+    "path": "nano-assets/text/manifest.json",
+    "sha256": "d64712c1f7c0fd2a174476a53268b159c9406217d4fdfa4ca0a0b380e26c2ff4",
+    "bytes": 11129
+  },
+  {
+    "url": "https://huggingface.co/dewan-sl/kitten-tts-2-text/resolve/aa463ca42e6346689c2193c57646aaa5530b5640/README.md",
+    "path": "nano-assets/text/README.md",
+    "sha256": "fddd1d1cd75d8b10849995aaf773a5d70a8d2a7dfd936368911b5a8dc7035379",
+    "bytes": 1616
+  },
+  {
+    "url": "https://huggingface.co/dewan-sl/kitten-tts-2-text/resolve/aa463ca42e6346689c2193c57646aaa5530b5640/en/cmu_misaki_us.json.gz",
+    "path": "nano-assets/text/en/cmu_misaki_us.json.gz",
+    "sha256": "9342e1bab08534eb41e038aa892154515e8ca758e7c685d286a7d75e9d5d1ef5",
+    "bytes": 832698
+  },
+  {
+    "url": "https://huggingface.co/dewan-sl/kitten-tts-2-text/resolve/aa463ca42e6346689c2193c57646aaa5530b5640/en/misaki-us-gold.json.gz",
+    "path": "nano-assets/text/en/misaki-us-gold.json.gz",
+    "sha256": "17963b4e372388e6ecb6ef20ff43b8ce83223be4b4c3a9b23f27e7a8c8ba6774",
+    "bytes": 733617
+  },
+  {
+    "url": "https://huggingface.co/dewan-sl/kitten-tts-2-text/resolve/aa463ca42e6346689c2193c57646aaa5530b5640/en/misaki-us-silver.json.gz",
+    "path": "nano-assets/text/en/misaki-us-silver.json.gz",
+    "sha256": "12176aaae5d58eaca2d41f47121bc023d4dc168eb07edc6a6cf3859e1b3f9d22",
+    "bytes": 691928
+  },
+  {
+    "url": "https://huggingface.co/dewan-sl/kitten-tts-2-text/resolve/aa463ca42e6346689c2193c57646aaa5530b5640/en/spacy-tagger.json.gz",
+    "path": "nano-assets/text/en/spacy-tagger.json.gz",
+    "sha256": "f86399fffbed2e13007305fc72444babeb016a68c59cdd7cc15ccb8289d77e2b",
+    "bytes": 51666
+  },
+  {
+    "url": "https://huggingface.co/dewan-sl/kitten-tts-2-text/resolve/aa463ca42e6346689c2193c57646aaa5530b5640/en/spacy-tagger.onnx",
+    "path": "nano-assets/text/en/spacy-tagger.onnx",
+    "sha256": "61479382bf385a0fe50465075e4b13dd4d3d230770543b30fb7740ce7e50274f",
+    "bytes": 3147534
+  },
+  {
+    "url": "https://huggingface.co/dewan-sl/kitten-tts-2-text/resolve/aa463ca42e6346689c2193c57646aaa5530b5640/en/spacy-tokenizer.json.gz",
+    "path": "nano-assets/text/en/spacy-tokenizer.json.gz",
+    "sha256": "89b3b8bc710b5a152c6bc8cb35eb863d914da27a1f493c5f16b4cab5226191f8",
+    "bytes": 16293
+  },
+  {
+    "url": "https://huggingface.co/dewan-sl/kitten-tts-2-text/resolve/aa463ca42e6346689c2193c57646aaa5530b5640/espeak-ng-data/de_dict.gz",
+    "path": "nano-assets/text/espeak-ng-data/de_dict.gz",
+    "sha256": "2bab3b22e8c13f2749223ad64e1218f49897902095348da659df4a9d383a753e",
+    "bytes": 36586
+  },
+  {
+    "url": "https://huggingface.co/dewan-sl/kitten-tts-2-text/resolve/aa463ca42e6346689c2193c57646aaa5530b5640/espeak-ng-data/el_dict.gz",
+    "path": "nano-assets/text/espeak-ng-data/el_dict.gz",
+    "sha256": "30efd0ba948bbadbf051d2d9b0dcfb2b88ee227c55560397bc3997e9e4a45655",
+    "bytes": 24514
+  },
+  {
+    "url": "https://huggingface.co/dewan-sl/kitten-tts-2-text/resolve/aa463ca42e6346689c2193c57646aaa5530b5640/espeak-ng-data/en_dict.gz",
+    "path": "nano-assets/text/espeak-ng-data/en_dict.gz",
+    "sha256": "fd96390cd0ac47848fd116b3847c800209de95e8d714853a2d648e6fe8192a4e",
+    "bytes": 106731
+  },
+  {
+    "url": "https://huggingface.co/dewan-sl/kitten-tts-2-text/resolve/aa463ca42e6346689c2193c57646aaa5530b5640/espeak-ng-data/es_dict.gz",
+    "path": "nano-assets/text/espeak-ng-data/es_dict.gz",
+    "sha256": "ddb72c16a0a251c604483a7e8b6ddb9bc4325ad23b620e269f75dccb2d60f8e2",
+    "bytes": 22443
+  },
+  {
+    "url": "https://huggingface.co/dewan-sl/kitten-tts-2-text/resolve/aa463ca42e6346689c2193c57646aaa5530b5640/espeak-ng-data/fr_dict.gz",
+    "path": "nano-assets/text/espeak-ng-data/fr_dict.gz",
+    "sha256": "38679c40c501d1e62dd48d11b26f009bfb06397da3a2e8ee4867af23e1817af7",
+    "bytes": 32145
+  },
+  {
+    "url": "https://huggingface.co/dewan-sl/kitten-tts-2-text/resolve/aa463ca42e6346689c2193c57646aaa5530b5640/espeak-ng-data/hi_dict.gz",
+    "path": "nano-assets/text/espeak-ng-data/hi_dict.gz",
+    "sha256": "185b724d8ba074fc946fe6beedac836c99f0acc1a134328550f5bc72b72ab431",
+    "bytes": 26419
+  },
+  {
+    "url": "https://huggingface.co/dewan-sl/kitten-tts-2-text/resolve/aa463ca42e6346689c2193c57646aaa5530b5640/espeak-ng-data/intonations",
+    "path": "nano-assets/text/espeak-ng-data/intonations",
+    "sha256": "031a105bf6bb2ebcd73a2c579ccfb42469b27266db0078af65ae298fd3588b21",
+    "bytes": 2312
+  },
+  {
+    "url": "https://huggingface.co/dewan-sl/kitten-tts-2-text/resolve/aa463ca42e6346689c2193c57646aaa5530b5640/espeak-ng-data/it_dict.gz",
+    "path": "nano-assets/text/espeak-ng-data/it_dict.gz",
+    "sha256": "e5def32707d94d1df4ff2c079334115c32edd7a6394bd9f1fb57c39595e9e84e",
+    "bytes": 95361
+  },
+  {
+    "url": "https://huggingface.co/dewan-sl/kitten-tts-2-text/resolve/aa463ca42e6346689c2193c57646aaa5530b5640/espeak-ng-data/lang/gmw/de",
+    "path": "nano-assets/text/espeak-ng-data/lang/gmw/de",
+    "sha256": "f3cca92f94b70f8c25a29ee0a4c9ce4c7f1022241532e0647fa2b7f698bf104e",
+    "bytes": 42
+  },
+  {
+    "url": "https://huggingface.co/dewan-sl/kitten-tts-2-text/resolve/aa463ca42e6346689c2193c57646aaa5530b5640/espeak-ng-data/lang/inc/hi",
+    "path": "nano-assets/text/espeak-ng-data/lang/inc/hi",
+    "sha256": "3c1c3f916f57f2d6d6cbf7923c0f39a36ac2140e2a69ddffce917d7b8bf3ccab",
+    "bytes": 23
+  },
+  {
+    "url": "https://huggingface.co/dewan-sl/kitten-tts-2-text/resolve/aa463ca42e6346689c2193c57646aaa5530b5640/espeak-ng-data/lang/roa/es",
+    "path": "nano-assets/text/espeak-ng-data/lang/roa/es",
+    "sha256": "966aa015ea5646d79f0ca4807cf5da7339aabd3782b55cfa5eb0d8c3fc8fc588",
+    "bytes": 63
+  },
+  {
+    "url": "https://huggingface.co/dewan-sl/kitten-tts-2-text/resolve/aa463ca42e6346689c2193c57646aaa5530b5640/espeak-ng-data/lang/roa/fr",
+    "path": "nano-assets/text/espeak-ng-data/lang/roa/fr",
+    "sha256": "95f44834b48c075dad13eace54d2c98ff79b81aa0074dd67eebaf66c2909eef8",
+    "bytes": 79
+  },
+  {
+    "url": "https://huggingface.co/dewan-sl/kitten-tts-2-text/resolve/aa463ca42e6346689c2193c57646aaa5530b5640/espeak-ng-data/lang/roa/it",
+    "path": "nano-assets/text/espeak-ng-data/lang/roa/it",
+    "sha256": "0d9069eb9a96db1c55c131b2bb7d1f5255c68fbddc2199ffd3295b52519a3256",
+    "bytes": 109
+  },
+  {
+    "url": "https://huggingface.co/dewan-sl/kitten-tts-2-text/resolve/aa463ca42e6346689c2193c57646aaa5530b5640/espeak-ng-data/lang/roa/pt-BR",
+    "path": "nano-assets/text/espeak-ng-data/lang/roa/pt-BR",
+    "sha256": "84dd4e34c970fadbe32211eadecfdfaab52432479c0911e43300da88a33398ba",
+    "bytes": 109
+  },
+  {
+    "url": "https://huggingface.co/dewan-sl/kitten-tts-2-text/resolve/aa463ca42e6346689c2193c57646aaa5530b5640/espeak-ng-data/lang/zle/ru",
+    "path": "nano-assets/text/espeak-ng-data/lang/zle/ru",
+    "sha256": "9f52d00a279aaeaa45a786b4fd3a98b34e95fedbf823f8cdb9fecc1339751d3a",
+    "bytes": 57
+  },
+  {
+    "url": "https://huggingface.co/dewan-sl/kitten-tts-2-text/resolve/aa463ca42e6346689c2193c57646aaa5530b5640/espeak-ng-data/phondata.gz",
+    "path": "nano-assets/text/espeak-ng-data/phondata.gz",
+    "sha256": "99f5d4869c57701fe78a8a93a2ab9accb283c5e644dd818a85ec53322ca5ae94",
+    "bytes": 293418
+  },
+  {
+    "url": "https://huggingface.co/dewan-sl/kitten-tts-2-text/resolve/aa463ca42e6346689c2193c57646aaa5530b5640/espeak-ng-data/phonindex.gz",
+    "path": "nano-assets/text/espeak-ng-data/phonindex.gz",
+    "sha256": "339685d5344d14c41976f70f31b475470e7d53afc490549f24a9c767c53115fa",
+    "bytes": 17293
+  },
+  {
+    "url": "https://huggingface.co/dewan-sl/kitten-tts-2-text/resolve/aa463ca42e6346689c2193c57646aaa5530b5640/espeak-ng-data/phontab.gz",
+    "path": "nano-assets/text/espeak-ng-data/phontab.gz",
+    "sha256": "57d5a7df65d28d4fb7a6ecd0e3e07c2fa78b94de0d15a2460d411b5e2ac7bc49",
+    "bytes": 23225
+  },
+  {
+    "url": "https://huggingface.co/dewan-sl/kitten-tts-2-text/resolve/aa463ca42e6346689c2193c57646aaa5530b5640/espeak-ng-data/pt_dict.gz",
+    "path": "nano-assets/text/espeak-ng-data/pt_dict.gz",
+    "sha256": "13ac074751777ea612bee5dbdc91fccc46cc8bebca4669e6ae06b73d9bdd804a",
+    "bytes": 40455
+  },
+  {
+    "url": "https://huggingface.co/dewan-sl/kitten-tts-2-text/resolve/aa463ca42e6346689c2193c57646aaa5530b5640/espeak-ng-data/ru_dict.gz",
+    "path": "nano-assets/text/espeak-ng-data/ru_dict.gz",
+    "sha256": "c27126b1a064276bfb06e3831c2113252a9b8a79cfc8d9032b9c7a58143aaf84",
+    "bytes": 4775555
+  }
+]

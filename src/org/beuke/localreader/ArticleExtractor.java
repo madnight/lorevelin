@@ -76,7 +76,7 @@ public final class ArticleExtractor {
             validateURL(url);
             HttpURLConnection c=(HttpURLConnection)url.openConnection();
             c.setInstanceFollowRedirects(false);c.setConnectTimeout(15000);c.setReadTimeout(20000);
-            c.setRequestProperty("User-Agent","Lorevelin/0.0.1 (personal article reader; Android)");
+            c.setRequestProperty("User-Agent","Lorevelin/0.0.2 (personal article reader; Android)");
             c.setRequestProperty("Accept","text/html,application/xhtml+xml");
             try{
                 int code=c.getResponseCode();

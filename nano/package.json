@@ -1,0 +1,1 @@
+{"private":true,"type":"module","dependencies":{"esbuild":"0.25.12","pako":"2.1.0","onnxruntime-web":"1.26.0"}}

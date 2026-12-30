@@ -1,19 +1,35 @@
-export function segmentText(text){
+const MAX_SEGMENT_WORDS=50, MAX_SEGMENT_CHARS=500;
+export function segmentText(text,lang='en'){
  const result=[];
- const split=typeof Intl.Segmenter==='function'?new Intl.Segmenter('en',{granularity:'sentence'}):null;
+ let split=null;try{if(typeof Intl.Segmenter==='function')split=new Intl.Segmenter(lang,{granularity:'sentence'});}catch{}
  for(const p of text.replace(/\r/g,'').split(/\n+/).map(s=>s.trim()).filter(Boolean)){
-  const sentences=split?[...split.segment(p)].map(s=>s.segment):p.split(/(?<=[.!?])\s+/);
+  const sentences=split?split.segment(p):p.split(/(?<=[.!?])\s+/);
   let paragraph=true;
-  for(const sentence of sentences){
-   // A conservative word cap avoids very long synthesis requests.
-   const parts=sentence.trim().match(/\S+(?:\s+\S+){0,49}/g)||[];
-   for(const part of parts){result.push({text:part,paragraph});paragraph=false;}
+  const emit=part=>{if(part){result.push({text:part,paragraph});paragraph=false;}};
+  for(const entry of sentences){
+   const sentence=typeof entry==='string'?entry:entry.segment;
+   // Bound the text passed to either inference engine and handle a pathological
+   // unbroken word without allocating a proportional PCM buffer.
+   let chunk='',count=0;
+   for(const word of sentence.trim().match(/\S+/gu)||[]){
+    if(word.length>MAX_SEGMENT_CHARS){
+     emit(chunk);chunk='';count=0;
+     let part='';
+     for(const c of word){if(part.length+c.length>MAX_SEGMENT_CHARS){emit(part);part='';}part+=c}
+     chunk=part;count=part?1:0;continue;
+    }
+    if(count>=MAX_SEGMENT_WORDS||chunk.length+(chunk?1:0)+word.length>MAX_SEGMENT_CHARS){emit(chunk);chunk='';count=0}
+    chunk+=(chunk?' ':'')+word;count++;
+   }
+   emit(chunk);
   }
  }
  return result;
 }
+const offsetCache=new WeakMap();
 export function lengths(segments){
- let total=0;const offsets=[0];for(const s of segments){total+=Math.max(1,s.text.length);offsets.push(total)}return {offsets,total};
+ let cached=offsetCache.get(segments);if(cached)return cached;
+ let total=0;const offsets=[0];for(const s of segments){total+=Math.max(1,s.text.length);offsets.push(total)}cached={offsets,total};offsetCache.set(segments,cached);return cached;
 }
 export function progress(doc,segments){
  if(doc.complete)return 1;
@@ -27,4 +43,19 @@ export function seekTo(segments,percent){
  const position=Math.max(0,Math.min(total-0.01,total*percent));
  let lo=0,hi=segments.length;while(lo+1<hi){const mid=(lo+hi)>>1;if(offsets[mid]<=position)lo=mid;else hi=mid}
  return {index:lo,fraction:(position-offsets[lo])/(offsets[lo+1]-offsets[lo])};
+}
+
+// Compatibility with pre-0.0.2 saved segment indexes. Convert old positions to
+// a text-weighted fraction before switching to the new bounded segmentation.
+export function legacySegmentText(text){
+ const result=[],split=typeof Intl.Segmenter==='function'?new Intl.Segmenter('en',{granularity:'sentence'}):null;
+ for(const p of text.replace(/\r/g,'').split(/\n+/).map(s=>s.trim()).filter(Boolean)){
+  const sentences=split?split.segment(p):p.split(/(?<=[.!?])\s+/);
+  let paragraph=true;
+  for(const entry of sentences){
+   const sentence=typeof entry==='string'?entry:entry.segment;
+   for(const part of sentence.trim().match(/\S+(?:\s+\S+){0,49}/g)||[]){result.push({text:part,paragraph});paragraph=false;}
+  }
+ }
+ return result;
 }

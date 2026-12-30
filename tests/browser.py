@@ -67,10 +67,52 @@ try:
   assert 'Second article' in page.locator('.card').inner_text()
   page.locator('[data-filter=all]').click()
   assert page.locator('.card').count()==2
-  page.get_by_role('button',name='Second article',exact=False).click()
-  page.once('dialog',lambda dialog:dialog.accept())
-  page.locator('#delete').click();assert page.locator('.card').count()==1
+  card=page.locator('.card',has_text='Second article')
+  # A press-and-hold must open the actions menu, not the article. Releasing
+  # the pointer afterwards must not accidentally navigate into the reader.
+  box=card.bounding_box()
+  page.mouse.move(box['x']+box['width']/2,box['y']+box['height']/2)
+  page.mouse.down()
+  expect(page.get_by_role('dialog',name='Article options')).to_be_visible(timeout=2000)
+  page.mouse.up()
+  assert page.locator('#library-view').is_visible()
+  page.get_by_role('button',name='Delete article',exact=True).click()
+  expect(page.get_by_role('dialog',name='Delete article?')).to_be_visible()
+  page.get_by_role('button',name='Cancel',exact=True).click()
+  assert page.locator('.card').count()==2
+  # Moving during a hold is a scroll/drag gesture, not a long press.
+  card=page.locator('.card',has_text='Second article')
+  box=card.bounding_box()
+  page.mouse.move(box['x']+box['width']/2,box['y']+box['height']/2)
+  page.mouse.down()
+  page.mouse.move(box['x']+box['width']/2,box['y']+box['height']+35)
+  page.wait_for_timeout(650)
+  page.mouse.up()
+  assert not page.locator('#article-actions-dialog').is_visible()
+  # Right-click and the keyboard context-menu shortcut open the same UI.
+  card.click(button='right')
+  expect(page.get_by_role('dialog',name='Article options')).to_be_visible()
+  page.keyboard.press('Escape')
+  expect(page.locator('#article-actions-dialog')).not_to_be_visible()
+  card.focus();page.keyboard.press('Shift+F10')
+  expect(page.get_by_role('dialog',name='Article options')).to_be_visible()
+  page.get_by_role('button',name='Cancel',exact=True).click()
+  # The visible options button is the accessible alternative to long-press.
+  page.locator('.card-row',has_text='Second article').get_by_role('button',name='Article options').click()
+  page.get_by_role('button',name='Delete article',exact=True).click()
+  page.get_by_role('button',name='Delete',exact=True).click()
+  expect(page.locator('.card')).to_have_count(1)
   page.reload();assert page.locator('.card').count()==1
-  print('PASS: add, actual offline WASM non-silent PCM (simulated audio output clock), pause, reopen, resume, next, complete, multiple articles, delete, persistence')
+  assert 'Test article' in page.locator('.card').inner_text()
+  # Deletion in the reader should use the same in-app confirmation.
+  page.get_by_role('button',name='Test article',exact=False).click()
+  page.locator('#delete').click()
+  expect(page.get_by_role('dialog',name='Delete article?')).to_be_visible()
+  page.get_by_role('button',name='Cancel',exact=True).click()
+  assert page.locator('#reader-view').is_visible()
+  page.locator('#delete').click();page.get_by_role('button',name='Delete',exact=True).click()
+  expect(page.locator('.card')).to_have_count(0)
+  page.reload();expect(page.locator('.card')).to_have_count(0)
+  print('PASS: add, actual offline WASM non-silent PCM (simulated audio output clock), pause, reopen, resume, next, complete, multiple articles, long-press/context menu, cancel, accessible options, reader/library deletion, persistence')
   b.close()
 finally:s.shutdown()

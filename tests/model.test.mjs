@@ -41,3 +41,16 @@ test('seek and progress roundtrip across every percent', () => {
   assert.equal(seekTo(segments,-0.5).index,0);
   assert.equal(seekTo(segments,1.5).index,1);
 });
+test('ebook-sized input remains bounded and preserves sequential text segments', () => {
+  const text='Hallo, dies ist ein Beispielsatz eines langen Buches. '.repeat(35000);
+  const chunks=segmentText(text,'de');
+  assert.equal(chunks.length,35000);
+  assert.ok(chunks.every(s=>s.text.length<=500));
+  assert.equal(seekTo(chunks,0.99).index,34650);
+});
+test('unbroken text does not create an oversized synthesis job', () => {
+  const text='ü'.repeat(2100)+'𐍈'.repeat(800);
+  const chunks=segmentText(text);
+  assert.ok(chunks.every(s=>s.text.length<=500));
+  assert.equal(chunks.map(s=>s.text).join(''),text);
+});

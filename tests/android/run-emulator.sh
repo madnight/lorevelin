@@ -10,7 +10,7 @@ tmp="$(mktemp -d)"
 pid=""
 cleanup() {
   set +e
-  adb logcat -d -s LorevelinTest AndroidRuntime chromium > native-logcat.txt 2>&1 || true
+  adb logcat -d -s LorevelinTest LorevelinOrt AndroidRuntime chromium > native-logcat.txt 2>&1 || true
   if [[ -n "$pid" ]]; then adb emu kill >/dev/null 2>&1 || kill "$pid" >/dev/null 2>&1 || true; fi
   rm -rf "$tmp"
 }
@@ -56,6 +56,33 @@ adb shell pm clear org.beuke.localreader
 # Disable the emulator's network to prove that pasted text and the voice work offline.
 adb shell svc wifi disable
 adb shell svc data disable
-timeout 240 adb shell am instrument -w -r org.beuke.localreader.test/org.beuke.localreader.test.ReaderInstrumentation | tee native-integration.txt
+# Sample the main app and its WebView renderers while instrumentation runs.
+# PSS accounts for each process's proportional shared pages.
+(
+  while true; do
+    total=0
+    while read -r pid name; do
+      [[ "$name" == org.beuke.localreader || "$name" == com.google.android.webview:sandboxed_process* ]] || continue
+      pss=$(adb shell dumpsys meminfo "$pid" 2>/dev/null | awk '/TOTAL PSS:/ {print $3; exit}' | tr -d '\r' || true)
+      if [[ "$pss" =~ ^[0-9]+$ ]]; then total=$((total+pss)); fi
+    done < <(adb shell ps -A -o PID,NAME | tr -d '\r')
+    if ((total>0)); then echo "$total" >> native-memory-pss-kib.txt; fi
+    sleep 2
+  done
+) &
+monitor=$!
+set +e
+timeout 650 adb shell am instrument -w -r org.beuke.localreader.test/org.beuke.localreader.test.ReaderInstrumentation | tee native-integration.txt
+test_result="${PIPESTATUS[0]}"
+kill "$monitor" 2>/dev/null || true
+set -e
+[[ "$test_result" == 0 ]]
+if [[ -s native-memory-pss-kib.txt ]]; then
+  peak=$(sort -n native-memory-pss-kib.txt | tail -1)
+  echo "Peak sampled app and WebView PSS: $peak KiB"
+  (( peak <= 2097152 ))
+else
+  echo 'Memory sample unavailable; no memory claim can be made.'
+fi
 grep -q LOREVELIN_NATIVE_INTEGRATION_PASS native-integration.txt
 ! grep -q LOREVELIN_NATIVE_INTEGRATION_FAIL native-integration.txt
