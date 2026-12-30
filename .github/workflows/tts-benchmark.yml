@@ -1,0 +1,72 @@
+name: Android TTS benchmark
+on:
+  workflow_dispatch:
+    inputs:
+      repetitions:
+        description: Warm repetitions per language
+        type: choice
+        options: ['3', '5', '10']
+        default: '3'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/tts-benchmark.yml'
+      - 'native-app/src/androidTest/kotlin/org/beuke/localreader/TtsBenchmarkTest.kt'
+      - 'scripts/run-tts-benchmark.sh'
+      - 'scripts/render-tts-benchmark.py'
+permissions:
+  contents: read
+concurrency:
+  group: tts-benchmark-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  benchmark:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Validate report calculations
+        run: python3 -m unittest discover -s scripts/tests -p test_tts_benchmark_report.py
+      - name: Set up Android toolchain
+        run: |
+          if [[ -z "${JAVA_HOME_21_X64:-}" || ! -x "$JAVA_HOME_21_X64/bin/javac" ]]; then
+            sudo apt-get update
+            sudo apt-get install -y openjdk-21-jdk-headless
+            JAVA_HOME_21_X64=/usr/lib/jvm/java-21-openjdk-amd64
+          fi
+          echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"
+          export ANDROID_SDK_ROOT="$RUNNER_TEMP/lorevelin-benchmark-sdk"
+          export ANDROID_HOME="$ANDROID_SDK_ROOT"
+          bash scripts/install-kotlin-ci-sdk.sh
+          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_HOME=$ANDROID_SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/27.2.12479018" >> "$GITHUB_ENV"
+      - name: Build native app and benchmark instrumentation
+        run: |
+          ./gradlew --no-daemon detekt
+          python3 scripts/prepare-kotlin-assets.py
+          bash scripts/build-kotlin-espeak.sh
+          ./gradlew --no-daemon :native-app:assembleDebug :native-app:assembleDebugAndroidTest
+          mkdir -p kotlin-artifacts
+          cp native-app/build/outputs/apk/debug/native-app-debug.apk kotlin-artifacts/Lorevelin-preview.apk
+          cp native-app/build/outputs/apk/androidTest/debug/native-app-debug-androidTest.apk kotlin-artifacts/Lorevelin-native-test.apk
+      - name: Measure all eight language models offline on Android 15
+        env:
+          BENCHMARK_REPETITIONS: ${{ inputs.repetitions || '3' }}
+        run: |
+          export ANDROID_SDK_ROOT="$RUNNER_TEMP/lorevelin-benchmark-emulator"
+          bash scripts/run-kotlin-emulator.sh
+      - name: Upload raw benchmark results and Markdown report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: lorevelin-tts-benchmark-${{ github.sha }}
+          path: |
+            benchmark-artifacts/
+            native-emulator.log
+            native-logcat.txt
+          if-no-files-found: warn
+          retention-days: 30

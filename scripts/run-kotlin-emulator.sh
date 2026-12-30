@@ -49,6 +49,11 @@ adb shell input keyevent 82
 adb shell settings put global window_animation_scale 0
 adb shell settings put global transition_animation_scale 0
 adb shell settings put global animator_duration_scale 0
+if [[ -n "${BENCHMARK_REPETITIONS:-}" ]]; then
+  export BENCHMARK_ACCELERATION="${accel[1]}"
+  bash scripts/run-tts-benchmark.sh
+  exit 0
+fi
 if [[ -n "${RELEASE_SMOKE_APK:-}" ]]; then
   adb install "$RELEASE_SMOKE_APK"
   adb shell svc wifi disable

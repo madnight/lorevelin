@@ -68,6 +68,20 @@ Physical Bluetooth output, OEM battery policies and extended idle recovery remai
 The [pre-migration source and CI](https://github.com/madnight/lorevelin/tree/a25b71e52e10167a31d3f94c0329330354a581fd)
 remain available in Git history.
 
+## Android TTS benchmark
+
+Run **[Android TTS benchmark](https://github.com/madnight/lorevelin/actions/workflows/tts-benchmark.yml)** with **Run workflow** in GitHub Actions. Choose 3, 5 or 10 warm repetitions per language. The suite uses a disposable, offline Android 15 emulator and the actual native Nano engine. It starts a fresh app process and clears only the emulator's app data for each language, measures cold first-segment synthesis, and measures repeated warm synthesis of a fixed article passage in all eight languages. It samples whole-process PSS every 250 ms, including native allocations, and validates non-silent generated WAV audio. Results use actual generated audio duration, not a word-count estimate.
+
+The job summary and downloadable artifact contain the Markdown table, raw repetitions, device/host metadata and instrumentation logs. To reproduce the README snapshot from a downloaded artifact:
+
+```sh
+python3 scripts/render-tts-benchmark.py measurements.jsonl environment.json results.md --update-readme README.md
+```
+
+<!-- tts-benchmark:start -->
+Initial measured results pending the first successful benchmark run.
+<!-- tts-benchmark:end -->
+
 ## License
 Original Lorevelin application code is MIT. Native eSpeak NG and its glue are distributed
 with the GPL-3.0-or-later component; the combined multilingual build is not MIT-only.
