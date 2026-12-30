@@ -85,8 +85,11 @@ class NativeReaderTest {
                 assertTrue(File(root,"library-v2").listFiles()?.isEmpty()==true)
             }
             legacy.writeText("[$article]")
+            // Simulate process death after writing a body but before publishing the index.
+            File(root,"library-v2/${java.util.UUID(0L,1L)}.txt").writeText("partial body")
             store.initialize()
             assertEquals("Some saved text",store.text(store.state.value.articles.single().id))
+            assertEquals(1,File(root,"library-v2").listFiles()?.count { it.extension=="txt" })
         } finally {root.deleteRecursively()}
     }
 

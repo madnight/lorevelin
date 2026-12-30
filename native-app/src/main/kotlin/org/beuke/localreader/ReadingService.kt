@@ -191,6 +191,7 @@ class ReadingService : MediaSessionService() {
             player.clearMediaItems()
             active?.files?.values?.forEach { it.file.delete() }
             active=null;generation++;playbackError=null
+            snapshot=PlaybackSnapshot();graph.updatePlayback(snapshot)
             userWantsPlayback=false
         } finally { changing=false }
     }
@@ -270,12 +271,11 @@ class ReadingService : MediaSessionService() {
                     commands.withLock {
                         val wasPlaying=player.playWhenReady
                         when(customCommand.customAction) {
-                            ReaderCommands.CLOSE.customAction -> { reset();snapshot=PlaybackSnapshot();graph.updatePlayback(snapshot) }
+                            ReaderCommands.CLOSE.customAction -> reset()
                             ReaderCommands.MARK.customAction -> {
                                 val id=checkNotNull(args.getString("id"))
                                 if(active?.article?.id==id) {
                                     reset()
-                                    snapshot=PlaybackSnapshot();graph.updatePlayback(snapshot)
                                 }
                                 val done=args.getBoolean("complete")
                                 graph.library.checkpoint(id,if(done)1.0 else 0.0,done,activate=false)

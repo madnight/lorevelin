@@ -146,7 +146,10 @@ class LibraryStore(context: Context, private val io: CoroutineDispatcher = Dispa
                         require(text.length<=ReadingPlan.MAX_TEXT) { "Legacy article exceeds supported size; original library retained" }
                         val lang=if(oldTag.isBlank())VoiceLanguage.detect(text)else VoiceLanguage.fromTag(oldTag)
                         val approximate=if(explicit.isFinite())explicit else ReadingPlan.create(text,lang).progress(Position(oldIndex,fraction))
-                        val id=UUID.randomUUID().toString()
+                        // With no published index, the legacy file is authoritative.
+                        // Reuse this slot after process death rather than orphaning
+                        // another randomly named copy of the same body on every run.
+                        val id=UUID(0L,count.toLong()).toString()
                         val body = AtomicFile(bodyFile(id))
                         staged.add(body)
                         write(body,text)
