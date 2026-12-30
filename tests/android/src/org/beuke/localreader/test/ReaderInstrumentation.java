@@ -130,14 +130,22 @@ public class ReaderInstrumentation extends Instrumentation {
         Intent data=new Intent();
         data.setData(Uri.parse("content://org.beuke.localreader.test.fixtures/"+name));
         data.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
-        return addMonitor(new IntentFilter(action),new ActivityResult(Activity.RESULT_OK,data),true);
+        IntentFilter filter=new IntentFilter(action);
+        filter.addCategory(Intent.CATEGORY_OPENABLE);
+        try{filter.addDataType("*/*");}catch(IntentFilter.MalformedMimeTypeException impossible){throw new AssertionError(impossible);}
+        return addMonitor(filter,new ActivityResult(Activity.RESULT_OK,data),true);
+    }
+    private void waitForPickerRequest(ActivityMonitor monitor,String label){
+        long end=SystemClock.elapsedRealtime()+10000;
+        while(monitor.getHits()==0&&SystemClock.elapsedRealtime()<end)SystemClock.sleep(100);
+        check(monitor.getHits()>0,label+" (synthetic picker response)");
     }
     private void importFixture(String name,String expected)throws Exception{
         ActivityMonitor picker=fixturePicker(Intent.ACTION_OPEN_DOCUMENT,name);
         try{
             js("document.querySelector('#add').click();document.querySelector('#book-tab').click();document.querySelector('#choose-book').click()");
+            waitForPickerRequest(picker,"Android SAF open-document request for "+name);
             await("!document.querySelector('#add-dialog').open && document.querySelector('#reader-title').textContent.toLowerCase().includes("+JSONObject.quote(expected.toLowerCase())+")",120000);
-            check(picker.getHits()>0,"Android SAF open-document request for "+name);
         }finally{removeMonitor(picker);}
     }
     private JSONArray library() throws Exception {
@@ -222,8 +230,8 @@ public class ReaderInstrumentation extends Instrumentation {
             ActivityMonitor savePicker=fixturePicker(Intent.ACTION_CREATE_DOCUMENT,"export.wav");
             try{
                 js("document.querySelector('#export-save').click()");
+                waitForPickerRequest(savePicker,"Android SAF create-document request");
                 await("document.querySelector('#export-status').textContent==='Audio file saved.'",30000);
-                check(savePicker.getHits()>0,"Android SAF create-document request");
             }finally{removeMonitor(savePicker);}
             try(java.io.InputStream in=getTargetContext().getContentResolver().openInputStream(Uri.parse("content://org.beuke.localreader.test.fixtures/export.wav"))){
                 byte[] header=new byte[12];int read=in.read(header);

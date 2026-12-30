@@ -2,7 +2,7 @@
 """Stage checksum-locked multilingual assets for an entirely offline APK."""
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-import hashlib, json, shutil, subprocess
+import hashlib, json, shutil, subprocess, os
 root=Path(__file__).resolve().parents[1]
 src=root/'nano'; dest=root/'assets/nano'; dest.mkdir(parents=True,exist_ok=True)
 def digest(p):
@@ -42,6 +42,7 @@ if any(not valid(ort/e['path'],e) for e in ortlock):
         if not valid(f,e):raise RuntimeError('ONNX Runtime asset checksum mismatch: '+e['path'])
         shutil.copyfile(f,ort/e['path'])
 print('Nano offline assets staged:',sum(e['bytes'] for e in lock)+sum(e['bytes'] for e in ortlock),'bytes')
+if os.environ.get("NANO_BROWSER_ONLY")=="1":raise SystemExit(0)
 # Native Android ONNX Runtime provides optimized CPU inference; browser regression
 # retains the local WASM engine. Keep only the two modern 64-bit Android ABIs.
 native=json.loads((src/'native-ort-lock.json').read_text())

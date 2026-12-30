@@ -51,7 +51,36 @@ jobs:
           mkdir -p dist/export-test
           javac -d dist/export-test src/org/beuke/localreader/WavExport.java tests/WavExportTest.java
           java -Xmx32m -cp dist/export-test org.beuke.localreader.WavExportTest
-      - name: Test the actual WASM engine and reader UI
+      - name: Prepare CI artifacts
+        run: |
+          mkdir -p ci-artifacts
+          cp dist/Lorevelin.apk ci-artifacts/Lorevelin-debug.apk
+          cp dist/Lorevelin-test.apk ci-artifacts/Lorevelin-test.apk
+          cp dist/aligned.apk ci-artifacts/Lorevelin-unsigned.apk
+          (cd ci-artifacts && sha256sum *.apk > SHA256SUMS)
+          python3 tests/apk-payload.py ci-artifacts/Lorevelin-unsigned.apk | tee ci-artifacts/PAYLOAD_SHA256
+      - name: Upload build and screenshots
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: lorevelin-ci-${{ github.sha }}
+          path: ci-artifacts/
+          if-no-files-found: error
+          retention-days: 14
+
+  browser-integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Prepare offline engines and parser assets
+        run: |
+          mkdir -p dist
+          NANO_BROWSER_ONLY=1 python3 nano/prepare.py
+          bash scripts/prepare-books.sh
+      - name: Test the actual WASM engines and reader UI
         run: |
           python3 -m venv .venv
           .venv/bin/pip install playwright==1.62.0 psutil==7.0.0 pillow reportlab
@@ -60,19 +89,13 @@ jobs:
           .venv/bin/python tests/audio-export-browser.py
           .venv/bin/python tests/nano-browser.py
           .venv/bin/python tests/book-import.py
-      - name: Prepare CI artifacts
-        run: |
-          mkdir -p ci-artifacts
-          cp dist/Lorevelin.apk ci-artifacts/Lorevelin-debug.apk
-          cp dist/Lorevelin-test.apk ci-artifacts/Lorevelin-test.apk
-          cp dist/aligned.apk ci-artifacts/Lorevelin-unsigned.apk
-          cp dist/library.png dist/playback.png ci-artifacts/
-          (cd ci-artifacts && sha256sum *.apk > SHA256SUMS)
-      - name: Upload build and screenshots
+      - name: Upload screenshots
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: lorevelin-ci-${{ github.sha }}
-          path: ci-artifacts/
+          name: lorevelin-browser-screenshots-${{ github.sha }}
+          path: |
+            dist/library.png
+            dist/playback.png
           if-no-files-found: error
           retention-days: 14
 
@@ -114,7 +137,7 @@ jobs:
 
   release:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: [build, native-integration]
+    needs: [build, browser-integration, native-integration]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
