@@ -1,19 +1,9 @@
-# Local book import
-In Add, select **PDF / EPUB** and choose a file using Android's system document picker. Lorevelin asks for read access to that chosen file only. It copies at most 64 MiB into a randomly named app-private temporary file, releases the file when import finishes or is cancelled, and stores the extracted text/progress in the existing library. It does not retain the original book. No shared-storage permissions or cloud OCR are required.
-
-- EPUB: ZIP.js validates and reads the EPUB container, OPF manifest and spine. Only linear HTML/XHTML spine chapters are read, in spine order, with markup/navigation removed. DRM/encrypted chapters are not supported. Metadata and title are imported. Strict path, entry count, individual-entry and cumulative decompression bounds protect against ZIP bombs; original bytes 64 MiB, 10,000 entries, 8 MiB/chapter, 64 MiB cumulative text entries, 2 million extracted characters.
-- PDF: PDF.js reads embedded text per page before considering OCR. Pages without usable embedded text (fewer than 24 meaningful characters or mostly replacement glyphs) are rasterized one at a time and recognized on-device by Tesseract using German and English models. Text from each page remains in PDF page order. The OCR canvas is limited to 4 MP/2,600px maximum edge; raw embedded images are bounded to 16 MP by PDF.js, although malformed or complex PDFs can still be computationally expensive. Max 4,000 pages and 2 million extracted characters. The bounded 64 MiB input is transferred into PDF.js's worker; it is not accumulated with a collection of rendered page bitmaps.
-- OCR accuracy varies with image quality, layout and language. This is not a full document-layout engine, and multi-column PDFs, math, tables, scanned non-English/non-German pages and body text present as a sparse PDF text layer may be imperfect. Pages which fail OCR emit a warning when other pages still contain readable text. Entirely unreadable or oversized books return an error rather than saving silently truncated text.
-- The parser and model assets are entirely local. The app cancels workers and deletes staging artifacts on completion/cancellation; after a crash, stale staging files older than 24 hours are cleaned on startup. The file picker and cancellation UI are designed for one active import. The feature does not guarantee continuing OCR after the OS kills the app.
-
-## Build and reproducibility
-`bash scripts/prepare-books.sh` (invoked from the APK build) installs pinned versions and integrity-locked transitive dependencies using `book-deps/package-lock.json`, with lifecycle scripts disabled. It copies only local runtime files, models and notices into the generated/ignored `assets/book-vendor` directory. This adds about 22 MiB unpacked or 12 MiB compressed, not 22 MiB RAM. Version/license details:
-
-- PDF.js 4.10.38: Apache-2.0 (<https://github.com/mozilla/pdf.js>); packaged CMaps and font notices remain included.
-- ZIP.js 2.7.57: BSD-3-Clause (<https://github.com/gildas-lormeau/zip.js>).
-- Tesseract.js 6.0.1 and core 6.0.0: Apache-2.0 (<https://github.com/naptha/tesseract.js>, <https://github.com/naptha/tesseract.js-core>); OCR uses local LSTM-only SIMD or non-SIMD engine.
-- English and German data: pinned `@tesseract.js-data/eng` and `@tesseract.js-data/deu` 1.0.0 (`4.0.0_best_int`; wrapper MIT, language data from Tesseract Apache-2.0 tessdata models, <https://github.com/naptha/tessdata>, <https://github.com/tesseract-ocr/tessdata_best>). Vendor license copies and package documentation are included under book-vendor/licenses.
-
-## Tests
-Run `bash scripts/prepare-books.sh`, install Python Playwright, Pillow and ReportLab plus Firefox, then `python3 tests/book-import.py`. Ubuntu CI can use the existing virtualenv and `.venv/bin/pip install pillow reportlab`; DejaVu Sans is included by standard Ubuntu/Playwright dependencies (`sudo apt-get install -y fonts-dejavu-core` if missing).
-The test generates original synthetic EPUB and mixed PDF fixtures, uses actual ZIP.js/PDF.js/Tesseract WASM in Firefox under the app CSP, verifies EPUB spine/metadata/markup/ZIP safety, verifies text first vs OCR fallback on two scanned pages (German and English), and checks no external requests. Browser UI uses a simulated native SAF staging callback; actual Android picker requires native-device or emulator validation.
+# Book import
+Android Storage Access Framework grants access to the selected PDF or EPUB.
+Import copies at most 64 MiB to private temporary storage and removes that
+temporary file afterwards. EPUB contents are read in spine order without
+extracting arbitrary paths. PDFBox extracts text first, using a local scratch
+file. Pages without usable text are rendered one at a time (at most four million
+pixels) for local Tesseract English/German OCR. Extracted text is capped at two
+million characters. Import is cancellable between pages/sections and does not
+execute scripts or upload the document.

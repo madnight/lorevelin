@@ -2,6 +2,8 @@ package org.beuke.localreader
 
 import android.content.Context
 import android.util.AtomicFile
+import android.util.JsonReader
+import android.util.JsonToken
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,7 +31,7 @@ data class Article(
 )
 data class LibraryState(val articles: List<Article> = emptyList(), val lastId: String? = null, val ready: Boolean = false)
 
-class LibraryStore(context: Context, private val io: CoroutineDispatcher = Dispatchers.IO) {
+class LibraryStore(context: Context, private val io: CoroutineDispatcher = Dispatchers.IO, private val resumeClips:ResumeClipStore?=null) {
     private val dir = File(context.filesDir, "library-v2")
     private val index = AtomicFile(File(dir, "index.json"))
     private val legacy = AtomicFile(File(context.filesDir,"library.json"))
@@ -92,25 +94,50 @@ class LibraryStore(context: Context, private val io: CoroutineDispatcher = Dispa
             else {
                 val list = mutableListOf<Article>()
                 if (legacy.baseFile.exists() || File(legacy.baseFile.path+".bak").exists()) {
-                    val data = legacy.readFully()
-                    require(data.size <= 64 * 1024 * 1024) { "Legacy library exceeds migration limit" }
-                    val entries = JSONArray(data.toString(StandardCharsets.UTF_8))
-                    require(entries.length() <= 10000)
-                    for (i in 0 until entries.length()) {
-                        val item = entries.getJSONObject(i)
-                        val text = item.getString("text")
-                        if (text.isBlank()) continue
-                        require(text.length <= ReadingPlan.MAX_TEXT) { "Legacy article exceeds supported size; original library retained" }
-                        val oldTag = item.optString("lang")
-                        val lang = if (oldTag.isBlank()) VoiceLanguage.detect(text) else VoiceLanguage.fromTag(oldTag)
-                        val complete = item.optBoolean("complete")
-                        val explicit = item.optDouble("progressEstimate",Double.NaN)
-                        val approximate = if (explicit.isFinite()) explicit else ReadingPlan.create(text,lang).progress(
-                            Position(item.optInt("index"),item.optDouble("fraction",0.0)))
-                        val id = UUID.randomUUID().toString()
-                        write(AtomicFile(bodyFile(id)),text)
-                        list += Article(id,item.optString("title").ifBlank { text.take(70) },lang,item.optString("url").takeIf(String::isNotBlank),
-                            estimatedSeconds(text,lang),item.optString("voice","auto"),if(complete)1.0 else approximate.coerceIn(0.0,1.0),complete)
+                    require(legacy.baseFile.length() <= 64L*1024*1024) { "Legacy library exceeds migration limit" }
+                    // Stream one legacy article at a time; full book text is never loaded for
+                    // the entire library. Unknown fields are skipped rather than retained.
+                    legacy.openRead().bufferedReader(Charsets.UTF_8).use { input ->
+                        JsonReader(input).use { reader ->
+                            reader.beginArray()
+                            var count=0
+                            while(reader.hasNext()) {
+                                require(++count<=10000)
+                                reader.beginObject()
+                                var text=""
+                                var title=""
+                                var oldTag=""
+                                var url:String?=null
+                                var voice="auto"
+                                var complete=false
+                                var explicit=Double.NaN
+                                var oldIndex=0
+                                var fraction=0.0
+                                fun readString():String=if(reader.peek()==JsonToken.NULL){reader.nextNull();""}else reader.nextString()
+                                while(reader.hasNext()) when(reader.nextName()) {
+                                    "text" -> text=readString()
+                                    "title" -> title=readString()
+                                    "lang" -> oldTag=readString()
+                                    "url" -> url=readString().takeIf(String::isNotBlank)
+                                    "voice" -> voice=readString().ifBlank { "auto" }
+                                    "complete" -> if(reader.peek()==JsonToken.BOOLEAN)complete=reader.nextBoolean() else reader.skipValue()
+                                    "progressEstimate" -> if(reader.peek()==JsonToken.NUMBER)explicit=reader.nextDouble() else reader.skipValue()
+                                    "index" -> if(reader.peek()==JsonToken.NUMBER)oldIndex=reader.nextInt() else reader.skipValue()
+                                    "fraction" -> if(reader.peek()==JsonToken.NUMBER)fraction=reader.nextDouble() else reader.skipValue()
+                                    else -> reader.skipValue()
+                                }
+                                reader.endObject()
+                                if(text.isBlank())continue
+                                require(text.length<=ReadingPlan.MAX_TEXT) { "Legacy article exceeds supported size; original library retained" }
+                                val lang=if(oldTag.isBlank())VoiceLanguage.detect(text)else VoiceLanguage.fromTag(oldTag)
+                                val approximate=if(explicit.isFinite())explicit else ReadingPlan.create(text,lang).progress(Position(oldIndex,fraction))
+                                val id=UUID.randomUUID().toString()
+                                write(AtomicFile(bodyFile(id)),text)
+                                list+=Article(id,title.ifBlank{text.take(70)}.take(512),lang,url,
+                                    estimatedSeconds(text,lang),voice,if(complete)1.0 else approximate.coerceIn(0.0,1.0),complete)
+                            }
+                            reader.endArray()
+                        }
                     }
                 }
                 // Never delete the original library: it is the user's recovery copy.
@@ -130,7 +157,7 @@ class LibraryStore(context: Context, private val io: CoroutineDispatcher = Dispa
             require(total + data.text.toByteArray(StandardCharsets.UTF_8).size <= 64L * 1024 * 1024) { "Library storage limit reached" }
             val article = Article(UUID.randomUUID().toString(),data.title.trim().ifBlank { data.text.take(70) }.take(512),data.language,data.url,estimatedSeconds(data.text,data.language))
             write(AtomicFile(bodyFile(article.id)),data.text)
-            try { commit(current.copy(articles = listOf(article)+current.articles,lastId = article.id)) }
+            try { commit(current.copy(articles = listOf(article)+current.articles)) }
             catch (e: Exception) { bodyFile(article.id).delete(); throw e }
             article
         }
@@ -143,13 +170,14 @@ class LibraryStore(context: Context, private val io: CoroutineDispatcher = Dispa
             f.readText().also { require(it.length <= ReadingPlan.MAX_TEXT) }
         }
     }
-    suspend fun checkpoint(id: String, value: Double, completed: Boolean = false, voice: String? = null) = withContext(io) {
+    suspend fun checkpoint(id: String, value: Double, completed: Boolean = false, voice: String? = null, activate:Boolean=true) = withContext(io) {
         initialize(); mutex.withLock {
             val current = mutable.value
             val a = current.articles.firstOrNull { it.id==id } ?: return@withLock
             val p = value.takeIf(Double::isFinite)?.coerceIn(0.0,1.0) ?: a.progress
             val updated = a.copy(progress = if(completed)1.0 else p, complete=completed,voice=voice ?: a.voice)
-            if (updated != a || current.lastId != id) commit(current.copy(articles=current.articles.map { if(it.id==id)updated else it },lastId=id))
+            val last=if(activate)id else current.lastId
+            if (updated != a || current.lastId != last) commit(current.copy(articles=current.articles.map { if(it.id==id)updated else it },lastId=last))
         }
     }
     suspend fun delete(id: String) = withContext(io) {
@@ -158,6 +186,7 @@ class LibraryStore(context: Context, private val io: CoroutineDispatcher = Dispa
             if (current.articles.none { it.id==id }) return@withLock
             commit(current.copy(articles=current.articles.filterNot { it.id==id },lastId=current.lastId?.takeUnless { it==id }))
             bodyFile(id).delete()
+            resumeClips?.clearIf(id)
         }
     }
 }

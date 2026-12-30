@@ -7,11 +7,18 @@ import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
-class WavWriter(val file: File, private val maxBytes: Long = 0xfffffff0L - 44L) : Closeable {
+class WavWriter(val file: File, private val maxBytes: Long = 0xfffffff0L - 44L, resumeBytes:Long=0) : Closeable {
     private val out = RandomAccessFile(file,"rw")
-    private var bytes=0L
+    private var bytes=resumeBytes
     private var closed=false
-    init { out.setLength(0);out.write(ByteArray(44)) }
+    init {
+        try {
+            require(resumeBytes in 0..maxBytes && resumeBytes % 2L==0L)
+            if(resumeBytes==0L){out.setLength(0);out.write(ByteArray(44))}
+            else { require(out.length()>=44L+resumeBytes) {"Audio checkpoint is incomplete"};out.setLength(44L+resumeBytes);out.seek(44L+resumeBytes) }
+        } catch(e:Exception){out.close();throw e}
+    }
+    fun checkpointBytes():Long { check(!closed);out.fd.sync();return bytes }
     val durationMs get() = bytes*1000/(48000)
     fun append(pcm: FloatArray, start: Int=0,end: Int=pcm.size) {
         check(!closed);require(start in 0..end && end<=pcm.size)

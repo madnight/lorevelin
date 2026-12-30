@@ -5,6 +5,9 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.media3.common.util.UnstableApi
 import org.junit.Rule
+import androidx.test.platform.app.InstrumentationRegistry
+import android.graphics.Bitmap
+import java.io.File
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -22,11 +25,23 @@ class ComposeReaderTest {
         compose.waitUntil(15000){compose.onAllNodesWithText("Native UI fixture",substring=false).fetchSemanticsNodes().isNotEmpty()}
         compose.onNodeWithText("Native UI fixture").assertIsDisplayed()
         compose.onNodeWithText("Est. 0:00 / 1:00").assertExists()
+        capture("native-reader.png")
         compose.onNodeWithText("Library",substring=false).performClick()
         compose.onNodeWithText("Native UI fixture").assertExists()
+        capture("native-library.png")
         compose.onNodeWithText("Native UI fixture").performTouchInput { longClick() }
         compose.onNodeWithText("Delete article?").assertExists()
         compose.onAllNodesWithText("Delete",substring=false).onLast().performClick()
         compose.waitUntil(10000){compose.onAllNodesWithText("Native UI fixture").fetchSemanticsNodes().isEmpty()}
+    }
+    private fun capture(name:String) {
+        compose.waitForIdle()
+        val instrument=InstrumentationRegistry.getInstrumentation()
+        val bitmap=instrument.uiAutomation.takeScreenshot() ?: error("No screenshot")
+        try {
+            File(instrument.targetContext.cacheDir,name).outputStream().use { out->
+                check(bitmap.compress(Bitmap.CompressFormat.PNG,100,out))
+            }
+        }finally{bitmap.recycle()}
     }
 }

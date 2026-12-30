@@ -19,7 +19,7 @@ The preview uses a separate package ID to avoid interfering with existing instal
 - A local library with reading progress, completion, estimated total and elapsed listening times, and long-press deletion.
 - 37 offline Kitten Nano voices in English, German, Spanish, Italian, Brazilian Portuguese, Russian, Hindi and French.
 - Native streaming playback with a foreground Android media session, progress checkpoints, media controls, audio focus and playback resumption.
-- Incremental WAV export with progress, cancel and Android Save As.
+- Incremental, checkpointed foreground WAV export with progress, cancel and Android Save As.
 - Android system light/dark theme, bounded reader text window and a user-controlled battery-settings link.
 
 ## Native Kotlin preview
@@ -28,7 +28,7 @@ Native source is in `native-app/src/main/kotlin`. The app uses a pinned Gradle w
 The small JNI bridge and its corresponding upstream eSpeak source are built by
 `scripts/build-kotlin-espeak.sh` and `scripts/prepare-kotlin-assets.py`.
 
-Install JDK 21, Android SDK 35, build-tools 35, NDK r27c, CMake, Ninja, Node/npm,
+Install JDK 21, Android SDK 35, build-tools 35, NDK r27c, CMake, Ninja,
 Python and curl:
 ```sh
 export ANDROID_SDK_ROOT="$HOME/Android/Sdk"

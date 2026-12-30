@@ -30,4 +30,19 @@ class WavWriterTest {
             assertEquals(48,file.length())
         }finally{file.delete()}
     }
+    @Test fun resumeTruncatesUncommittedPcmTail() {
+        val file=File.createTempFile("wavcheckpoint",".wav")
+        try {
+            val committed=WavWriter(file).use { w->
+                w.append(floatArrayOf(.1f,.2f))
+                val offset=w.checkpointBytes()
+                w.append(floatArrayOf(.9f,.9f,.9f))
+                offset
+            }
+            WavWriter(file,resumeBytes=committed).use { w -> w.append(floatArrayOf(.3f)) }
+            val bb=ByteBuffer.wrap(file.readBytes()).order(ByteOrder.LITTLE_ENDIAN)
+            assertEquals(6,bb.getInt(40))
+            assertEquals((.3f*32767).toInt(),bb.getShort(48).toInt())
+        }finally{file.delete()}
+    }
 }

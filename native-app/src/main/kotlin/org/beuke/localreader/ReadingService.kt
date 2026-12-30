@@ -48,6 +48,7 @@ internal object ReaderCommands {
 class ReadingService : MediaSessionService() {
     private val scope=CoroutineScope(SupervisorJob()+Dispatchers.Main.immediate)
     private val commands=Mutex()
+    private val checkpoints=Mutex()
     private lateinit var player:ExoPlayer
     private var session:MediaSession?=null
     private data class Chunk(val index:Int,val file:File,val durationMs:Long)
@@ -82,7 +83,13 @@ class ReadingService : MediaSessionService() {
                 publish()
                 if(!playWhenReady)scope.launch { save() } else scheduleFill()
             }
-            override fun onIsPlayingChanged(isPlaying:Boolean){if(!changing)publish()}
+            override fun onIsPlayingChanged(isPlaying:Boolean){
+                if(!changing) {
+                    publish()
+                    if(isPlaying && applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0)
+                        android.util.Log.i("LorevelinKotlinTest","PLAYING progress=${snapshot.progress}")
+                }
+            }
             override fun onPlaybackStateChanged(playbackState:Int) {
                 if(changing)return
                 publish()
@@ -127,14 +134,23 @@ class ReadingService : MediaSessionService() {
         snapshot=PlaybackSnapshot(a.article.id,index,p,player.isPlaying,loading ?: (player.playbackState==Player.STATE_BUFFERING),status)
         graph.updatePlayback(snapshot)
     }
-    private suspend fun save() {
-        val a=active ?: return
+    private suspend fun save() = checkpoints.withLock {
+        val a=active ?: return@withLock
         publish()
         val p=snapshot.progress
         try { graph.library.checkpoint(a.article.id,p,p>=1.0,a.voice.id) }
         catch(e:CancellationException){throw e}
         catch(e:Exception){graph.updatePlayback(snapshot.copy(message="Progress could not be saved: ${e.message}"))}
+        val current=player.currentMediaItem?.mediaId?.let(a.files::get)
+        if(current!=null)pinClip(a,current.index,current.file,current.durationMs)
     }
+    private suspend fun pinClip(a:Active,index:Int,file:File,duration:Long) {
+        try {
+            withContext(Dispatchers.IO) { graph.clips.pin(a.article.id,a.voice,index,a.plan.segments[index].text,file,duration) }
+        } catch(e:CancellationException){throw e}
+        catch(e:Exception){android.util.Log.w("LorevelinResume","Resume audio cache unavailable; position remains saved",e)}
+    }
+
     private fun trimPast() {
         // Run only on main. Keep current and future segments, remove old files after removal from player.
         val past=player.currentMediaItemIndex
@@ -145,11 +161,12 @@ class ReadingService : MediaSessionService() {
             old.forEach { id->a.files.remove(id)?.file?.delete() }
         }
     }
-    private suspend fun generate(a:Active,index:Int):Pair<MediaItem,Chunk> {
+    private suspend fun generate(a:Active,index:Int,resume:Boolean=false):Pair<MediaItem,Chunk> {
         val file=File.createTempFile("g${a.generation}-s${index}-",".wav",audioDir)
         try {
             val duration=withContext(Dispatchers.IO) {
-                WavWriter(file,24_000L*2*180).use { writer ->
+                val cached=if(resume)graph.clips.restore(a.article.id,a.voice,index,a.plan.segments[index].text,file)else null
+                if(cached!=null)cached else WavWriter(file,24_000L*2*180).use { writer ->
                     graph.synthesis.synthesize(a.plan.segments[index].text,a.voice,writer)
                     writer.durationMs.also { require(it>0) { "Empty synthesized audio" } }
                 }
@@ -188,7 +205,10 @@ class ReadingService : MediaSessionService() {
         active=a;snapshot=PlaybackSnapshot(id,seek.index,plan.progress(seek),false,true,"Preparing offline voice…")
         graph.updatePlayback(snapshot)
         graph.library.checkpoint(id,snapshot.progress,false,voice.id)
-        val (item,chunk)=generate(a,seek.index)
+        val clock=android.os.SystemClock.elapsedRealtime()
+        val (item,chunk)=generate(a,seek.index,resume=true)
+        android.util.Log.i("LorevelinKotlinTest","Resume clip ready in ${android.os.SystemClock.elapsedRealtime()-clock} ms")
+        pinClip(a,seek.index,chunk.file,chunk.durationMs)
         check(active===a) { "Playback request was replaced" }
         a.files[item.mediaId]=chunk
         return MediaSession.MediaItemsWithStartPosition(listOf(item),0,(chunk.durationMs*seek.fraction).toLong())
@@ -254,7 +274,8 @@ class ReadingService : MediaSessionService() {
                                 val id=checkNotNull(args.getString("id"))
                                 if(active?.article?.id==id)reset()
                                 val done=args.getBoolean("complete")
-                                graph.library.checkpoint(id,if(done)1.0 else 0.0,done)
+                                graph.library.checkpoint(id,if(done)1.0 else 0.0,done,activate=false)
+                                withContext(Dispatchers.IO){graph.clips.clearIf(id)}
                                 snapshot=PlaybackSnapshot();graph.updatePlayback(snapshot)
                             }
                             else -> {
@@ -282,6 +303,8 @@ class ReadingService : MediaSessionService() {
         }
         override fun onPlaybackResumption(session:MediaSession,controller:MediaSession.ControllerInfo):ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
             val result=SettableFuture.create<MediaSession.MediaItemsWithStartPosition>()
+            if(applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0)
+                android.util.Log.i("LorevelinKotlinTest","RESUME_CALLBACK")
             scope.launch {
                 try {
                     val playlist=commands.withLock {

@@ -12,30 +12,6 @@
     "bytes": 1313
   },
   {
-    "url": "https://huggingface.co/KittenML/kitten-tts-2-nano/resolve/0843ae614780b04e4260c91b601e374c4b81250d/README.md",
-    "path": "nano-assets/model/README.md",
-    "sha256": "381c3c1a52b5737b8255620c90b515617fb9199736ba5226718522cd19fe8872",
-    "bytes": 3714
-  },
-  {
-    "url": "https://huggingface.co/KittenML/kitten-tts-2-nano/resolve/0843ae614780b04e4260c91b601e374c4b81250d/g2p/g2p_bart_en_us/config.json",
-    "path": "nano-assets/model/g2p/g2p_bart_en_us/config.json",
-    "sha256": "8deb3537fb29c63cd9f20d75515ae06e4c92f1b6db0703a2d45bca95b33a53a4",
-    "bytes": 1257
-  },
-  {
-    "url": "https://huggingface.co/KittenML/kitten-tts-2-nano/resolve/0843ae614780b04e4260c91b601e374c4b81250d/g2p/g2p_bart_en_us/model.safetensors",
-    "path": "nano-assets/model/g2p/g2p_bart_en_us/model.safetensors",
-    "sha256": "dc4a02e62d4fcb4bb4097ecf00db89b8e1a12a549a52ab6adfbba220b80a55c5",
-    "bytes": 3011692
-  },
-  {
-    "url": "https://huggingface.co/KittenML/kitten-tts-2-nano/resolve/0843ae614780b04e4260c91b601e374c4b81250d/g2p/g2p_bart_en_us/README.md",
-    "path": "nano-assets/model/g2p/g2p_bart_en_us/README.md",
-    "sha256": "4bcf87ecfbbb8e07a01b21415a970c8b53a5283bf6872b657040d3f45c9241f7",
-    "bytes": 31
-  },
-  {
     "url": "https://huggingface.co/KittenML/kitten-tts-2-nano/resolve/0843ae614780b04e4260c91b601e374c4b81250d/kitten_tts_2_nano_en_int4.onnx",
     "path": "nano-assets/model/kitten_tts_2_nano_en_int4.onnx",
     "sha256": "f6a5c905c0cdc079c224dd569e934dd7aa1a3fd10b045624b34d3128779c21c2",
@@ -130,54 +106,6 @@
     "path": "nano-assets/model/voices_fr.npz",
     "sha256": "0ea74dde2948acc3a5e7ebb664a2cbc0e7c6d021ffdaf3edbbb1707a35355c22",
     "bytes": 1567482
-  },
-  {
-    "url": "https://huggingface.co/dewan-sl/kitten-tts-2-text/resolve/aa463ca42e6346689c2193c57646aaa5530b5640/manifest.json",
-    "path": "nano-assets/text/manifest.json",
-    "sha256": "d64712c1f7c0fd2a174476a53268b159c9406217d4fdfa4ca0a0b380e26c2ff4",
-    "bytes": 11129
-  },
-  {
-    "url": "https://huggingface.co/dewan-sl/kitten-tts-2-text/resolve/aa463ca42e6346689c2193c57646aaa5530b5640/README.md",
-    "path": "nano-assets/text/README.md",
-    "sha256": "fddd1d1cd75d8b10849995aaf773a5d70a8d2a7dfd936368911b5a8dc7035379",
-    "bytes": 1616
-  },
-  {
-    "url": "https://huggingface.co/dewan-sl/kitten-tts-2-text/resolve/aa463ca42e6346689c2193c57646aaa5530b5640/en/cmu_misaki_us.json.gz",
-    "path": "nano-assets/text/en/cmu_misaki_us.json.gz",
-    "sha256": "9342e1bab08534eb41e038aa892154515e8ca758e7c685d286a7d75e9d5d1ef5",
-    "bytes": 832698
-  },
-  {
-    "url": "https://huggingface.co/dewan-sl/kitten-tts-2-text/resolve/aa463ca42e6346689c2193c57646aaa5530b5640/en/misaki-us-gold.json.gz",
-    "path": "nano-assets/text/en/misaki-us-gold.json.gz",
-    "sha256": "17963b4e372388e6ecb6ef20ff43b8ce83223be4b4c3a9b23f27e7a8c8ba6774",
-    "bytes": 733617
-  },
-  {
-    "url": "https://huggingface.co/dewan-sl/kitten-tts-2-text/resolve/aa463ca42e6346689c2193c57646aaa5530b5640/en/misaki-us-silver.json.gz",
-    "path": "nano-assets/text/en/misaki-us-silver.json.gz",
-    "sha256": "12176aaae5d58eaca2d41f47121bc023d4dc168eb07edc6a6cf3859e1b3f9d22",
-    "bytes": 691928
-  },
-  {
-    "url": "https://huggingface.co/dewan-sl/kitten-tts-2-text/resolve/aa463ca42e6346689c2193c57646aaa5530b5640/en/spacy-tagger.json.gz",
-    "path": "nano-assets/text/en/spacy-tagger.json.gz",
-    "sha256": "f86399fffbed2e13007305fc72444babeb016a68c59cdd7cc15ccb8289d77e2b",
-    "bytes": 51666
-  },
-  {
-    "url": "https://huggingface.co/dewan-sl/kitten-tts-2-text/resolve/aa463ca42e6346689c2193c57646aaa5530b5640/en/spacy-tagger.onnx",
-    "path": "nano-assets/text/en/spacy-tagger.onnx",
-    "sha256": "61479382bf385a0fe50465075e4b13dd4d3d230770543b30fb7740ce7e50274f",
-    "bytes": 3147534
-  },
-  {
-    "url": "https://huggingface.co/dewan-sl/kitten-tts-2-text/resolve/aa463ca42e6346689c2193c57646aaa5530b5640/en/spacy-tokenizer.json.gz",
-    "path": "nano-assets/text/en/spacy-tokenizer.json.gz",
-    "sha256": "89b3b8bc710b5a152c6bc8cb35eb863d914da27a1f493c5f16b4cab5226191f8",
-    "bytes": 16293
   },
   {
     "url": "https://huggingface.co/dewan-sl/kitten-tts-2-text/resolve/aa463ca42e6346689c2193c57646aaa5530b5640/espeak-ng-data/de_dict.gz",

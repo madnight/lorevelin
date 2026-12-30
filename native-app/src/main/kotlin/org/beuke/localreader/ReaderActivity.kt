@@ -66,6 +66,7 @@ class ReaderActivity : ComponentActivity() {
         var filter by rememberSaveable { mutableIntStateOf(0) }
         var addMode by remember { mutableStateOf<String?>(null) }
         var input by remember { mutableStateOf("") }
+        var largeText by remember { mutableStateOf<String?>(null) }
         var title by remember { mutableStateOf("") }
         val importState by app.imports.state.collectAsStateWithLifecycle()
         val importStatus=(importState as? ImportState.Running)?.message
@@ -100,7 +101,7 @@ class ReaderActivity : ComponentActivity() {
         LaunchedEffect(importState,lib.articles) {
             when(val result=importState) {
                 is ImportState.Done -> lib.articles.firstOrNull{it.id==result.articleId}?.let {
-                    choose(it);addMode=null;input="";title="";app.imports.acknowledge()
+                    choose(it);addMode=null;input="";largeText=null;title="";app.imports.acknowledge()
                 }
                 is ImportState.Failed -> {error=result.message;app.imports.acknowledge()}
                 else -> Unit
@@ -114,7 +115,12 @@ class ReaderActivity : ComponentActivity() {
         }
         val savePicker=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("audio/wav")) { uri->if(uri!=null)app.export.save(uri) }
         LaunchedEffect(shared) {
-            if(shared!=null){input=shared;addMode=if(shared.startsWith("https://"))"url" else "text";consumed()}
+            if(shared!=null){
+                if(shared.length>ReadingPlan.MAX_TEXT)error="Text exceeds the two-million-character limit"
+                else if(shared.length>50_000){largeText=shared;input="";addMode="text"}
+                else{input=shared;largeText=null;addMode=if(shared.startsWith("https://"))"url" else "text"}
+                consumed()
+            }
         }
         LaunchedEffect(selected) {
             readerPlan=null;sliderPreview=null;viewWindow=0
@@ -167,14 +173,14 @@ class ReaderActivity : ComponentActivity() {
                     LazyColumn(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(8.dp)) {
                         items(lib.articles.filter{filter==0||filter==1&&!it.complete||filter==2&&it.complete},key={it.id}) { a->
                             val n=if(playback.articleId==a.id)playback.progress else a.progress
-                            Card(Modifier.fillMaxWidth().combinedClickable(onClick={choose(a)},onLongClick={deleting=a})) {
+                            Card(Modifier.fillMaxWidth().combinedClickable(onClick={choose(a)},onLongClick={if(!blockingExport)deleting=a else error="Finish or cancel audio export first."})) {
                                 Column(Modifier.padding(14.dp)){
                                     Text(a.title,style=MaterialTheme.typography.titleMedium)
                                     Text("${a.language.title} · Est. ${clock(a.seconds)} total")
                                     LinearProgressIndicator(progress={n.toFloat().coerceIn(0f,1f)},modifier=Modifier.fillMaxWidth().padding(top=8.dp))
                                     Row(verticalAlignment=Alignment.CenterVertically){
                                         Text("${(n*100).roundToInt()}% · ${if(a.complete)"Completed" else if(n>0)"In progress" else "Unread"}",Modifier.weight(1f))
-                                        TextButton(onClick={deleting=a}){Text("Delete")}
+                                        TextButton(enabled=!blockingExport,onClick={deleting=a}){Text("Delete")}
                                     }
                                 }
                             }
@@ -205,7 +211,10 @@ class ReaderActivity : ComponentActivity() {
                                     voiceMenu=false
                                     scope.launch {
                                         if(isCurrent) command(ReaderCommands.VOICE,Bundle().apply{putString("id",currentArticle.id);putString("voice",lang.voice(name))})
-                                        else app.library.checkpoint(currentArticle.id,currentArticle.progress,currentArticle.complete,lang.voice(name))
+                                        else try {
+                                            app.library.checkpoint(currentArticle.id,currentArticle.progress,currentArticle.complete,lang.voice(name),activate=false)
+                                        } catch(e:CancellationException){throw e}
+                                          catch(e:Exception){error=e.message ?: "Could not save voice"}
                                     }
                                 })
                               }
@@ -238,13 +247,13 @@ class ReaderActivity : ComponentActivity() {
                     }
                     if(isCurrent)Text(playback.message)
                     Row(horizontalArrangement=Arrangement.spacedBy(4.dp)) {
-                        TextButton(enabled=!blockingExport&&!activeImport,onClick={
+                        TextButton(enabled=!blockingExport&&!activeImport&&export !is ExportState.Ready,onClick={
                             if(isCurrent)command(ReaderCommands.CLOSE,Bundle.EMPTY){app.export.start(currentArticle)}
                             else if(playback.articleId!=null)command(ReaderCommands.CLOSE,Bundle.EMPTY){app.export.start(currentArticle)}
                             else app.export.start(currentArticle)
                         }){Text("Download WAV")}
                         TextButton(onClick={command(ReaderCommands.MARK,Bundle().apply{putString("id",currentArticle.id);putBoolean("complete",!currentArticle.complete)})}){Text(if(currentArticle.complete)"Mark unread" else "Mark complete")}
-                        TextButton(onClick={deleting=currentArticle}){Text("Delete")}
+                        TextButton(enabled=!blockingExport,onClick={deleting=currentArticle}){Text("Delete")}
                     }
                     if(readerText.size>100) {
                         Row(verticalAlignment=Alignment.CenterVertically){
@@ -282,16 +291,28 @@ class ReaderActivity : ComponentActivity() {
                     TextButton(onClick={addMode=null;bookPicker.launch(arrayOf("application/pdf","application/epub+zip"))}){Text("PDF or EPUB")}
                 }else {
                     if(addMode=="text") OutlinedTextField(title,{title=it},label={Text("Title (optional)")})
-                    OutlinedTextField(input,{input=it},label={Text(if(addMode=="url")"HTTPS URL" else "Text")},maxLines=8)
+                    val bulk=largeText
+                    if(addMode=="text" && bulk!=null) {
+                        Text("${bulk.length} characters ready to import.")
+                        Text(bulk.take(400)+"…",style=MaterialTheme.typography.bodyMedium)
+                        TextButton(onClick={largeText=null;input=""}){Text("Clear")}
+                    } else OutlinedTextField(input,{value->
+                        when {
+                            value.length>ReadingPlan.MAX_TEXT -> error="Text exceeds the two-million-character limit"
+                            addMode=="text"&&value.length>50_000 -> {largeText=value;input=""}
+                            addMode=="url"&&value.length>4096 -> error="URL too long"
+                            else -> input=value
+                        }
+                    },label={Text(if(addMode=="url")"HTTPS URL" else "Text")},maxLines=8)
                 }
             }
         },confirmButton={
-            if(addMode!="choose")Button(enabled=input.isNotBlank()&&!activeImport,onClick={
-                if(addMode=="text") app.imports.text(ImportedArticle(title,input,VoiceLanguage.detect(input)))
+            if(addMode!="choose")Button(enabled=(input.isNotBlank()||largeText?.isNotBlank()==true)&&!activeImport,onClick={
+                if(addMode=="text") {val value=largeText ?: input;app.imports.text(ImportedArticle(title,value,VoiceLanguage.detect(value)))}
                 else app.imports.url(input)
 
             }){Text("Add")}
-        },dismissButton={TextButton(onClick={app.imports.cancel();addMode=null}){Text("Cancel")}})
+        },dismissButton={TextButton(onClick={app.imports.cancel();addMode=null;largeText=null;input=""}){Text("Cancel")}})
         deleting?.let{a->AlertDialog(onDismissRequest={deleting=null},title={Text("Delete article?")},text={Text(a.title)},confirmButton={
             TextButton(onClick={
                 deleting=null

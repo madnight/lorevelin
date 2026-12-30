@@ -20,10 +20,11 @@ data class PlaybackSnapshot(
 
 class LorevelinApp : Application() {
     val applicationScope=CoroutineScope(SupervisorJob()+Dispatchers.Main.immediate)
-    val library by lazy { LibraryStore(this) }
+    val clips by lazy { ResumeClipStore(this) }
+    val library by lazy { LibraryStore(this,resumeClips=clips) }
     val synthesis by lazy { NanoEngine(this) }
     val imports by lazy { ImportManager(this,library,applicationScope) }
-    val export by lazy { ExportManager(this,library,synthesis,applicationScope) }
+    val export by lazy { ExportManager(this,applicationScope) }
     private val playbackMutable=MutableStateFlow(PlaybackSnapshot())
     val playback=playbackMutable.asStateFlow()
     internal fun updatePlayback(value:PlaybackSnapshot){playbackMutable.value=value}

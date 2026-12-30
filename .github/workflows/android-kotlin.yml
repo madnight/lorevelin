@@ -88,6 +88,38 @@ jobs:
           path: |
             native-*.txt
             native-*.log
-            native-screenshot.png
+            native-reader.png
+            native-library.png
+          if-no-files-found: warn
+          retention-days: 14
+  idle-soak:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[idle-soak]')
+    needs: [build, native-integration]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 95
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: lorevelin-kotlin-${{ github.sha }}
+          path: kotlin-download
+      - name: Screen-off sixty-minute idle and media-key resume
+        run: |
+          export JAVA_HOME="${JAVA_HOME_21_X64:-$JAVA_HOME}"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          export ANDROID_SDK_ROOT="$RUNNER_TEMP/lorevelin-kotlin-soak"
+          mkdir -p kotlin-artifacts
+          find kotlin-download -name '*.apk' -exec cp {} kotlin-artifacts/ \;
+          SOAK_MINUTES=60 bash scripts/run-kotlin-emulator.sh
+      - name: Upload soak logs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: lorevelin-idle-soak-${{ github.sha }}
+          path: |
+            native-*.txt
+            native-*.log
           if-no-files-found: warn
           retention-days: 14

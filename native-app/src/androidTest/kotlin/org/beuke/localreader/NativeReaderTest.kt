@@ -100,4 +100,24 @@ class NativeReaderTest {
             assertTrue(a.text,a.text.contains("Scanned page",true))
         }finally{f.delete()}
     }
+    @Test fun resumeClipRestoresOnlyExactArticleVoiceAndSegment() {
+        val root=File(context.cacheDir,"test-resume-${System.nanoTime()}").apply{mkdirs()}
+        val isolated=object:ContextWrapper(context){override fun getFilesDir():File=root}
+        try{
+            val clips=ResumeClipStore(isolated)
+            assertFalse(clips.hasPlayable())
+            val voice=Voice(VoiceLanguage.GERMAN,"Paul")
+            val wav=File(root,"source.wav")
+            WavWriter(wav).use{it.append(FloatArray(24000){.2f})}
+            clips.pin("article",voice,4,"Guten Morgen",wav,1000)
+            assertTrue(clips.hasPlayable())
+            val dest=File(root,"restored.wav")
+            assertEquals(1000L,clips.restore("article",voice,4,"Guten Morgen",dest))
+            assertArrayEquals(wav.readBytes(),dest.readBytes())
+            assertNull(clips.restore("article",voice,5,"Guten Morgen",dest))
+            assertNull(clips.restore("article",voice,4,"Different text",dest))
+            clips.clearIf("article")
+            assertFalse(clips.hasPlayable())
+        }finally{root.deleteRecursively()}
+    }
 }

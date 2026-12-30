@@ -2,6 +2,11 @@ package org.beuke.localreader
 
 import android.content.Context
 import android.net.Uri
+import androidx.work.ExistingWorkPolicy
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
+import androidx.work.workDataOf
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -22,51 +27,50 @@ sealed interface ExportState {
     data class Saving(val title:String):ExportState
 }
 
-class ExportManager(
-    private val context:Context,
-    private val store:LibraryStore,
-    private val speech:SpeechSynthesizer,
-    private val scope:CoroutineScope
-) {
+class ExportManager(private val context:Context,private val scope:CoroutineScope) {
+    private val work=WorkManager.getInstance(context)
     private val mutable=MutableStateFlow<ExportState>(ExportState.Idle)
     val state=mutable.asStateFlow()
-    private var job:Job?=null
-    private var output:File?=null
-    init { File(context.cacheDir,"export-v1").listFiles()?.filter { it.isFile }?.forEach { it.delete() } }
-    fun start(article:Article) {
-        if(job?.isActive==true)return
-        output?.delete();output=null
-        mutable.value=ExportState.Running(article.title,0,1)
-        job=scope.launch {
-            var file:File?=null
-            try {
-                withContext(Dispatchers.IO) {
-                    val plan=ReadingPlan.create(store.text(article.id),article.language)
-                    val voice=Voice.resolve(article.voice,article.language)
-                    val dir=File(context.cacheDir,"export-v1").apply { mkdirs() }
-                    file=File.createTempFile("audio-",".wav",dir)
-                    val target=checkNotNull(file)
-                    WavWriter(target).use { writer ->
-                        for((i,segment) in plan.segments.withIndex()) {
-                            ensureActive()
-                            speech.synthesize(segment.text,voice,writer)
-                            mutable.value=ExportState.Running(article.title,i+1,plan.segments.size)
-                        }
+    private var saveJob:Job?=null
+    private val dismissed=mutableSetOf<java.util.UUID>()
+    init {
+        scope.launch {
+            work.getWorkInfosForUniqueWorkFlow(EXPORT_WORK).collect { list ->
+                if(saveJob?.isActive==true)return@collect
+                val info=list.firstOrNull { !it.state.isFinished } ?: list.filter { it.state==WorkInfo.State.SUCCEEDED && exportFile(context,it.id).isFile }.maxByOrNull { exportFile(context,it.id).lastModified() } ?: list.lastOrNull()
+                if(info==null || info.id in dismissed) { mutable.value=ExportState.Idle;return@collect }
+                val next=when(info.state) {
+                    WorkInfo.State.RUNNING,WorkInfo.State.ENQUEUED,WorkInfo.State.BLOCKED -> ExportState.Running(
+                        info.progress.getString("title") ?: (mutable.value as? ExportState.Running)?.title ?: "Preparing audio",
+                        info.progress.getInt("done",0),info.progress.getInt("total",1))
+                    WorkInfo.State.SUCCEEDED -> {
+                        val file=exportFile(context,info.id)
+                        if(file.isFile) ExportState.Ready(info.outputData.getString("title") ?: "Article",file)
+                        else ExportState.Idle
+                    }
+                    WorkInfo.State.FAILED -> ExportState.Failed(info.outputData.getString("error") ?: "Audio export failed")
+                    WorkInfo.State.CANCELLED -> {
+                        exportFile(context,info.id).delete()
+                        File(exportDirectory(context),"${info.id}.json").delete()
+                        ExportState.Idle
                     }
                 }
-                output=checkNotNull(file);mutable.value=ExportState.Ready(article.title,checkNotNull(file))
-            } catch(e:CancellationException) {
-                file?.delete();mutable.value=ExportState.Idle;throw e
-            } catch(e:Exception) {
-                file?.delete();mutable.value=ExportState.Failed(e.message ?: "Audio export failed")
+                mutable.value=next
             }
         }
     }
+    fun start(article:Article) {
+        if(mutable.value is ExportState.Running || mutable.value is ExportState.Ready || mutable.value is ExportState.Saving)return
+        mutable.value=ExportState.Running(article.title,0,1)
+        val request=OneTimeWorkRequestBuilder<ExportWorker>().setInputData(workDataOf(
+            "article" to article.id,"title" to article.title,"voice" to article.voice)).build()
+        work.enqueueUniqueWork(EXPORT_WORK,ExistingWorkPolicy.KEEP,request)
+    }
     fun save(uri:Uri) {
         val ready=mutable.value as? ExportState.Ready ?: return
-        if(job?.isActive==true)return
+        if(saveJob?.isActive==true)return
         mutable.value=ExportState.Saving(ready.title)
-        job=scope.launch {
+        saveJob=scope.launch {
             try {
                 withContext(Dispatchers.IO) {
                     val dest=context.contentResolver.openOutputStream(uri,"w") ?: throw IOException("Cannot open selected destination")
@@ -80,11 +84,20 @@ class ExportManager(
                             }
                         }
                     }
+                    if(!ready.file.delete()) throw IOException("Audio was saved, but temporary storage could not be cleared")
                 }
-                ready.file.delete();output=null;mutable.value=ExportState.Idle
+                mutable.value=ExportState.Idle
             }catch(e:CancellationException){mutable.value=ready;throw e}
             catch(e:Exception){mutable.value=ready.copy(error=e.message ?: "Save failed; try another destination")}
         }
     }
-    fun cancel(){job?.cancel();if(mutable.value is ExportState.Ready||mutable.value is ExportState.Failed){output?.delete();output=null;mutable.value=ExportState.Idle}}
+    fun cancel(){
+        when(val old=mutable.value) {
+            is ExportState.Ready -> {old.file.delete();mutable.value=ExportState.Idle}
+            is ExportState.Failed -> {work.pruneWork();mutable.value=ExportState.Idle}
+            is ExportState.Running -> work.cancelUniqueWork(EXPORT_WORK)
+            is ExportState.Saving -> saveJob?.cancel()
+            ExportState.Idle -> Unit
+        }
+    }
 }

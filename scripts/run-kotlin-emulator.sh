@@ -63,7 +63,11 @@ adb shell svc data disable
 ) &
 monitor=$!
 set +e
-timeout 1000 adb shell am instrument -w -r org.beuke.localreader.preview.test/androidx.test.runner.AndroidJUnitRunner | tee native-integration.txt
+if [[ "${SOAK_MINUTES:-0}" != "0" ]]; then
+  timeout "$((SOAK_MINUTES * 60 + 300))" adb shell am instrument -w -r -e class org.beuke.localreader.IdleSoakTest -e soakMinutes "$SOAK_MINUTES" org.beuke.localreader.preview.test/androidx.test.runner.AndroidJUnitRunner | tee native-integration.txt
+else
+  timeout 1000 adb shell am instrument -w -r org.beuke.localreader.preview.test/androidx.test.runner.AndroidJUnitRunner | tee native-integration.txt
+fi
 rc="${PIPESTATUS[0]}"
 kill "$monitor" 2>/dev/null || true
 set -e
@@ -75,5 +79,31 @@ if [[ -s native-memory-pss-kib.txt ]];then
     echo "Peak sampled app PSS: $peak KiB"
     ((peak<=2097152))
 fi
-adb shell screencap -p /sdcard/lorevelin-native.png
-adb pull /sdcard/lorevelin-native.png native-screenshot.png
+if [[ "${SOAK_MINUTES:-0}" == "0" ]]; then
+    adb exec-out run-as org.beuke.localreader.preview cat cache/native-reader.png > native-reader.png
+    adb exec-out run-as org.beuke.localreader.preview cat cache/native-library.png > native-library.png
+    # Use genuine separate app process lifetimes, not force-stop (which blocks media restart).
+    adb shell am instrument -w -r -e class 'org.beuke.localreader.ColdResumeTest#seed' -e coldPhase seed org.beuke.localreader.preview.test/androidx.test.runner.AndroidJUnitRunner | tee native-cold-seed.txt
+    grep -q 'OK (' native-cold-seed.txt
+    adb shell input keyevent 3
+    sleep 2
+    adb shell am kill org.beuke.localreader.preview
+    sleep 2
+    if adb shell pidof org.beuke.localreader.preview | grep -q '[0-9]'; then echo 'App process did not stop'; exit 1; fi
+    adb logcat -d -s LorevelinKotlinTest AndroidRuntime > native-before-cold-logcat.txt
+    saved=$(grep 'COLD_SEED progress=' native-before-cold-logcat.txt | tail -1 | sed 's/.*progress=//')
+    test -n "$saved"
+    adb logcat -c
+    adb shell input keyevent 126
+    deadline=$((SECONDS+60))
+    while true; do
+      adb logcat -d -s LorevelinKotlinTest AndroidRuntime > native-cold-resume.txt
+      if grep -q 'RESUME_CALLBACK' native-cold-resume.txt && grep -q 'PLAYING progress=' native-cold-resume.txt; then break; fi
+      ((SECONDS < deadline)) || { cat native-cold-resume.txt; echo "Cold resume timed out"; exit 1; }
+      sleep 1
+    done
+    actual=$(grep 'PLAYING progress=' native-cold-resume.txt | tail -1 | sed 's/.*progress=//')
+    python3 -c 'import sys; assert float(sys.argv[2]) >= float(sys.argv[1])-.002' "$saved" "$actual"
+    echo "Cold process resumed from $saved to $actual without opening Activity"
+    adb shell input keyevent 127
+fi
