@@ -4,6 +4,7 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.media3.common.util.UnstableApi
+import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import androidx.test.platform.app.InstrumentationRegistry
 import android.graphics.Bitmap
@@ -15,6 +16,20 @@ import org.junit.runner.RunWith
 @UnstableApi
 class ComposeReaderTest {
     @get:Rule val compose=createAndroidComposeRule<ReaderActivity>()
+    @Test fun openingLongArticleShowsSavedWindow() {
+        val library=compose.activity.graph.library
+        val article=runBlocking {
+            library.add(ImportedArticle("Window fixture","Paragraph\n".repeat(200),VoiceLanguage.ENGLISH))
+        }
+        try {
+            runBlocking { library.checkpoint(article.id,0.75,activate=false) }
+            compose.waitUntil(15000){compose.onAllNodesWithText("75% · In progress").fetchSemanticsNodes().isNotEmpty()}
+            compose.onNodeWithText(article.title).performClick()
+            compose.waitUntil(15000){compose.onAllNodesWithText("101–200 / 200").fetchSemanticsNodes().isNotEmpty()}
+        } finally {
+            runBlocking { library.delete(article.id) }
+        }
+    }
     @Test fun addTextEstimatedDurationAndDeleteFromLibrary(){
         compose.waitUntil(15000){compose.onAllNodesWithText("Add",substring=false).fetchSemanticsNodes().isNotEmpty()}
         compose.onNodeWithText("Add",substring=false).performClick()
