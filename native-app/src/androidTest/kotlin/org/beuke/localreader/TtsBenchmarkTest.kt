@@ -35,7 +35,7 @@ class TtsBenchmarkTest {
 
     /** One cold first segment, then a warmed fixed passage; the harness clears data per language. */
     @Test
-    fun benchmarkSelectedLanguage() = runBlocking {
+    fun benchmarkSelectedLanguage(): Unit = runBlocking {
         val args = InstrumentationRegistry.getArguments()
         val tag = args.getString("benchmarkLanguage")
         assumeTrue("Run only via the on-demand benchmark suite", !tag.isNullOrBlank())
