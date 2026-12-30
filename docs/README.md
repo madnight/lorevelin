@@ -1,0 +1,14 @@
+# Contributor guide
+
+Start with [Architecture and component map](ARCHITECTURE.md). Lorevelin has one Android application module; the boundaries below describe responsibilities, not separate Gradle modules.
+
+| If you are changing… | Read first |
+|---|---|
+| Voice selection, splitting, seek or progress | [Domain model and terminology](DOMAIN_MODEL.md) |
+| Import, library migration, playback or export | [Data flow, state and recovery](DATA_FLOW.md) |
+| A coroutine, file handle, player callback or native buffer | [Concurrency and performance](CONCURRENCY.md) |
+| A permission, URI, network request or diagnostic | [Security and privacy](SECURITY.md) |
+| Build configuration, tests or CI | [Development and verification](DEVELOPMENT.md) |
+| A representation or architectural boundary | [Decision records](adr/README.md) |
+
+The [native preview guide](native-kotlin.md) covers installation and device limitations. The [project README](../README.md) describes supported operations for users.

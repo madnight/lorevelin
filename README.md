@@ -23,6 +23,8 @@ The preview uses a separate package ID to avoid interfering with existing instal
 - Android system light/dark theme, bounded reader text window and a user-controlled battery-settings link.
 
 ## Native Kotlin preview
+Start with the [contributor guide and architecture map](docs/README.md) for state ownership, data flow, design decisions and testing.
+
 See [architecture, build and verification details](docs/native-kotlin.md).
 Native source is in `native-app/src/main/kotlin`. The app uses a pinned Gradle wrapper.
 The small JNI bridge and its corresponding upstream eSpeak source are built by
