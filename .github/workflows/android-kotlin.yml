@@ -55,6 +55,23 @@ jobs:
           python3 scripts/check-apk-alignment.py kotlin-artifacts/Lorevelin-preview.apk
           "$ANDROID_SDK_ROOT/build-tools/35.0.0/apksigner" verify --verbose kotlin-artifacts/Lorevelin-preview.apk
           (cd kotlin-artifacts && sha256sum *.apk > SHA256SUMS)
+      - name: Build unsigned production APK and corresponding source
+        run: |
+          ./gradlew --no-daemon :native-app:assembleRelease
+          mkdir -p production-artifacts
+          cp native-app/build/outputs/apk/release/native-app-release-unsigned.apk production-artifacts/Lorevelin-unsigned.apk
+          python3 scripts/check-apk-alignment.py production-artifacts/Lorevelin-unsigned.apk
+          "$ANDROID_SDK_ROOT/build-tools/35.0.0/aapt" dump badging production-artifacts/Lorevelin-unsigned.apk | grep -F "package: name='org.beuke.localreader'"
+          git archive --format=tar.gz --prefix=lorevelin/ HEAD > production-artifacts/Lorevelin-source.tar.gz
+          tar -czf production-artifacts/espeak-ng-corresponding-source.tar.gz -C native-app/build/generated espeak-source
+          (cd production-artifacts && sha256sum *.apk *.tar.gz > SHA256SUMS)
+      - name: Upload unsigned production APK and source
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: lorevelin-production-${{ github.sha }}
+          path: production-artifacts/
+          if-no-files-found: error
+          retention-days: 14
       - name: Generate Kotlin API documentation
         run: |
           ./gradlew --no-daemon :native-app:dokkaGenerate
