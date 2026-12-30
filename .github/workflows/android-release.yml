@@ -1,0 +1,105 @@
+name: Publish signed Android release
+on:
+  push:
+    branches: [main]
+    paths: ['releases/v0.0.4-signature.json']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: lorevelin-release-v0.0.4
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    outputs:
+      source: ${{ steps.config.outputs.source }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Validate release input
+        id: config
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, re
+          from pathlib import Path
+          config = json.loads(Path('releases/v0.0.4-signature.json').read_text())
+          for field, regex in [('source', r'[0-9a-f]{40}'), ('ci_run', r'[0-9]+'), ('certificate_sha256', r'[0-9a-f]{64}')]:
+              value = str(config[field])
+              if not re.fullmatch(regex, value):
+                  raise ValueError(f'Invalid {field}')
+              print(f'{field}={value}')
+          PY
+      - name: Retrieve exact successful CI build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE: ${{ steps.config.outputs.source }}
+          RUN: ${{ steps.config.outputs.ci_run }}
+        run: |
+          gh run view "$RUN" --json headSha,conclusion --jq '[.headSha,.conclusion] | @tsv' | grep -Fx "$(printf '%s\tsuccess' "$SOURCE")"
+          gh run download "$RUN" --name "lorevelin-production-$SOURCE" --dir production-artifacts
+          (cd production-artifacts && sha256sum -c SHA256SUMS)
+      - name: Install Android verification toolchain
+        run: |
+          export JAVA_HOME="${JAVA_HOME_21_X64:-$JAVA_HOME}"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          export ANDROID_SDK_ROOT="$RUNNER_TEMP/lorevelin-release-sdk"
+          bash scripts/install-kotlin-ci-sdk.sh
+          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT" >> "$GITHUB_ENV"
+      - name: Reassemble, verify signature and production manifest
+        env:
+          EXPECTED_CERT: ${{ steps.config.outputs.certificate_sha256 }}
+        run: |
+          mkdir -p release-artifacts
+          APK=release-artifacts/Lorevelin-0.0.4.apk
+          python3 scripts/apk-signature-block.py apply production-artifacts/Lorevelin-unsigned.apk releases/v0.0.4-signature.json "$APK"
+          BT="$ANDROID_SDK_ROOT/build-tools/35.0.0"
+          "$BT/apksigner" verify --verbose --print-certs "$APK" | tee release-artifacts/signature.txt
+          grep -Fx "Signer #1 certificate SHA-256 digest: $EXPECTED_CERT" release-artifacts/signature.txt
+          "$BT/aapt" dump badging "$APK" > release-badging.txt
+          grep -F "package: name='org.beuke.localreader' versionCode='6' versionName='0.0.4'" release-badging.txt
+          ! grep -q '^application-debuggable' release-badging.txt
+          python3 scripts/check-apk-alignment.py "$APK"
+          cp production-artifacts/*.tar.gz release-artifacts/
+          (cd release-artifacts && sha256sum *.apk *.tar.gz signature.txt > SHA256SUMS)
+      - name: Install and launch signed production APK offline
+        run: |
+          export JAVA_HOME="${JAVA_HOME_21_X64:-$JAVA_HOME}"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          export ANDROID_SDK_ROOT="$RUNNER_TEMP/lorevelin-release-emulator"
+          RELEASE_SMOKE_APK="$PWD/release-artifacts/Lorevelin-0.0.4.apk" bash scripts/run-kotlin-emulator.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: lorevelin-release-0.0.4-verified
+          path: release-artifacts/
+          if-no-files-found: error
+  publish:
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: lorevelin-release-0.0.4-verified
+          path: release-artifacts
+      - name: Publish immutable signed APK and source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE: ${{ needs.verify.outputs.source }}
+        run: |
+          (cd release-artifacts && sha256sum -c SHA256SUMS)
+          if gh release view v0.0.4 >/dev/null 2>&1; then
+            echo 'Release v0.0.4 already exists; refusing to replace it.'
+            exit 1
+          fi
+          gh release create v0.0.4 release-artifacts/* --target "$SOURCE" --title 'Lorevelin v0.0.4' --notes-file releases/v0.0.4.md
+          gh release view v0.0.4 --json tagName,isDraft,assets,url

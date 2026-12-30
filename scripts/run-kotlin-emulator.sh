@@ -49,6 +49,27 @@ adb shell input keyevent 82
 adb shell settings put global window_animation_scale 0
 adb shell settings put global transition_animation_scale 0
 adb shell settings put global animator_duration_scale 0
+if [[ -n "${RELEASE_SMOKE_APK:-}" ]]; then
+  adb install "$RELEASE_SMOKE_APK"
+  adb shell svc wifi disable
+  adb shell svc data disable
+  adb shell am start -W -n org.beuke.localreader/org.beuke.localreader.ReaderActivity | tee native-release-launch.txt
+  grep -q 'Status: ok' native-release-launch.txt
+  deadline=$((SECONDS+45))
+  while true; do
+    adb shell uiautomator dump /sdcard/lorevelin-release-ui.xml >/dev/null 2>&1 || true
+    adb shell cat /sdcard/lorevelin-release-ui.xml > native-release-ui.xml || true
+    if grep -Fq 'org.beuke.localreader' native-release-ui.xml && grep -Fq 'Lorevelin' native-release-ui.xml; then break; fi
+    (( SECONDS < deadline )) || { cat native-release-ui.xml; echo 'Production UI did not appear'; exit 1; }
+    sleep 2
+  done
+  adb shell pidof org.beuke.localreader | grep -q '[0-9]'
+  if adb logcat -d -s AndroidRuntime | grep -Fq 'Process: org.beuke.localreader,'; then
+    echo 'Production APK crashed'; exit 1
+  fi
+  echo 'Signed production APK installed and launched offline.'
+  exit 0
+fi
 adb install kotlin-artifacts/Lorevelin-preview.apk
 adb install kotlin-artifacts/Lorevelin-native-test.apk
 adb shell pm clear org.beuke.localreader.preview
