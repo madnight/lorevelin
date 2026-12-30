@@ -10,8 +10,7 @@ A small native C++ adapter to eSpeak NG supplies phonemes to ONNX Runtime.
 [![Native Android CI](https://github.com/madnight/lorevelin/actions/workflows/android-kotlin.yml/badge.svg)](https://github.com/madnight/lorevelin/actions/workflows/android-kotlin.yml)
 
 **Download:** [latest published stable APK](https://github.com/madnight/lorevelin/releases/latest).
-The Kotlin application on main is a **development preview**, not yet a published release.
-The preview uses a separate package ID to avoid interfering with existing installations.
+Release APKs use the production package ID `org.beuke.localreader`. The development preview uses a separate package ID to coexist with existing installations. Version 0.0.4 adopts a new production signing certificate; older installations signed with a different certificate cannot be upgraded in place.
 
 ## Features
 - Import public HTTPS webpages with article and Wikipedia backmatter cleanup.
@@ -22,7 +21,7 @@ The preview uses a separate package ID to avoid interfering with existing instal
 - Incremental, checkpointed foreground WAV export with progress, cancel and Android Save As.
 - Android system light/dark theme, bounded reader text window and a user-controlled battery-settings link.
 
-## Native Kotlin preview
+## Build the native Kotlin app
 Start with the [contributor guide and architecture map](docs/README.md) for state ownership, data flow, design decisions and testing.
 
 See [architecture, build and verification details](docs/native-kotlin.md).
@@ -40,7 +39,7 @@ bash scripts/build-kotlin-espeak.sh
 adb install -r native-app/build/outputs/apk/debug/native-app-debug.apk
 ```
 
-Android 8 or later on a 64-bit ARM / x86_64 device is supported by the preview manifest;
+Android 8 or later on a 64-bit ARM / x86_64 device is supported by the native app manifest;
 installed-app verification runs on Android 15. Physical-device validation is still required.
 English in the native version uses Nano/eSpeak instead of the original Mesmer frontend.
 No remote TTS, OCR or model-download service is needed.
@@ -59,7 +58,7 @@ Screenshots from the Android 15 emulator integration tests of the native Jetpack
 - The selected file is copied into bounded private temporary storage; text and progress remain on-device.
 - One active language model and bounded audio segments keep long-document memory usage manageable.
 - Playback runs independently of the visible activity. Android/OEM battery restrictions or force-stop can still interrupt playback; persisted progress provides recovery.
-- Preview installs coexist with older APKs. In-place upgrades require an APK signed using the original certificate. Do not uninstall the existing version just to test.
+- Preview installs coexist with older production APKs. In-place upgrades require the same package and signing certificate. Preserve important content before removing an older installation. Preview and production libraries are separate.
 
 ## Tests
 The native CI builds the app and instrumentation package, runs JVM regressions,
