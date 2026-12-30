@@ -23,5 +23,5 @@ fetch alice.epub https://www.gutenberg.org/ebooks/11.epub.images
 fetch faust.epub https://www.gutenberg.org/ebooks/21000.epub3.images
 fetch moby-dick.pdf https://upload.wikimedia.org/wikipedia/commons/6/6e/Moby_Dick.pdf 4fe5a1897fe8b942904ee535a7fd08eb8e44eec6
 fetch quantum-interferometry.pdf https://arxiv.org/pdf/2507.21808v3
-fetch gettysburg.pdf https://archive.org/download/gettysburgaddreslinc/gettysburgaddreslinc.pdf a1e7f7309d320923e2936d4bfbe0d6885706f1e7
+fetch gettysburg.pdf https://upload.wikimedia.org/wikipedia/commons/d/d5/Gettysburg_address_%28IA_gettysburgaddreslinc%29.pdf a1e7f7309d320923e2936d4bfbe0d6885706f1e7
 (cd "$dest" && sha256sum *.epub *.pdf | tee SHA256SUMS)

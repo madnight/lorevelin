@@ -14,7 +14,7 @@ for the exact downloads. Download or fixture failure fails CI rather than skippi
 | Faust EPUB | [Project Gutenberg #21000](https://www.gutenberg.org/ebooks/21000), Johann Wolfgang von Goethe (1808), public domain | German language, diacritics, verse, ending |
 | Moby-Dick PDF | [Standard Ebooks edition on Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Moby_Dick.pdf), public-domain text, CC0 1.0 edition | 599 pages, full narrative, independently typeset |
 | Scientific PDF | [Quantum interferometry in external gravitational fields, arXiv:2507.21808v3](https://arxiv.org/abs/2507.21808v3), Thomas B. Mieling, Thomas Morling, Christopher Hilweg, Philip Walther, Phys. Rev. A 112, 062211 (2025), DOI [10.1103/8dsx-jt6b](https://doi.org/10.1103/8dsx-jt6b), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); unmodified | 20-page two-column scientific paper |
-| Gettysburg Address PDF | [Internet Archive, Lincoln Financial Foundation Collection](https://archive.org/details/gettysburgaddreslinc), Abraham Lincoln (1863), ca. 1900 printed card, public domain | Historical scan with an embedded OCR layer |
+| Gettysburg Address PDF | [Wikimedia Commons archival copy](https://commons.wikimedia.org/wiki/File:Gettysburg_address_(IA_gettysburgaddreslinc).pdf) of the Internet Archive Lincoln Financial Foundation Collection, Abraham Lincoln (1863), ca. 1900 printed card, public domain | Historical scan with an embedded OCR layer |
 
 These tests check minimum text length, sequential and complete progress, known ordered
 prose excerpts, and metadata for EPUBs. They complement the synthetic EPUB-order and
