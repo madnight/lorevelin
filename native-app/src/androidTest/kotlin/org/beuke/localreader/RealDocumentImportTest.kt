@@ -79,6 +79,8 @@ class RealDocumentImportTest {
             article.text,
             "Quantum interferometry in external gravitational fields",
             "A central question in current theoretical physics is how quantum theory",
+            "There are multiple approaches to formulating a quantum theory of gravity",
+            "experiments showed that neutrons in spatial superpositions exhibit measurable phase shifts",
             "The aim of this paper",
         )
     }

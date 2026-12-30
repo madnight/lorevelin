@@ -221,7 +221,9 @@ class BookImporter(
                         require(!doc.isEncrypted && doc.numberOfPages <= 10000) {
                             "Encrypted or oversized PDF not supported"
                         }
-                        val stripper = PDFTextStripper().apply { sortByPosition = true }
+                        // Preserve the PDF's content-stream order. Sorting every glyph by its
+                        // position can interleave the lines of independent columns.
+                        val stripper = PDFTextStripper().apply { sortByPosition = false }
                         ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use {
                             descriptor ->
                             PdfRenderer(descriptor).use { renderer ->
