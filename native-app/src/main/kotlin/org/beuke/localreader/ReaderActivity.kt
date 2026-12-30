@@ -35,6 +35,7 @@ import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
+/** Presentation and document-picker boundary. Playback is commanded through Media3 rather than owned by this Activity. */
 @OptIn(ExperimentalMaterial3Api::class,ExperimentalFoundationApi::class,ExperimentalLayoutApi::class)
 @UnstableApi
 class ReaderActivity : ComponentActivity() {
@@ -151,21 +152,7 @@ class ReaderActivity : ComponentActivity() {
                     LinearProgressIndicator(Modifier.fillMaxWidth())
                     Row(verticalAlignment=Alignment.CenterVertically){Text(importStatus.orEmpty(),Modifier.weight(1f));TextButton(onClick={app.imports.cancel()}){Text("Cancel")}}
                 }
-                when(val s=export) {
-                    is ExportState.Running -> {
-                        Text("Converting ${s.title}")
-                        LinearProgressIndicator(progress={s.completed.toFloat()/s.total.coerceAtLeast(1)},modifier=Modifier.fillMaxWidth())
-                        TextButton(onClick={app.export.cancel()}){Text("Cancel export")}
-                    }
-                    is ExportState.Ready -> Row(verticalAlignment=Alignment.CenterVertically) {
-                        Text(s.error ?: "Audio ready",Modifier.weight(1f))
-                        Button(onClick={savePicker.launch(s.title.replace(Regex("[^\\p{L}\\p{N} ._-]"),"_").take(100)+".wav")}){Text("Save WAV")}
-                        TextButton(onClick={app.export.cancel()}){Text("Discard")}
-                    }
-                    is ExportState.Failed -> {Text(s.message,color=MaterialTheme.colorScheme.error);TextButton(onClick={app.export.cancel()}){Text("Dismiss")}}
-                    is ExportState.Saving -> Text("Saving audio…")
-                    ExportState.Idle -> Unit
-                }
+                ExportStatus(export, onCancel = app.export::cancel, onSave = { savePicker.launch(it) })
                 if(currentArticle==null) {
                     Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
                         listOf("All","In progress","Completed").forEachIndexed{i,name->

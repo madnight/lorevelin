@@ -7,6 +7,9 @@ import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
+/** Single-owner blocking writer for 24 kHz mono PCM16. Resume offsets count PCM bytes, excluding the header.
+ * Opening at a committed offset truncates uncommitted audio. Closing finalizes and syncs the RIFF header.
+ */
 class WavWriter(val file: File, private val maxBytes: Long = 0xfffffff0L - 44L, resumeBytes:Long=0) : Closeable {
     private val out = RandomAccessFile(file,"rw")
     private var bytes=resumeBytes
@@ -19,8 +22,10 @@ class WavWriter(val file: File, private val maxBytes: Long = 0xfffffff0L - 44L, 
             else { require(out.length()>=44L+resumeBytes) {"Audio checkpoint is incomplete"};out.setLength(44L+resumeBytes);out.seek(44L+resumeBytes) }
         } catch(e:Exception){out.close();throw e}
     }
+    /** Syncs PCM before the worker persists its next segment index; may block on storage. */
     fun checkpointBytes():Long { check(!closed);out.fd.sync();return bytes }
     val durationMs get() = bytes*1000/(48000)
+    /** Appends the half-open sample range, clipping to PCM16 and treating non-finite samples as silence. */
     fun append(pcm: FloatArray, start: Int=0,end: Int=pcm.size) {
         check(!closed);require(start in 0..end && end<=pcm.size)
         val amount=(end-start)*2L

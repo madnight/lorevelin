@@ -24,6 +24,7 @@ import java.net.URI
 import java.util.zip.ZipFile
 import kotlin.math.sqrt
 
+/** Imports a user-selected document through a bounded private copy; owns parser and OCR resources per import. */
 class BookImporter(private val context: Context, private val io: CoroutineDispatcher = Dispatchers.IO) {
     companion object { const val MAX_FILE=64L*1024*1024; const val MAX_PIXELS=4_000_000L }
     private fun title(uri: Uri): String {
@@ -32,6 +33,7 @@ class BookImporter(private val context: Context, private val io: CoroutineDispat
         }
         return "Imported book"
     }
+    /** Reports completed pages or spine entries on [io]. Removes the temporary copy on return, failure or cancellation. */
     suspend fun import(uri: Uri, onProgress: (Int,Int)->Unit): ImportedArticle = withContext(io) {
         val name=title(uri)
         val type=context.contentResolver.getType(uri).orEmpty()
@@ -169,6 +171,7 @@ class BookImporter(private val context: Context, private val io: CoroutineDispat
     }
 }
 
+/** Raster dimensions for a positive PDF page size, bounded even when its narrow side rounds up to one pixel. */
 internal fun ocrDimensions(width:Int,height:Int):Pair<Int,Int> {
     require(width>0 && height>0) { "Invalid PDF page dimensions" }
     val budget=BookImporter.MAX_PIXELS

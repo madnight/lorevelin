@@ -10,12 +10,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
+/** UI-visible progress of one process-local import. Done carries the committed ID, not a second copy of the text. */
 sealed interface ImportState {
     data object Idle:ImportState
     data class Running(val message:String):ImportState
     data class Done(val articleId:String):ImportState
     data class Failed(val message:String):ImportState
 }
+/** Main-thread coordinator. The application scope lets imports survive Activity recreation but not process death. */
 class ImportManager(private val context:Context,private val store:LibraryStore,private val scope:CoroutineScope) {
     private val current=MutableStateFlow<ImportState>(ImportState.Idle)
     val state=current.asStateFlow()
@@ -37,6 +39,7 @@ class ImportManager(private val context:Context,private val store:LibraryStore,p
     fun book(uri:Uri)=start("Importing local document"){
         BookImporter(context).import(uri){index,total->current.value=ImportState.Running("Reading page or section $index / $total")}
     }
+    /** Requests cancellation; the slot remains occupied until parsing or storage cleanup has unwound. */
     fun cancel(){job?.cancel()}
     fun acknowledge(){if(current.value !is ImportState.Running)current.value=ImportState.Idle}
 }

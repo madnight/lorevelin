@@ -19,6 +19,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 
+/** Export presentation state. Ready owns a private WAV that can still be saved after a destination error. */
 sealed interface ExportState {
     data object Idle:ExportState
     data class Running(val title:String,val completed:Int,val total:Int):ExportState
@@ -27,6 +28,7 @@ sealed interface ExportState {
     data class Saving(val title:String):ExportState
 }
 
+/** Main-thread facade over durable unique work and a separate process-local copy to a user-selected URI. */
 class ExportManager(private val context:Context,private val scope:CoroutineScope) {
     private val work=WorkManager.getInstance(context)
     private val mutable=MutableStateFlow<ExportState>(ExportState.Idle)
@@ -69,6 +71,7 @@ class ExportManager(private val context:Context,private val scope:CoroutineScope
             "article" to article.id,"title" to article.title,"voice" to article.voice)).build()
         work.enqueueUniqueWork(EXPORT_WORK,ExistingWorkPolicy.KEEP,request)
     }
+    /** Copies a ready file on IO. A failed copy retains the source for retry; the destination may be partial. */
     fun save(uri:Uri) {
         val ready=mutable.value as? ExportState.Ready ?: return
         if(saveJob?.isActive==true)return

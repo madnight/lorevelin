@@ -4,6 +4,14 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ReaderModelTest {
+    @Test fun paragraphFlagsSurviveWordAndLengthLimits() {
+        val fifty = List(50) { "word" }.joinToString(" ")
+        val long = "a".repeat(499) + "𐍈"
+        val plan = ReadingPlan.create("$fifty extra\n\n$long end", VoiceLanguage.ENGLISH)
+        assertEquals(listOf(Segment(fifty,true), Segment("extra",false),
+            Segment("a".repeat(499),true), Segment("𐍈",false), Segment("end",false)), plan.segments)
+    }
+
     @Test fun boundedSegmentsPreserveUnicodeAndContent() {
         val text = "Grüße aus Bremen. " + "𐍈".repeat(900) + "\n" + "Wort ".repeat(120)
         val chunks = ReadingPlan.create(text, VoiceLanguage.GERMAN)

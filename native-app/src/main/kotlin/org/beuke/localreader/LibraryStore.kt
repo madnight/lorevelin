@@ -3,7 +3,6 @@ package org.beuke.localreader
 import android.content.Context
 import android.util.AtomicFile
 import android.util.JsonReader
-import android.util.JsonToken
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,6 +18,7 @@ import java.io.IOException
 import java.nio.charset.StandardCharsets
 import java.util.UUID
 
+/** Index metadata; the body lives in a separate file keyed by [id]. [seconds] is an estimate. */
 data class Article(
     val id: String,
     val title: String,
@@ -29,8 +29,10 @@ data class Article(
     val progress: Double = 0.0,
     val complete: Boolean = false
 )
+/** Published library snapshot. An empty list is authoritative only after [ready] becomes true. */
 data class LibraryState(val articles: List<Article> = emptyList(), val lastId: String? = null, val ready: Boolean = false)
 
+/** Process-local owner of the library index and bodies. Share one instance per directory: its mutex is not a file lock. */
 class LibraryStore(context: Context, private val io: CoroutineDispatcher = Dispatchers.IO, private val resumeClips:ResumeClipStore?=null) {
     private val dir = File(context.filesDir, "library-v2")
     private val index = AtomicFile(File(dir, "index.json"))
@@ -81,11 +83,13 @@ class LibraryStore(context: Context, private val io: CoroutineDispatcher = Dispa
         return LibraryState(articles,root.optString("lastId").takeIf { id -> articles.any { it.id==id } },true)
     }
 
+    /** Write the durable index before publishing the corresponding in-memory snapshot. Requires the store lock. */
     private fun commit(next: LibraryState) {
         write(index,json(next).toString())
         mutable.value = next
     }
 
+    /** Opens schema 2 or migrates the retained legacy file. Safe to retry after a read or write failure. */
     suspend fun initialize() = withContext(io) {
         mutex.withLock {
             if (mutable.value.ready) return@withLock
@@ -107,61 +111,29 @@ class LibraryStore(context: Context, private val io: CoroutineDispatcher = Dispa
         }
     }
 
+    /** Streams one legacy body at a time. Register each new file for rollback before writing it. */
     private fun migrateLegacy(list: MutableList<Article>, staged: MutableList<AtomicFile>) {
-        if (legacy.baseFile.exists() || File(legacy.baseFile.path+".bak").exists()) {
-            // Stream one legacy article at a time; full book text is never loaded for
-            // the entire library. Unknown fields are skipped rather than retained.
-            legacy.openRead().use { input ->
-                require(input.channel.size() <= 64L*1024*1024) { "Legacy library exceeds migration limit" }
-                JsonReader(input.bufferedReader(Charsets.UTF_8)).use { reader ->
-                    reader.beginArray()
-                    var count=0
-                    while(reader.hasNext()) {
-                        require(++count<=10000)
-                        reader.beginObject()
-                        var text=""
-                        var title=""
-                        var oldTag=""
-                        var url:String?=null
-                        var voice="auto"
-                        var complete=false
-                        var explicit=Double.NaN
-                        var oldIndex=0
-                        var fraction=0.0
-                        fun readString():String=if(reader.peek()==JsonToken.NULL){reader.nextNull();""}else reader.nextString()
-                        while(reader.hasNext()) when(reader.nextName()) {
-                            "text" -> text=readString()
-                            "title" -> title=readString()
-                            "lang" -> oldTag=readString()
-                            "url" -> url=readString().takeIf(String::isNotBlank)
-                            "voice" -> voice=readString().ifBlank { "auto" }
-                            "complete" -> if(reader.peek()==JsonToken.BOOLEAN)complete=reader.nextBoolean() else reader.skipValue()
-                            "progressEstimate" -> if(reader.peek()==JsonToken.NUMBER)explicit=reader.nextDouble() else reader.skipValue()
-                            "index" -> if(reader.peek()==JsonToken.NUMBER)oldIndex=reader.nextInt() else reader.skipValue()
-                            "fraction" -> if(reader.peek()==JsonToken.NUMBER)fraction=reader.nextDouble() else reader.skipValue()
-                            else -> reader.skipValue()
-                        }
-                        reader.endObject()
-                        if(text.isBlank())continue
-                        require(text.length<=ReadingPlan.MAX_TEXT) { "Legacy article exceeds supported size; original library retained" }
-                        val lang=if(oldTag.isBlank())VoiceLanguage.detect(text)else VoiceLanguage.fromTag(oldTag)
-                        val approximate=if(explicit.isFinite())explicit else ReadingPlan.create(text,lang).progress(Position(oldIndex,fraction))
-                        // With no published index, the legacy file is authoritative.
-                        // Reuse this slot after process death rather than orphaning
-                        // another randomly named copy of the same body on every run.
-                        val id=UUID(0L,count.toLong()).toString()
-                        val body = AtomicFile(bodyFile(id))
-                        staged.add(body)
-                        write(body,text)
-                        list+=Article(id,title.ifBlank{text.take(70)}.take(512),lang,url,
-                            estimatedSeconds(text,lang),voice,if(complete)1.0 else approximate.coerceIn(0.0,1.0),complete)
-                    }
-                    reader.endArray()
+        if (!legacy.baseFile.exists() && !File(legacy.baseFile.path + ".bak").exists()) return
+        legacy.openRead().use { input ->
+            require(input.channel.size() <= 64L * 1024 * 1024) { "Legacy library exceeds migration limit" }
+            JsonReader(input.bufferedReader(Charsets.UTF_8)).use { reader ->
+                reader.beginArray()
+                var slot = 0
+                while (reader.hasNext()) {
+                    require(++slot <= 10000)
+                    val entry = readLegacyEntry(reader)
+                    val article = entry.articleAt(slot) ?: continue
+                    val body = AtomicFile(bodyFile(article.id))
+                    staged.add(body)
+                    write(body, entry.text)
+                    list.add(article)
                 }
+                reader.endArray()
             }
         }
     }
 
+    /** Stores a bounded nonblank body, or returns the existing article for the same non-null URL. */
     suspend fun add(data: ImportedArticle): Article = withContext(io) {
         initialize()
         mutex.withLock {
@@ -178,6 +150,7 @@ class LibraryStore(context: Context, private val io: CoroutineDispatcher = Dispa
             article
         }
     }
+    /** Loads one indexed body on the I/O dispatcher; rejects unknown IDs and oversized bodies. */
     suspend fun text(id: String): String = withContext(io) {
         initialize(); mutex.withLock {
             require(state.value.articles.any { it.id == id })
@@ -186,6 +159,7 @@ class LibraryStore(context: Context, private val io: CoroutineDispatcher = Dispa
             f.readText().also { require(it.length <= ReadingPlan.MAX_TEXT) }
         }
     }
+    /** Persists progress and optional voice together. [activate] selects the cold-resume target; deleted IDs are ignored. */
     suspend fun checkpoint(id: String, value: Double, completed: Boolean = false, voice: String? = null, activate:Boolean=true) = withContext(io) {
         initialize(); mutex.withLock {
             val current = mutable.value
@@ -196,6 +170,7 @@ class LibraryStore(context: Context, private val io: CoroutineDispatcher = Dispa
             if (updated != a || current.lastId != last) commit(current.copy(articles=current.articles.map { if(it.id==id)updated else it },lastId=last))
         }
     }
+    /** Removes the index reference before discarding the body and matching resume clip. Missing IDs are harmless. */
     suspend fun delete(id: String) = withContext(io) {
         initialize(); mutex.withLock {
             val current = mutable.value

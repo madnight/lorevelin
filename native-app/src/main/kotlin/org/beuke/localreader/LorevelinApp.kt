@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
+/** Last service observation for the UI. Durable progress belongs to [LibraryStore], not this snapshot. */
 data class PlaybackSnapshot(
     val articleId:String? = null,
     val index:Int = 0,
@@ -19,6 +20,7 @@ data class PlaybackSnapshot(
     val message:String="Ready"
 )
 
+/** Composition root for process-owned services. Never give these collaborators an Activity context. */
 class LorevelinApp : Application() {
     val applicationScope=CoroutineScope(SupervisorJob()+Dispatchers.Main.immediate)
     val clips by lazy { ResumeClipStore(this) }

@@ -22,8 +22,10 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.withContext
 
+/** Import result before persistence assigns a library ID. Only web imports carry a source URL. */
 data class ImportedArticle(val title: String, val text: String, val language: VoiceLanguage, val url: String? = null)
 
+/** Web import boundary. [extract] transforms supplied HTML; only [fetch] performs network I/O. */
 object ArticleImporter {
     private const val MAX_BYTES = 8 * 1024 * 1024
     private val tails = setOf(
@@ -41,6 +43,7 @@ object ArticleImporter {
         .replace(Regex("\\[(?:\\d+(?:\\s*[,–-]\\s*\\d+)*+|citation needed|edit|bearbeiten|beleg benötigt)]",RegexOption.IGNORE_CASE),"")
         .replace(Regex("[\\u200B-\\u200F\\u202A-\\u202E\\u2060\\uFEFF]"),"")
         .replace(Regex("\\s+")," ").trim()
+    /** Extracts readable blocks in document order. Wikipedia top-level backmatter terminates extraction. */
     fun extract(html: String, url: String): ImportedArticle {
         val doc = Jsoup.parse(html,url)
         val host = URI(url).host.orEmpty()
@@ -88,6 +91,7 @@ object ArticleImporter {
         .connectTimeout(15,TimeUnit.SECONDS).readTimeout(20,TimeUnit.SECONDS)
         .callTimeout(50,TimeUnit.SECONDS)
         .build()
+    /** Fetches bounded HTML over HTTPS, checking each redirect. Cancelling the coroutine cancels the active call. */
     suspend fun fetch(input: String, dispatcher: CoroutineDispatcher = Dispatchers.IO): ImportedArticle = withContext(dispatcher) {
         var url = input.trim().toHttpUrlOrNull() ?: throw IOException("Enter a public HTTPS URL")
         repeat(6) {

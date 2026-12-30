@@ -34,6 +34,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 
+/** In-app Media3 command vocabulary. External trusted media controllers receive transport controls only. */
 internal object ReaderCommands {
     val OPEN=SessionCommand("org.beuke.localreader.OPEN",Bundle.EMPTY)
     val SEEK=SessionCommand("org.beuke.localreader.SEEK",Bundle.EMPTY)
@@ -44,6 +45,7 @@ internal object ReaderCommands {
     val ALL=listOf(OPEN,SEEK,VOICE,MARK,CLOSE,STEP)
 }
 
+/** Owns the player, its bounded lookahead queue and the current generation of synthesized files. */
 @UnstableApi
 class ReadingService : MediaSessionService() {
     private val scope=CoroutineScope(SupervisorJob()+Dispatchers.Main.immediate)
@@ -181,6 +183,7 @@ class ReadingService : MediaSessionService() {
             return item to chunk
         } catch(e:Exception){file.delete();throw e}
     }
+    /** Save before replacing a session, then join the producer before deleting files it could still reference. */
     private suspend fun reset() {
         changing=true
         try {
@@ -218,6 +221,7 @@ class ReadingService : MediaSessionService() {
         a.files[item.mediaId]=chunk
         return MediaSession.MediaItemsWithStartPosition(listOf(item),0,(chunk.durationMs*seek.fraction).toLong())
     }
+    /** At most one fill job per session. A chunk produced for a superseded generation must never enter the playlist. */
     private fun scheduleFill() {
         val a=active ?: return
         if(changing || playbackError!=null || fillJob?.isActive==true || a.next>=a.plan.segments.size || player.mediaItemCount==0)return

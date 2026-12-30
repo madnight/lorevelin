@@ -4,6 +4,7 @@ import java.text.BreakIterator
 import java.util.Locale
 import kotlin.math.roundToLong
 
+/** Bundled model language, selectable speakers and nominal reading rate (not a measured duration). */
 enum class VoiceLanguage(val tag: String, val title: String, val voices: List<String>, val wpm: Int = 150) {
     ENGLISH("en", "English", listOf("Eleanor","Martha","Serena","Iris","Grace","Edith","Otis","Vincent","Max","Danny")),
     GERMAN("de","German",listOf("Anna","Mia","Lukas","Paul"),135),
@@ -13,14 +14,17 @@ enum class VoiceLanguage(val tag: String, val title: String, val voices: List<St
     RUSSIAN("ru","Russian",listOf("Olga","Tatiana","Sergei","Alexei")),
     HINDI("hi","Hindi",listOf("Priya","Ananya","Arjun","Vikram")),
     FRENCH("fr","French",listOf("Juliette","Gabriel","Nicolas"));
+    /** Returns the persisted voice ID; rejects names absent from this language pack. */
     fun voice(name: String): String {
         require(voices.any { it.equals(name, ignoreCase = true) })
         return "nano:$tag:${name.lowercase(Locale.ROOT)}"
     }
     companion object {
+        /** Resolves a primary language subtag, defaulting missing or unsupported tags to English. */
         fun fromTag(tag: String?) = entries.firstOrNull {
             it.tag == tag.orEmpty().lowercase(Locale.ROOT).substringBefore('-').substringBefore('_')
         } ?: ENGLISH
+        /** Heuristic over the first 8,000 UTF-16 units. Ambiguous Latin-script samples default to English. */
         fun detect(text: String): VoiceLanguage {
             val sample = text.take(8000).lowercase(Locale.ROOT)
             if (sample.count { it in '\u0400'..'\u04ff' } > 4) return RUSSIAN
@@ -43,10 +47,12 @@ enum class VoiceLanguage(val tag: String, val title: String, val voices: List<St
     }
 }
 
+/** A speaker known to the selected model; lookup is case insensitive. */
 data class Voice(val language: VoiceLanguage, val name: String) {
     init { require(language.voices.any { it.equals(name, ignoreCase = true) }) }
     val id get() = language.voice(name)
     companion object {
+        /** A valid explicit choice overrides [language]; otherwise use its first bundled speaker. */
         fun resolve(id: String?, language: VoiceLanguage): Voice {
             val parts = id.orEmpty().split(':')
             if (parts.size == 3 && parts[0] == "nano") {
@@ -59,7 +65,9 @@ data class Voice(val language: VoiceLanguage, val name: String) {
     }
 }
 
+/** Segment index and fractional offset within that segment, not within the document. */
 data class Position(val index: Int, val fraction: Double) {
+    /** Clamp to a plan of [count] segments. Its end sentinel is `(count, 0.0)`. */
     fun normalized(count: Int): Position {
         val safeIndex = index.coerceIn(0, count)
         val f = fraction.takeIf(Double::isFinite)?.coerceIn(0.0, 1.0) ?: 0.0
@@ -67,18 +75,22 @@ data class Position(val index: Int, val fraction: Double) {
     }
 }
 
+/** A synthesis input. [paragraph] marks the first segment of a nonblank input line. */
 data class Segment(val text: String, val paragraph: Boolean)
 
+/** Segments and cumulative UTF-16 lengths shared by rendering, playback and export. */
 class ReadingPlan private constructor(val segments: List<Segment>) {
     private val offsets = LongArray(segments.size + 1)
     init { segments.forEachIndexed { index, segment -> offsets[index + 1] = offsets[index] + segment.text.length } }
     val totalCharacters get() = offsets.last()
+    /** Converts a segment position to persisted document progress in constant time; empty plans yield zero. */
     fun progress(position: Position): Double {
         if (totalCharacters == 0L) return 0.0
         val p = position.normalized(segments.size)
         if (p.index == segments.size) return 1.0
         return (offsets[p.index] + segments[p.index].text.length * p.fraction) / totalCharacters
     }
+    /** Finds a segment in logarithmic time. [percent] is in 0..1, not 0..100. */
     fun seek(percent: Double): Position {
         if (segments.isEmpty()) return Position(0,0.0)
         val p = percent.takeIf(Double::isFinite)?.coerceIn(0.0,1.0) ?: 0.0
@@ -97,40 +109,19 @@ class ReadingPlan private constructor(val segments: List<Segment>) {
     }
     companion object {
         const val MAX_TEXT = 2_000_000
-        private val words = Regex("\\S+")
+        internal const val MAX_SEGMENT_LENGTH = 500
+
+        /** Builds a plan without I/O. Call off the UI thread for long documents.
+         * @throws IllegalArgumentException if [text] exceeds [MAX_TEXT].
+         */
         fun create(text: String, language: VoiceLanguage): ReadingPlan {
             require(text.length <= MAX_TEXT) { "Document exceeds the text limit" }
             val result = mutableListOf<Segment>()
             val iterator = BreakIterator.getSentenceInstance(Locale.forLanguageTag(language.tag))
-            for (p in text.lineSequence().map(String::trim).filter(String::isNotEmpty)) {
-                var paragraph = true
-                fun emit(value: String) {
-                    if (value.isNotEmpty()) { result.add(Segment(value, paragraph)); paragraph = false }
-                }
-                iterator.setText(p)
-                var start = iterator.first()
-                var end = iterator.next()
-                while (end != BreakIterator.DONE) {
-                    val chunk = StringBuilder()
-                    var count = 0
-                    fun flush() { emit(chunk.toString()); chunk.setLength(0); count = 0 }
-                    for (word in words.findAll(p.substring(start,end)).map { it.value }) {
-                        if (word.length > 500) {
-                            flush()
-                            var i = 0
-                            while (i < word.length) {
-                                var last = (i + 500).coerceAtMost(word.length)
-                                if (last < word.length && word[last].isLowSurrogate()) last--
-                                emit(word.substring(i,last)); i = last
-                            }
-                        } else {
-                            if (count >= 50 || chunk.length + word.length + (if (count > 0) 1 else 0) > 500) flush()
-                            if (count > 0) chunk.append(' ')
-                            chunk.append(word); count++
-                        }
-                    }
-                    flush()
-                    start = end; end = iterator.next()
+            for (line in text.lineSequence().map(String::trim).filter(String::isNotEmpty)) {
+                val paragraphStart = result.size
+                forEachSentence(line, iterator) { sentence ->
+                    emitChunks(sentence) { chunk -> result.add(Segment(chunk, result.size == paragraphStart)) }
                 }
             }
             return ReadingPlan(result.toList())
@@ -139,10 +130,12 @@ class ReadingPlan private constructor(val segments: List<Segment>) {
 }
 
 private val wordPattern = Regex("[\\p{L}\\p{N}][\\p{L}\\p{M}\\p{N}]*(?:[’'‐‑-][\\p{L}\\p{N}][\\p{L}\\p{M}\\p{N}]*)*+")
+/** Estimates listening time from word count, independent of the actual synthesized audio. */
 fun estimatedSeconds(text: String, language: VoiceLanguage): Long {
     val count=wordPattern.findAll(text).count()
     return if(count==0)0 else (count*60.0/language.wpm).roundToLong().coerceAtLeast(1)
 }
+/** Stable display of elapsed time; negative durations display as zero. */
 fun clock(seconds: Long): String {
     val t = seconds.coerceAtLeast(0)
     val h = t / 3600
