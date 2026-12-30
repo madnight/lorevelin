@@ -25,9 +25,16 @@ jobs:
           persist-credentials: false
       - name: Set up Android toolchain
         run: |
+          if [[ -z "${JAVA_HOME_21_X64:-}" || ! -x "$JAVA_HOME_21_X64/bin/javac" ]]; then
+            sudo apt-get update
+            sudo apt-get install -y openjdk-21-jdk-headless
+            JAVA_HOME_21_X64=/usr/lib/jvm/java-21-openjdk-amd64
+          fi
           echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
           echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"
-          sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
+          export ANDROID_SDK_ROOT="$RUNNER_TEMP/lorevelin-sdk"
+          bash scripts/install-ci-sdk.sh
+          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT" >> "$GITHUB_ENV"
       - name: Compile and verify APK
         run: ./build.sh
       - name: Test article extraction
@@ -117,10 +124,16 @@ jobs:
           EXPECTED_SHA: ${{ steps.version.outputs.sha256 }}
           EXPECTED_CERT: ${{ steps.version.outputs.certificate_sha256 }}
         run: |
+          if [[ -z "${JAVA_HOME_21_X64:-}" || ! -x "$JAVA_HOME_21_X64/bin/java" ]]; then
+            sudo apt-get update
+            sudo apt-get install -y openjdk-21-jdk-headless
+            JAVA_HOME_21_X64=/usr/lib/jvm/java-21-openjdk-amd64
+          fi
           export JAVA_HOME="$JAVA_HOME_21_X64"
           export PATH="$JAVA_HOME/bin:$PATH"
-          sdkmanager --install "build-tools;35.0.0"
-          BT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}/build-tools/35.0.0"
+          export ANDROID_SDK_ROOT="$RUNNER_TEMP/lorevelin-sdk"
+          bash scripts/install-ci-sdk.sh
+          BT="$ANDROID_SDK_ROOT/build-tools/35.0.0"
           mkdir -p release-artifacts
           APK="release-artifacts/Lorevelin-$VERSION.apk"
           cp "signed-staging/release/Lorevelin-$VERSION.apk" "$APK"
