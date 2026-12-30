@@ -79,7 +79,21 @@ python3 scripts/render-tts-benchmark.py measurements.jsonl environment.json resu
 ```
 
 <!-- tts-benchmark:start -->
-Initial measured results pending the first successful benchmark run.
+Measured 2026-12-30T14:51:35+00:00 on [GitHub Actions](https://github.com/madnight/lorevelin/actions/runs/52773435239), source `0cb90e5223fd`.
+Android 15 (API 35, x86_64), 2 virtual CPU cores, 3072 MiB configured RAM, acceleration `on`. Host CPU: Intel(R) Xeon(R) 6975P-C. 3 warm repetitions per language.
+
+| Language | Voice | Audio (s) | Warm real-time multiplier (median; min–max) | Cold first segment (ms) | Baseline PSS (MiB) | Peak PSS (MiB) |
+| :-- | :-- | --: | --: | --: | --: | --: |
+| English | Eleanor | 13.8 | 8.14× (4.67–8.38×) | 4769 | 111.0 | 228.9 |
+| German | Anna | 13.7 | 9.04× (7.14–9.18×) | 1553 | 112.9 | 246.0 |
+| Spanish | Sofia | 14.6 | 9.00× (8.02–9.20×) | 1552 | 112.8 | 244.0 |
+| Italian | Francesca | 15.8 | 9.54× (9.38–9.81×) | 1494 | 113.1 | 247.8 |
+| Portuguese (Brazil) | Juliana | 18.5 | 10.28× (9.65–10.40×) | 1694 | 112.0 | 265.2 |
+| Russian | Olga | 14.4 | 9.32× (9.29–9.36×) | 1477 | 113.0 | 249.0 |
+| Hindi | Priya | 15.3 | 9.25× (8.89–9.30×) | 1447 | 113.0 | 239.0 |
+| French | Juliette | 14.4 | 9.72× (9.71–9.84×) | 1431 | 112.9 | 247.1 |
+
+**Interpretation:** real-time multiplier = actual generated PCM seconds / wall-clock synthesis seconds, including phonemization, WAV writing and finalization. Above 1× is faster than real time. Cold latency measures synthesis of the first playable segment after clearing app data, including model and frontend staging; it does not measure speaker output or UI delay. Peak PSS is the maximum sampled whole instrumented app-process proportional set size (including native allocations), not a guaranteed maximum. Emulator results are host-dependent, not physical Android phone performance.
 <!-- tts-benchmark:end -->
 
 ## License
