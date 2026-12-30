@@ -21,6 +21,7 @@ android {
     buildFeatures { compose = true }
     buildTypes { debug { applicationIdSuffix = ".preview" } }
     sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("generated/offline-assets"))
+    sourceSets["androidTest"].assets.srcDir(layout.buildDirectory.dir("generated/document-test-assets"))
     sourceSets["main"].jniLibs.srcDir(layout.buildDirectory.dir("generated/native-libs"))
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17"; allWarningsAsErrors = true }

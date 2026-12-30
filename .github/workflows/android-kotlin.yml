@@ -46,6 +46,8 @@ jobs:
         run: |
           python3 scripts/prepare-kotlin-assets.py
           bash scripts/build-kotlin-espeak.sh
+      - name: Prepare real document fixtures
+        run: bash scripts/prepare-document-test-fixtures.sh
       - name: Build, test and verify APK
         run: |
           ./gradlew --no-daemon :native-app:testDebugUnitTest :native-app:assembleDebug :native-app:assembleDebugAndroidTest :native-app:lintDebug

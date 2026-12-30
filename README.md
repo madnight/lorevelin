@@ -64,6 +64,7 @@ Screenshots from the Android 15 emulator integration tests of the native Jetpack
 The native CI builds the app and instrumentation package, runs JVM regressions,
 verifies APK signatures and 16 KiB ELF alignment, then runs installed-app offline
 tests for actual Nano PCM, import/OCR, storage migration, Compose UI, media controls and resumption.
+The [real-document regression suite](docs/document-test-fixtures.md) exercises three EPUBs and three PDFs (including full Moby-Dick editions and a versioned arXiv paper) in regular Android CI.
 Physical Bluetooth output, OEM battery policies and extended idle recovery remain target-device checks.
 The [pre-migration source and CI](https://github.com/madnight/lorevelin/tree/a25b71e52e10167a31d3f94c0329330354a581fd)
 remain available in Git history.
