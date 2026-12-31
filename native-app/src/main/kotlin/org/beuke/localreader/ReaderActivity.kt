@@ -13,8 +13,17 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -28,6 +37,8 @@ import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionToken
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+
+private const val MAX_EDITABLE_CHARS = 50_000
 
 @OptIn(
     ExperimentalMaterial3Api::class,
@@ -206,7 +217,7 @@ class ReaderActivity : ComponentActivity() {
                     else app.imports.book(item.uri, item.mimeType)
                 }
                 is IncomingContent.Text -> {
-                    if (item.value.length > 50_000) {
+                    if (item.value.length > MAX_EDITABLE_CHARS) {
                         largeText = item.value
                         input = ""
                         addMode = "text"
@@ -236,7 +247,7 @@ class ReaderActivity : ComponentActivity() {
                             .seek(article.progress)
                             .index
                             .coerceAtMost(plan.segments.lastIndex.coerceAtLeast(0))
-                    viewWindow = index / 100 * 100
+                    viewWindow = readerWindowStart(index)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -309,7 +320,8 @@ class ReaderActivity : ComponentActivity() {
                                     e,
                                 )
                                 error =
-                                    "Open Android Settings > Apps > Lorevelin > Battery to review background restrictions."
+                                    "Open Android Settings > Apps > Lorevelin > Battery " +
+                                        "to review background restrictions."
                             }
                         },
                         onAdd = { addMode = "choose" },
@@ -441,14 +453,10 @@ class ReaderActivity : ComponentActivity() {
                                     )
                                 },
                                 onToggle = {
+                                    val canResume = !currentArticle.complete && position < 1f &&
+                                        !playback.message.startsWith("Playback error")
                                     if (isCurrent && playing) controller?.pause()
-                                    else if (
-                                        isCurrent &&
-                                            !currentArticle.complete &&
-                                            position < 1f &&
-                                            !playback.message.startsWith("Playback error")
-                                    )
-                                        controller?.play()
+                                    else if (isCurrent && canResume) controller?.play()
                                     else
                                         command(
                                             ReaderCommands.OPEN,
@@ -504,7 +512,7 @@ class ReaderActivity : ComponentActivity() {
                     when {
                         value.length > ReadingPlan.MAX_TEXT ->
                             error = "Text exceeds the two-million-character limit"
-                        mode == "text" && value.length > 50_000 -> {
+                        mode == "text" && value.length > MAX_EDITABLE_CHARS -> {
                             largeText = value
                             input = ""
                         }
@@ -579,7 +587,7 @@ class ReaderActivity : ComponentActivity() {
             ChapterPicker(readerPlan?.chapters.orEmpty(), onDismiss = { chaptersOpen = false }) { chapter ->
                 chaptersOpen = false
                 readerPlan?.let { plan ->
-                    viewWindow = chapter.segment / 100 * 100
+                    viewWindow = readerWindowStart(chapter.segment)
                     command(ReaderCommands.SEEK, Bundle().apply {
                         putString("id", currentArticle.id)
                         putDouble("progress", plan.progress(Position(chapter.segment, 0.0)))

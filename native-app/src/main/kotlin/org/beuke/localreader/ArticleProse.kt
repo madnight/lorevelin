@@ -9,7 +9,7 @@ import org.jsoup.select.NodeVisitor
 internal object ArticleProse {
     private val containers = setOf("article", "main", "section", "div", "body")
     private val proseTags = setOf("p", "blockquote", "dd", "li")
-    private const val MIN_PROSE_LENGTH = 30
+    const val MIN_PROSE_LENGTH = 30
     private const val MIN_LETTERS = 20
     private const val MAX_PROSE_LINK_DENSITY = 0.5
     private const val MAX_LINK_DENSITY = 0.65

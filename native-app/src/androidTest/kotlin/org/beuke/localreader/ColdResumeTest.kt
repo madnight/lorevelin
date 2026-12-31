@@ -45,7 +45,8 @@ class ColdResumeTest {
             context.graph.library.add(
                 ImportedArticle(
                     "Cold resume fixture",
-                    ("Dies ist ein Test der gespeicherten Bluetooth-Wiedergabe. Die Position muss nach dem Neustart stimmen. ")
+                    ("Dies ist ein Test der gespeicherten Bluetooth-Wiedergabe. " +
+                        "Die Position muss nach dem Neustart stimmen. ")
                         .repeat(50),
                     VoiceLanguage.GERMAN,
                 )

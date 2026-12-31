@@ -19,10 +19,35 @@ class WavWriterTest {
             assertEquals(54, b.size)
             val bb = ByteBuffer.wrap(b).order(ByteOrder.LITTLE_ENDIAN)
             assertEquals(46, bb.getInt(4))
+            assertEquals(24_000, bb.getInt(24))
+            assertEquals(48_000, bb.getInt(28))
+            assertEquals(2, bb.getShort(32).toInt())
+            assertEquals(16, bb.getShort(34).toInt())
             assertEquals(10, bb.getInt(40))
             assertEquals(-32768, bb.getShort(44).toInt())
             assertEquals(32767, bb.getShort(48).toInt())
             assertEquals(0, bb.getShort(50).toInt())
+        } finally {
+            file.delete()
+        }
+    }
+
+    @Test
+    fun invalidResumeOffsetsDoNotTruncateTheFile() {
+        val file = File.createTempFile("wavinvalid", ".wav")
+        try {
+            WavWriter(file).use { it.append(floatArrayOf(.5f, -.5f)) }
+            val original = file.readBytes()
+            for (offset in listOf(-2L, 1L, 6L, Long.MAX_VALUE - 1)) {
+                assertThrows(IllegalArgumentException::class.java) {
+                    WavWriter(file, resumeBytes = offset).close()
+                }
+                assertArrayEquals(original, file.readBytes())
+            }
+            assertThrows(IllegalArgumentException::class.java) {
+                WavWriter(file, maxBytes = Long.MAX_VALUE).close()
+            }
+            assertArrayEquals(original, file.readBytes())
         } finally {
             file.delete()
         }

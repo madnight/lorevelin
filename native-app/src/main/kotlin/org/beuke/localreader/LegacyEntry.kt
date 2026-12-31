@@ -35,7 +35,7 @@ internal data class LegacyEntry(
         // Reuse the same body path if the process died before committing the index.
         return Article(
             UUID(0L, slot.toLong()).toString(),
-            title.ifBlank { text.take(70) }.take(512),
+            articleTitle(title, text),
             language,
             url,
             estimatedSeconds(text, language),
@@ -46,13 +46,19 @@ internal data class LegacyEntry(
     }
 }
 
+private fun JsonReader.stringOrEmpty(): String =
+    if (peek() == JsonToken.NULL) {
+        nextNull()
+        ""
+    } else nextString()
+
+/** Ignore a mistyped optional field, retaining the default or a preceding valid value. */
+private inline fun JsonReader.readIf(type: JsonToken, read: () -> Unit) {
+    if (peek() == type) read() else skipValue()
+}
+
 /** Consumes exactly one object, ignoring unknown fields without materializing their values. */
 internal fun readLegacyEntry(reader: JsonReader): LegacyEntry {
-    fun string(): String =
-        if (reader.peek() == JsonToken.NULL) {
-            reader.nextNull()
-            ""
-        } else reader.nextString()
     var text = ""
     var title = ""
     var tag = ""
@@ -64,22 +70,15 @@ internal fun readLegacyEntry(reader: JsonReader): LegacyEntry {
     var fraction = 0.0
     reader.beginObject()
     while (reader.hasNext()) when (reader.nextName()) {
-        "text" -> text = string()
-        "title" -> title = string()
-        "lang" -> tag = string()
-        "url" -> url = string().takeIf(String::isNotBlank)
-        "voice" -> voice = string().ifBlank { "auto" }
-        "complete" ->
-            if (reader.peek() == JsonToken.BOOLEAN) complete = reader.nextBoolean()
-            else reader.skipValue()
-        "progressEstimate" ->
-            if (reader.peek() == JsonToken.NUMBER) progressEstimate = reader.nextDouble()
-            else reader.skipValue()
-        "index" ->
-            if (reader.peek() == JsonToken.NUMBER) index = reader.nextInt() else reader.skipValue()
-        "fraction" ->
-            if (reader.peek() == JsonToken.NUMBER) fraction = reader.nextDouble()
-            else reader.skipValue()
+        "text" -> text = reader.stringOrEmpty()
+        "title" -> title = reader.stringOrEmpty()
+        "lang" -> tag = reader.stringOrEmpty()
+        "url" -> url = reader.stringOrEmpty().takeIf(String::isNotBlank)
+        "voice" -> voice = reader.stringOrEmpty().ifBlank { "auto" }
+        "complete" -> reader.readIf(JsonToken.BOOLEAN) { complete = reader.nextBoolean() }
+        "progressEstimate" -> reader.readIf(JsonToken.NUMBER) { progressEstimate = reader.nextDouble() }
+        "index" -> reader.readIf(JsonToken.NUMBER) { index = reader.nextInt() }
+        "fraction" -> reader.readIf(JsonToken.NUMBER) { fraction = reader.nextDouble() }
         else -> reader.skipValue()
     }
     reader.endObject()

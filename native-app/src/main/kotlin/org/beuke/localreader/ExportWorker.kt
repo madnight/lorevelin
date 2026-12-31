@@ -24,6 +24,9 @@ import org.json.JSONObject
 
 internal const val EXPORT_WORK = "lorevelin-audio-export"
 private const val EXPORT_PLAN_VERSION = 2
+private const val NOTIFICATION_ID = 713
+private const val NOTIFICATION_INTERVAL_SEGMENTS = 5
+private const val MAX_ERROR_LENGTH = 1000
 
 /** Resolve the private directory that holds resumable audio exports. */
 internal fun exportDirectory(context: Context) =
@@ -71,26 +74,23 @@ class ExportWorker(context: Context, params: WorkerParameters) : CoroutineWorker
     /** Choose the foreground-service type appropriate to the Android API level. */
     private fun foreground(title: String, done: Int, total: Int): ForegroundInfo {
         val n = notification(title, done, total)
-        return if (Build.VERSION.SDK_INT >= 35)
-            ForegroundInfo(713, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROCESSING)
-        else if (Build.VERSION.SDK_INT >= 29)
-            ForegroundInfo(713, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
-        else ForegroundInfo(713, n)
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM)
+            ForegroundInfo(NOTIFICATION_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROCESSING)
+        else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
+            ForegroundInfo(NOTIFICATION_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+        else ForegroundInfo(NOTIFICATION_ID, n)
     }
 
     /** Atomically record the next segment and synced PCM offset for crash recovery. */
     private fun persist(index: Int, bytes: Long) {
-        val out = checkpoint.startWrite()
-        try {
-            out.write(
-                JSONObject().put("version", EXPORT_PLAN_VERSION).put("next", index).put("bytes", bytes)
-                    .toString().toByteArray()
-            )
-            checkpoint.finishWrite(out)
-        } catch (e: Exception) {
-            checkpoint.failWrite(out)
-            throw e
-        }
+        val saved = JSONObject().put("version", EXPORT_PLAN_VERSION).put("next", index).put("bytes", bytes)
+        checkpoint.writeAtomically { it.write(saved.toString().toByteArray()) }
+    }
+
+    private fun readCheckpoint(): JSONObject? {
+        if (!checkpoint.baseFile.isFile && !File(checkpoint.baseFile.path + ".bak").isFile) return null
+        return JSONObject(checkpoint.readFully().toString(Charsets.UTF_8))
+            .takeIf { it.optInt("version") == EXPORT_PLAN_VERSION }
     }
 
     /**
@@ -100,7 +100,7 @@ class ExportWorker(context: Context, params: WorkerParameters) : CoroutineWorker
     override suspend fun doWork(): Result =
         withContext(Dispatchers.IO) {
             val articleId = inputData.getString("article") ?: return@withContext Result.failure()
-            val title = inputData.getString("title").orEmpty().take(512)
+            val title = inputData.getString("title").orEmpty().take(MAX_TITLE_LENGTH)
             try {
                 setForeground(foreground(title, 0, 0))
                 val store = app.graph.library
@@ -111,13 +111,7 @@ class ExportWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                 documentPlan(store, article, app.cacheDir).use { plan ->
                     val voice = Voice.resolve(inputData.getString("voice"), article.language)
                     val pacing = PausePacing.decode(inputData.getString("pacing"))
-                    val saved =
-                        if (
-                            checkpoint.baseFile.isFile || File(checkpoint.baseFile.path + ".bak").isFile
-                        )
-                            JSONObject(checkpoint.readFully().toString(Charsets.UTF_8))
-                                .takeIf { it.optInt("version") == EXPORT_PLAN_VERSION }
-                        else null
+                    val saved = readCheckpoint()
                     val start = saved?.getInt("next") ?: 0
                     val bytes = saved?.getLong("bytes") ?: 0
                     require(start in 0..plan.segments.size && bytes >= 0)
@@ -133,7 +127,7 @@ class ExportWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                             setProgress(
                                 workDataOf("title" to title, "done" to index + 1, "total" to total)
                             )
-                            if (index % 5 == 0 || index + 1 == total)
+                            if (index % NOTIFICATION_INTERVAL_SEGMENTS == 0 || index + 1 == total)
                                 setForeground(foreground(title, index + 1, total))
                         }
                     }
@@ -148,7 +142,7 @@ class ExportWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                 file.delete()
                 checkpoint.delete()
                 Result.failure(
-                    workDataOf("error" to (e.message ?: "Audio export failed").take(1000))
+                    workDataOf("error" to (e.message ?: "Audio export failed").take(MAX_ERROR_LENGTH))
                 )
             }
         }

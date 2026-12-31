@@ -18,6 +18,15 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
+internal const val MAX_TITLE_LENGTH = 512
+internal const val MAX_BODY_BYTES = 8L * 1024 * 1024
+private const val FALLBACK_TITLE_LENGTH = 70
+private const val MAX_ARTICLES = 10_000
+private const val MAX_LIBRARY_BYTES = 64L * 1024 * 1024
+
+internal fun articleTitle(title: String, text: String) =
+    title.ifBlank { text.take(FALLBACK_TITLE_LENGTH) }.take(MAX_TITLE_LENGTH)
+
 /** Index metadata; the body lives in a separate file keyed by [id]. [seconds] is an estimate. */
 data class Article(
     val id: String,
@@ -54,7 +63,6 @@ class LibraryStore(
     private val mutable = MutableStateFlow(LibraryState())
     val state: StateFlow<LibraryState> = mutable.asStateFlow()
     private val mutex = Mutex()
-    private val bodyCopyBuffer = 64 * 1024
 
     /** Check that a stored identifier uses canonical UUID syntax. */
     private fun validId(id: String) = UUID.fromString(id).toString() == id
@@ -63,18 +71,6 @@ class LibraryStore(
     private fun bodyFile(id: String): File {
         require(validId(id)) { "Invalid article identifier" }
         return File(dir, "$id.txt")
-    }
-
-    /** Write the complete UTF-8 payload through Android AtomicFile. */
-    private fun write(file: AtomicFile, text: String) {
-        val output = file.startWrite()
-        try {
-            output.write(text.toByteArray(StandardCharsets.UTF_8))
-            file.finishWrite(output)
-        } catch (e: Exception) {
-            file.failWrite(output)
-            throw e
-        }
     }
 
     /** Encode a library index without embedding article bodies. */
@@ -118,7 +114,7 @@ class LibraryStore(
     private fun decode(root: JSONObject): LibraryState {
         require(root.getInt("schema") == 2) { "Unsupported library format" }
         val entries = root.getJSONArray("articles")
-        require(entries.length() <= 10000)
+        require(entries.length() <= MAX_ARTICLES)
         val articles =
             (0 until entries.length()).map { i ->
                 val item = entries.getJSONObject(i)
@@ -149,7 +145,7 @@ class LibraryStore(
     /** Validate section boundaries against the stored body, including old schema-2 entries. */
     private fun decodeSections(items: JSONArray?, fileSize: Long): List<DocumentSection> {
         if (items == null) return emptyList()
-        require(items.length() <= 10000)
+        require(items.length() <= DocumentWriter.MAX_SECTIONS)
         var previousCharEnd = 0
         var previousByteEnd = 0L
         return (0 until items.length()).map { i ->
@@ -160,22 +156,10 @@ class LibraryStore(
             require(section.charStart in previousCharEnd..ReadingPlan.MAX_TEXT &&
                 section.charLength in 1..(ReadingPlan.MAX_TEXT - section.charStart) &&
                 section.byteStart in previousByteEnd..fileSize &&
-                section.byteLength in 1..(fileSize-section.byteStart).coerceAtMost(8L*1024*1024).toInt())
+                section.byteLength in 1..(fileSize - section.byteStart).coerceAtMost(MAX_BODY_BYTES).toInt())
             previousCharEnd = section.charStart + section.charLength
             previousByteEnd = section.byteStart + section.byteLength
             section
-        }
-    }
-
-    /** Stream a staged body into an atomic destination without a second full in-memory copy. */
-    private fun copyBody(source: File, destination: AtomicFile) {
-        val output = destination.startWrite()
-        try {
-            source.inputStream().use { it.copyTo(output, bodyCopyBuffer) }
-            destination.finishWrite(output)
-        } catch (e: Exception) {
-            destination.failWrite(output)
-            throw e
         }
     }
 
@@ -184,7 +168,7 @@ class LibraryStore(
      * store lock.
      */
     private fun commit(next: LibraryState) {
-        write(index, json(next).toString())
+        index.writeAtomically { it.write(json(next).toString().toByteArray()) }
         mutable.value = next
     }
 
@@ -213,10 +197,10 @@ class LibraryStore(
                                 true,
                             )
                         )
-                    } catch (e: Exception) {
+                        staged.clear()
+                    } finally {
                         // Keep the legacy library as the recovery copy for a retry.
                         staged.forEach { it.delete() }
-                        throw e
                     }
                 }
             }
@@ -226,19 +210,19 @@ class LibraryStore(
     private fun migrateLegacy(list: MutableList<Article>, staged: MutableList<AtomicFile>) {
         if (!legacy.baseFile.exists() && !File(legacy.baseFile.path + ".bak").exists()) return
         legacy.openRead().use { input ->
-            require(input.channel.size() <= 64L * 1024 * 1024) {
+            require(input.channel.size() <= MAX_LIBRARY_BYTES) {
                 "Legacy library exceeds migration limit"
             }
             JsonReader(input.bufferedReader(Charsets.UTF_8)).use { reader ->
                 reader.beginArray()
                 var slot = 0
                 while (reader.hasNext()) {
-                    require(++slot <= 10000)
+                    require(++slot <= MAX_ARTICLES)
                     val entry = readLegacyEntry(reader)
                     val article = entry.articleAt(slot) ?: continue
                     val body = AtomicFile(bodyFile(article.id))
                     staged.add(body)
-                    write(body, entry.text)
+                    body.writeAtomically { it.write(entry.text.toByteArray()) }
                     list.add(article)
                 }
                 reader.endArray()
@@ -255,7 +239,7 @@ class LibraryStore(
             mutex.withLock {
                 val source = data.stagedBody
                 if (source == null) require(data.text.isNotBlank() && data.text.length <= ReadingPlan.MAX_TEXT)
-                else require(source.isFile && source.length() in 1..8L*1024*1024 && data.sections.isNotEmpty())
+                else require(source.isFile && source.length() in 1..MAX_BODY_BYTES && data.sections.isNotEmpty())
                 val current = mutable.value
                 data.url?.let { url ->
                     current.articles
@@ -264,28 +248,32 @@ class LibraryStore(
                             return@withLock it
                         }
                 }
-                require(current.articles.size < 10000) { "Library entry limit reached" }
+                require(current.articles.size < MAX_ARTICLES) { "Library entry limit reached" }
                 val total = current.articles.sumOf { bodyFile(it.id).length() }
                 val inputBytes = source?.length() ?: data.text.toByteArray(StandardCharsets.UTF_8).size.toLong()
-                require(total + inputBytes <= 64L * 1024 * 1024) {
+                require(total + inputBytes <= MAX_LIBRARY_BYTES) {
                     "Library storage limit reached"
                 }
                 val article =
                     Article(
                         UUID.randomUUID().toString(),
-                        data.title.trim().ifBlank { data.text.take(70) }.take(512),
+                        articleTitle(data.title.trim(), data.text),
                         data.language,
                         data.url,
                         data.estimatedDuration ?: estimatedSeconds(data.text, data.language),
                         sections = data.sections,
                     )
-                if (source == null) write(AtomicFile(bodyFile(article.id)), data.text)
-                else copyBody(source, AtomicFile(bodyFile(article.id)))
+                val body = AtomicFile(bodyFile(article.id))
+                body.writeAtomically { output ->
+                    if (source == null) output.write(data.text.toByteArray())
+                    else source.inputStream().use { it.copyTo(output, FILE_BUFFER_BYTES) }
+                }
+                var committed = false
                 try {
                     commit(current.copy(articles = listOf(article) + current.articles))
-                } catch (e: Exception) {
-                    bodyFile(article.id).delete()
-                    throw e
+                    committed = true
+                } finally {
+                    if (!committed) body.delete()
                 }
                 article
             }
@@ -298,7 +286,7 @@ class LibraryStore(
             mutex.withLock {
                 require(state.value.articles.any { it.id == id })
                 val f = bodyFile(id)
-                if (f.length() > 8L * 1024 * 1024)
+                if (f.length() > MAX_BODY_BYTES)
                     throw IOException("Article exceeds file size limit")
                 f.readText().also { require(it.length <= ReadingPlan.MAX_TEXT) }
             }

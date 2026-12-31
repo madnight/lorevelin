@@ -13,7 +13,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,6 +45,14 @@ import kotlinx.coroutines.ensureActive
 import java.io.IOException
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
+
+private const val PERCENT_SCALE = 100
+private const val WINDOW_SEGMENTS = 100
+private const val MIN_STICKY_HEIGHT_DP = 480
+private const val MAX_STICKY_FONT_SCALE = 1.4f
+private const val PREVIEW_CHARS = 400
+
+internal fun readerWindowStart(index: Int) = index / WINDOW_SEGMENTS * WINDOW_SEGMENTS
 
 /**
  * The original brand bar: green logo, title, private narration subtitle and rectangular Add button.
@@ -319,7 +332,7 @@ private fun LibraryArticleCard(
                 color = colors.onSurfaceVariant,
             )
             Text(
-                "${(n*100).roundToInt()}%",
+                "${(n * PERCENT_SCALE).roundToInt()}%",
                 style = MaterialTheme.typography.labelMedium,
                 color = colors.onSurfaceVariant,
             )
@@ -432,7 +445,7 @@ internal fun visibleParagraphs(
 ): List<List<IndexedValue<Segment>>> {
     val start = offset.coerceIn(0, segments.size)
     val result = mutableListOf<MutableList<IndexedValue<Segment>>>()
-    for (index in start until minOf(start + 100, segments.size)) {
+    for (index in start until minOf(start + WINDOW_SEGMENTS, segments.size)) {
         val segment = segments[index]
         if (result.isEmpty() || segment.paragraph) result.add(mutableListOf())
         result.last().add(IndexedValue(index, segment))
@@ -475,8 +488,8 @@ internal fun ColumnScope.ReaderArticleContent(
     val readerText = plan?.segments.orEmpty()
     val paragraphs = rememberVisibleParagraphs(plan, viewWindow)
     val stickyControls =
-        LocalConfiguration.current.screenHeightDp >= 480 &&
-            LocalConfiguration.current.fontScale <= 1.4f
+        LocalConfiguration.current.screenHeightDp >= MIN_STICKY_HEIGHT_DP &&
+            LocalConfiguration.current.fontScale <= MAX_STICKY_FONT_SCALE
     LazyColumn(
         Modifier.weight(1f).fillMaxWidth().testTag("ReaderBody"),
         contentPadding = PaddingValues(top = 8.dp, bottom = 20.dp),
@@ -494,60 +507,59 @@ internal fun ColumnScope.ReaderArticleContent(
                 }
             }
         else item { controls() }
-        if (readerText.size > 100)
+        if (readerText.size > WINDOW_SEGMENTS)
             item {
+                val nextWindow = viewWindow + WINDOW_SEGMENTS
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     TextButton(
                         enabled = viewWindow > 0,
-                        onClick = { onWindow((viewWindow - 100).coerceAtLeast(0)) },
+                        onClick = { onWindow((viewWindow - WINDOW_SEGMENTS).coerceAtLeast(0)) },
                     ) {
                         Text("Previous")
                     }
                     Text(
-                        "${viewWindow+1}–${minOf(viewWindow+100,readerText.size)} / ${readerText.size}",
+                        "${viewWindow + 1}–${minOf(nextWindow, readerText.size)} / ${readerText.size}",
                         Modifier.weight(1f),
                         color = colors.onSurfaceVariant,
                         style = MaterialTheme.typography.bodySmall,
                         textAlign = TextAlign.Center,
                     )
                     TextButton(
-                        enabled = viewWindow + 100 < readerText.size,
-                        onClick = { onWindow(viewWindow + 100) },
+                        enabled = nextWindow < readerText.size,
+                        onClick = { onWindow(nextWindow) },
                     ) {
                         Text("Next")
                     }
                 }
             }
         items(paragraphs, key = { it.first().index }) { paragraph ->
-            val rich = buildAnnotatedString {
-                paragraph.forEachIndexed { i, entry ->
-                    if (i > 0) append(' ')
-                    val selected = isCurrent && entry.index == playbackIndex
-                    withLink(
-                        LinkAnnotation.Clickable(
-                            tag = entry.index.toString(),
-                            styles =
-                                TextLinkStyles(
-                                    style =
-                                        SpanStyle(
-                                            color = colors.onSurface,
-                                            background =
-                                                if (selected) colors.secondaryContainer
-                                                else androidx.compose.ui.graphics.Color.Transparent,
-                                        )
-                                ),
-                            linkInteractionListener = { onSeek(entry.index) },
-                        )
-                    ) {
-                        append(entry.value.text)
-                    }
-                }
-            }
-            Text(rich, style = MaterialTheme.typography.bodyLarge, color = colors.onSurface)
+            ReaderParagraph(paragraph, playbackIndex.takeIf { isCurrent }, onSeek)
         }
         item { actions() }
         item { ReaderFooter() }
     }
+}
+
+@Composable
+private fun ReaderParagraph(paragraph: List<IndexedValue<Segment>>, playingIndex: Int?, onSeek: (Int) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val rich = buildAnnotatedString {
+        paragraph.forEachIndexed { i, entry ->
+            if (i > 0) append(' ')
+            val background = if (entry.index == playingIndex) colors.secondaryContainer
+                else androidx.compose.ui.graphics.Color.Transparent
+            withLink(
+                LinkAnnotation.Clickable(
+                    tag = entry.index.toString(),
+                    styles = TextLinkStyles(style = SpanStyle(color = colors.onSurface, background = background)),
+                    linkInteractionListener = { onSeek(entry.index) },
+                )
+            ) {
+                append(entry.value.text)
+            }
+        }
+    }
+    Text(rich, style = MaterialTheme.typography.bodyLarge, color = colors.onSurface)
 }
 
 /** Present native voice selection while retaining the original reader heading hierarchy. */
@@ -618,7 +630,7 @@ internal fun ReaderPlayerPanel(
     val colors = MaterialTheme.colorScheme
     OriginalCard(modifier = Modifier.testTag("ReaderPlayerCard")) {
         Text(
-            "${(position*100).roundToInt()}% listened",
+            "${(position * PERCENT_SCALE).roundToInt()}% listened",
             style = MaterialTheme.typography.titleMedium,
         )
         Slider(
@@ -798,6 +810,22 @@ internal fun ArticleActionRow(
     }
 }
 
+@Composable
+private fun ImportChoices(onMode: (String) -> Unit, onBook: () -> Unit, onTranscribe: () -> Unit) {
+    FilledTonalButton(onClick = { onMode("url") }, modifier = Modifier.fillMaxWidth()) {
+        Text("Article URL")
+    }
+    FilledTonalButton(onClick = { onMode("text") }, modifier = Modifier.fillMaxWidth()) {
+        Text("Pasted text")
+    }
+    FilledTonalButton(onClick = onBook, modifier = Modifier.fillMaxWidth()) {
+        Text("PDF, EPUB or text file")
+    }
+    FilledTonalButton(onClick = onTranscribe, modifier = Modifier.fillMaxWidth()) {
+        Text("Transcribe audio")
+    }
+}
+
 /** Present the add-document form with the original rounded surfaces and explicit callbacks. */
 @Composable
 internal fun AddArticleDialog(
@@ -825,24 +853,7 @@ internal fun AddArticleDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (mode == "choose") {
-                    FilledTonalButton(
-                        onClick = { onMode("url") },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text("Article URL")
-                    }
-                    FilledTonalButton(
-                        onClick = { onMode("text") },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text("Pasted text")
-                    }
-                    FilledTonalButton(onClick = onBook, modifier = Modifier.fillMaxWidth()) {
-                        Text("PDF, EPUB or text file")
-                    }
-                    FilledTonalButton(onClick = onTranscribe, modifier = Modifier.fillMaxWidth()) {
-                        Text("Transcribe audio")
-                    }
+                    ImportChoices(onMode, onBook, onTranscribe)
                 } else {
                     if (mode == "text")
                         OutlinedTextField(
@@ -853,7 +864,7 @@ internal fun AddArticleDialog(
                         )
                     if (mode == "text" && largeText != null) {
                         Text("${largeText.length} characters ready to import.")
-                        Text(largeText.take(400) + "…", style = MaterialTheme.typography.bodyMedium)
+                        Text(largeText.take(PREVIEW_CHARS) + "…", style = MaterialTheme.typography.bodyMedium)
                         TextButton(onClick = onClear) { Text("Clear") }
                     } else
                         OutlinedTextField(
@@ -865,7 +876,8 @@ internal fun AddArticleDialog(
                         )
                     if (mode == "url")
                         Text(
-                            "Wikipedia articles are cleaned automatically. Other sites are supported where readable HTML is available.",
+                            "Wikipedia articles are cleaned automatically. " +
+                                "Other sites are supported where readable HTML is available.",
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.onSurfaceVariant,
                         )

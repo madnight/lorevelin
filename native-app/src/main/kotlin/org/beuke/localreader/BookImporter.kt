@@ -37,6 +37,8 @@ class BookImporter(
     companion object {
         const val MAX_FILE = 64L * 1024 * 1024
         const val MAX_PIXELS = 4_000_000L
+        private const val MAX_EPUB_ENTRIES = 10_000
+        private const val EPUB_BUFFER_BYTES = 32 * 1024
         private const val PDF_LAYOUT_CACHE = 5
         private const val MIN_EMBEDDED_LETTERS = 12
     }
@@ -45,7 +47,7 @@ class BookImporter(
     private fun title(uri: Uri): String {
         context.contentResolver
             .query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
-            ?.use { c -> if (c.moveToFirst()) return c.getString(0)?.take(512) ?: "Imported book" }
+            ?.use { c -> if (c.moveToFirst()) return c.getString(0)?.take(MAX_TITLE_LENGTH) ?: "Imported book" }
         return "Imported book"
     }
 
@@ -64,7 +66,7 @@ class BookImporter(
                 stream.use { input ->
                     file.outputStream().use { out ->
                         var bytes = 0L
-                        val buffer = ByteArray(65536)
+                        val buffer = ByteArray(FILE_BUFFER_BYTES)
                         while (true) {
                             ensureActive()
                             val n = input.read(buffer)
@@ -134,7 +136,7 @@ class BookImporter(
     private fun plain(
         file: File, name: String, type: String, writer: DocumentWriter, materialize: Boolean,
     ): ImportedArticle {
-        require(file.length() <= 8L * 1024 * 1024) { "Text document exceeds 8 MiB limit" }
+        require(file.length() <= MAX_BODY_BYTES) { "Text document exceeds 8 MiB limit" }
         val html = type in setOf("text/html", "application/xhtml+xml") ||
             name.endsWith(".html", true) || name.endsWith(".htm", true)
         val raw = file.readBytes()
@@ -165,10 +167,10 @@ class BookImporter(
             "Invalid EPUB path"
         }
         val e = zip.getEntry(path) ?: throw IOException("EPUB entry not found")
-        require(e.size in 0..(8L * 1024 * 1024)) { "EPUB section exceeds limit" }
+        require(e.size in 0..MAX_BODY_BYTES) { "EPUB section exceeds limit" }
         return zip.getInputStream(e).use { stream ->
             val out = java.io.ByteArrayOutputStream()
-            val buf = ByteArray(32768)
+            val buf = ByteArray(EPUB_BUFFER_BYTES)
             while (true) {
                 val n = stream.read(buf)
                 if (n < 0) break
@@ -191,7 +193,7 @@ class BookImporter(
     ): ImportedArticle =
         withContext(io) {
             ZipFile(file).use { zip ->
-                require(zip.size() <= 10000) { "Too many EPUB entries" }
+                require(zip.size() <= MAX_EPUB_ENTRIES) { "Too many EPUB entries" }
                 val container =
                     Jsoup.parse(epubEntry(zip, "META-INF/container.xml"), "", Parser.xmlParser())
                 val root =
@@ -205,7 +207,7 @@ class BookImporter(
                 val manifest =
                     opf.select("manifest > item").associate { it.attr("id") to it.attr("href") }
                 val spine = opf.select("spine > itemref").filter { it.attr("linear") != "no" }
-                require(spine.isNotEmpty() && spine.size <= 10000) { "Invalid EPUB reading order" }
+                require(spine.size in 1..DocumentWriter.MAX_SECTIONS) { "Invalid EPUB reading order" }
                 val base = URI("https://epub.invalid/" + root)
                 val toc = epubToc(opf, base) { epubEntry(zip, it) }
                 for ((i, ref) in spine.withIndex()) {
@@ -220,7 +222,8 @@ class BookImporter(
                     val html = Jsoup.parse(epubEntry(zip, path))
                     html
                         .select(
-                            "script,style,svg,nav,header,footer,aside,figure,table,.footnote,[role=doc-noteref],[role=doc-footnote],sup"
+                            "script,style,svg,nav,header,footer,aside,figure,table,.footnote," +
+                                "[role=doc-noteref],[role=doc-footnote],sup"
                         )
                         .remove()
                     val fallback = html.selectFirst("h1,h2,h3")?.text()?.takeIf(String::isNotBlank)
@@ -241,13 +244,12 @@ class BookImporter(
         val dir = File(root, "tessdata").apply { mkdirs() }
         for (lang in listOf("eng", "deu")) {
             val out = File(dir, "$lang.traineddata")
-            if (!out.isFile) {
-                val tmp = File(dir, "$lang.part")
-                context.assets.open("tessdata/$lang.traineddata").use { input ->
-                    tmp.outputStream().use { input.copyTo(it, 65536) }
-                }
-                if (!tmp.renameTo(out)) throw IOException("Unable to stage local OCR")
+            if (out.isFile) continue
+            val tmp = File(dir, "$lang.part")
+            context.assets.open("tessdata/$lang.traineddata").use { input ->
+                tmp.outputStream().use { input.copyTo(it, FILE_BUFFER_BYTES) }
             }
+            if (!tmp.renameTo(out)) throw IOException("Unable to stage local OCR")
         }
         return root
     }
@@ -269,7 +271,7 @@ class BookImporter(
                         MemoryUsageSetting.setupTempFileOnly().setTempDir(context.cacheDir),
                     )
                     .use { doc ->
-                        require(!doc.isEncrypted && doc.numberOfPages <= 10000) {
+                        require(!doc.isEncrypted && doc.numberOfPages <= DocumentWriter.MAX_SECTIONS) {
                             "Encrypted or oversized PDF not supported"
                         }
                         val layouts = LinkedHashMap<Int, PdfLayout>()

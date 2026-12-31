@@ -4,7 +4,6 @@ import java.io.File
 import java.io.IOException
 import java.io.RandomAccessFile
 import java.io.Closeable
-import kotlin.math.roundToLong
 
 /** A section's location in the UTF-8 body and in its legacy UTF-16 text representation. */
 data class DocumentSection(
@@ -20,10 +19,9 @@ data class DocumentSection(
 internal class DocumentWriter(private val file: File) : Closeable {
     companion object {
         const val MAX_SECTION_CHARS = 16_384
-        private const val MAX_SECTIONS = 10_000
+        const val MAX_SECTIONS = 10_000
         private const val MAX_SECTION_TITLE = 512
         private const val LANGUAGE_SAMPLE = 4096
-        private const val SECONDS_PER_MINUTE = 60.0
     }
 
     private val output = file.outputStream().buffered()
@@ -80,8 +78,7 @@ internal class DocumentWriter(private val file: File) : Closeable {
             detected,
             sections = entries.toList(),
             stagedBody = if (materialize) null else file,
-            estimatedDuration = if (words == 0) 0 else
-                (words * SECONDS_PER_MINUTE / detected.wpm).roundToLong().coerceAtLeast(1),
+            estimatedDuration = estimatedSeconds(words, detected),
         )
     }
 

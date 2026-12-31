@@ -32,12 +32,13 @@ class PausePacingAndroidTest {
             val voice = Voice(VoiceLanguage.ENGLISH, VoiceLanguage.ENGLISH.voices.first())
             val wav = File(root, "source.wav")
             WavWriter(wav).use { it.append(FloatArray(24000) { .2f }) }
-            clips.pin("article", voice, 0, "Hello.", wav, 1000, PausePacing.LONG, SpeechPause.PARAGRAPH)
+            val speech = ResumeSpeech("Hello.", PausePacing.LONG, SpeechPause.PARAGRAPH)
+            clips.pin("article", voice, speech, PlaybackChunk(0, wav, 1000))
             val dest = File(root, "restored.wav")
-            val restored = clips.restore("article", voice, 0, "Hello.", dest, PausePacing.LONG, SpeechPause.PARAGRAPH)
+            val restored = clips.restore("article", voice, 0, speech, dest)
             assertEquals(1000L, restored)
-            assertNull(clips.restore("article", voice, 0, "Hello.", dest, PausePacing.NORMAL, SpeechPause.PARAGRAPH))
-            assertNull(clips.restore("article", voice, 0, "Hello.", dest, PausePacing.LONG, SpeechPause.SENTENCE))
+            assertNull(clips.restore("article", voice, 0, speech.copy(pacing = PausePacing.NORMAL), dest))
+            assertNull(clips.restore("article", voice, 0, speech.copy(pause = SpeechPause.SENTENCE), dest))
         } finally {
             context.deleteSharedPreferences(preferencesName)
             root.deleteRecursively()
