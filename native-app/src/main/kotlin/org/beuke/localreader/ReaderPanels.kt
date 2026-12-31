@@ -717,6 +717,7 @@ internal fun AddArticleDialog(
     onInput: (String) -> Unit,
     onClear: () -> Unit,
     onBook: () -> Unit,
+    onTranscribe: () -> Unit,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
     onCancel: () -> Unit,
@@ -744,6 +745,9 @@ internal fun AddArticleDialog(
                     }
                     FilledTonalButton(onClick = onBook, modifier = Modifier.fillMaxWidth()) {
                         Text("PDF, EPUB or text file")
+                    }
+                    FilledTonalButton(onClick = onTranscribe, modifier = Modifier.fillMaxWidth()) {
+                        Text("Transcribe audio")
                     }
                 } else {
                     if (mode == "text")

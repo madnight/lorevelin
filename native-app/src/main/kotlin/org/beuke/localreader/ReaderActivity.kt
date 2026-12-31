@@ -505,6 +505,10 @@ class ReaderActivity : ComponentActivity() {
                     largeText = null
                     input = ""
                 },
+                onTranscribe = {
+                    addMode = null
+                    context.startActivity(Intent(context, TranscriptionActivity::class.java))
+                },
                 onBook = {
                     addMode = null
                     bookPicker.launch(arrayOf(

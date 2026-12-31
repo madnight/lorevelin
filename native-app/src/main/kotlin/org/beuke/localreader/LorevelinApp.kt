@@ -2,6 +2,7 @@ package org.beuke.localreader
 
 import android.app.Application
 import android.content.Context
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -23,6 +24,13 @@ data class PlaybackSnapshot(
 /** Composition root for long-lived native services and observable application state. */
 class LorevelinApp : Application() {
     private companion object { const val OLD_PLAN_AGE_MS = 24 * 60 * 60 * 1000L }
+
+    private val transcription = AtomicBoolean(false)
+    val isTranscribing get() = transcription.get()
+
+    /** Prevent overlapping native recognition sessions across activity recreation. */
+    internal fun beginTranscription() = transcription.compareAndSet(false, true)
+    internal fun endTranscription() { transcription.set(false) }
 
     val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     val clips by lazy { ResumeClipStore(this) }

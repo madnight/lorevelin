@@ -1,9 +1,21 @@
 #!/usr/bin/env python3
 """Check all shipped native ELF64 PT_LOAD segments for 16 KiB alignment."""
-import struct,sys,zipfile
+import struct,sys,zipfile,hashlib,json
+from pathlib import Path
 with zipfile.ZipFile(sys.argv[1]) as z:
     libs=[n for n in z.namelist() if n.startswith("lib/") and n.endswith(".so")]
     assert libs,"No native libraries"
+    for abi in ('arm64-v8a', 'x86_64'):
+        prefix = f"lib/{abi}/"
+        expected = [prefix + 'libonnxruntime.so', prefix + 'libonnxruntime4j_jni.so', prefix + 'libsherpa-onnx-jni.so']
+        for name in expected:
+            assert libs.count(name) == 1, ("Missing or duplicate shared speech library", name)
+    native_lock = json.loads(Path(__file__).with_name('stt-native-lock.json').read_text())
+    for path, digest in native_lock.items():
+        assert hashlib.sha256(z.read('lib/' + path)).hexdigest() == digest, ("Unexpected native speech library bytes", path)
+    # The APK must not accidentally include a second vendored/static ORT implementation.
+    assert len([n for n in libs if n.endswith('/libonnxruntime.so')]) == 2, "Unexpected duplicate ONNX Runtime"
+
     for name in libs:
         d=z.read(name)
         assert d[:6]==b"\x7fELF\x02\x01",name

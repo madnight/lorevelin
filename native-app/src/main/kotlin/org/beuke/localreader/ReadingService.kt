@@ -399,6 +399,7 @@ class ReadingService : MediaSessionService() {
         override: Double? = null,
         voiceOverride: String? = null,
     ): MediaSession.MediaItemsWithStartPosition {
+        check(!graph.isTranscribing) { "Finish the current transcription first" }
         check(
             graph.export.state.value !is ExportState.Running &&
                 graph.export.state.value !is ExportState.Saving

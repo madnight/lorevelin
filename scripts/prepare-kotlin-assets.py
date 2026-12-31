@@ -66,3 +66,6 @@ for src in (root/"nano/licenses").iterdir():
     if src.is_file():shutil.copyfile(src,notices/src.name)
 shutil.copyfile(root/"nano/LICENSE-NOTICE.md",notices/"Nano-LICENSE-NOTICE.md")
 shutil.copyfile(root/"LICENSE",notices/"Lorevelin-MIT.txt")
+
+# Stage the single pinned ONNX runtime, Sherpa bridge, and offline speech-recognition assets.
+subprocess.run(["python3", str(root/"scripts/prepare-stt-assets.py")], check=True)

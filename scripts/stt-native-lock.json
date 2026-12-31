@@ -1,0 +1,8 @@
+{
+  "arm64-v8a/libonnxruntime.so": "cdb41e8b7d0e3cb5e000c705e9904979c3b11de6e4614d2e4398e04ae8dcb1bb",
+  "arm64-v8a/libonnxruntime4j_jni.so": "9fcb6da1a9f6e76949a3a4e5902010d67c3db359b6b3e319b7c3b92c5db2e86e",
+  "arm64-v8a/libsherpa-onnx-jni.so": "1df70a2f964d0a5d0ecc91c68fb989c2d3e65a012da20d64e7118994dac49853",
+  "x86_64/libonnxruntime.so": "d2f52d67e8c27c999d13ada4f2edd9b7d8aab5e8cf0afe59c825f01b990ea767",
+  "x86_64/libonnxruntime4j_jni.so": "24c31eeee2d8dc5abb470f032e53ea3c53fc2657dfc2fdfd5f5984a35ea61028",
+  "x86_64/libsherpa-onnx-jni.so": "cb12a3815a347ab7b2f36a9d2fcbd5f328ee2726af841903a699e3f855368b85"
+}
