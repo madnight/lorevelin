@@ -18,7 +18,10 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
     }
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
     buildTypes { debug { applicationIdSuffix = ".preview" } }
     sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("generated/offline-assets"))
     sourceSets["androidTest"].assets.srcDir(layout.buildDirectory.dir("generated/document-test-assets"))

@@ -5,6 +5,8 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -305,7 +307,7 @@ internal fun ReaderFooter(onBatterySettings: (() -> Unit)? = null) {
         }
         if (onBatterySettings != null) {
             Text(
-                "For interrupted screen-off playback, review Android’s battery settings.",
+                "If playback stops when the screen is off, check Android’s battery optimization settings.",
                 color = colors.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall,
                 textAlign = TextAlign.Center,
@@ -318,9 +320,18 @@ internal fun ReaderFooter(onBatterySettings: (() -> Unit)? = null) {
             onDismissRequest = { about = false },
             title = { Text("About Lorevelin") },
             text = {
-                Text(
-                    "Text, OCR, voice synthesis and listening progress remain local. Web content is downloaded only when requested. Original app code: MIT. KittenTTS Nano: Apache 2.0. eSpeak NG: GPL-3.0-or-later. ONNX Runtime: MIT. Full notices and corresponding source are available in the repository."
-                )
+                Column(
+                    Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text("Version ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "Text, OCR, voice synthesis and listening progress remain local. " +
+                            "Web content is downloaded only when requested. Original app code: MIT. " +
+                            "KittenTTS Nano: Apache 2.0. eSpeak NG: GPL-3.0-or-later. " +
+                            "ONNX Runtime: MIT. Full notices and corresponding source are available in the repository."
+                    )
+                }
             },
             confirmButton = { TextButton(onClick = { about = false }) { Text("Close") } },
         )

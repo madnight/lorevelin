@@ -17,6 +17,22 @@ import org.junit.runner.RunWith
 class ComposeReaderTest {
     @get:Rule val compose = createAndroidComposeRule<ReaderActivity>()
 
+    /** Opening About exposes the version declared by the installed APK. */
+    @Test
+    @Suppress("DEPRECATION")
+    fun aboutShowsInstalledVersion() {
+        val context = compose.activity
+        val version = requireNotNull(
+            context.packageManager.getPackageInfo(context.packageName, 0).versionName
+        )
+        compose.onNodeWithTag("LibraryList").performScrollToNode(hasText("About & licenses"))
+        compose.onNodeWithText("About & licenses").performClick()
+        compose.onNodeWithText("About Lorevelin").assertIsDisplayed()
+        compose.onNodeWithText("Version $version").assertIsDisplayed()
+        compose.onNodeWithText("Close").performClick()
+        compose.onNodeWithText("About Lorevelin").assertDoesNotExist()
+    }
+
     @Test
     fun openingLongArticleShowsSavedWindow() {
         val library = compose.activity.graph.library
