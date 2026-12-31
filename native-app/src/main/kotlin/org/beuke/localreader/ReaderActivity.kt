@@ -282,6 +282,17 @@ class ReaderActivity : ComponentActivity() {
                         onFilter = { filter = it },
                         onChoose = ::choose,
                         onDelete = { deleting = it },
+                        onFavorite = { item ->
+                            scope.launch {
+                                try {
+                                    app.library.setFavorite(item.id, !item.favorite)
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } catch (e: Exception) {
+                                    error = e.message ?: "Could not update favorite"
+                                }
+                            }
+                        },
                         onBlocked = { error = "Finish or cancel audio export first." },
                         onToggle = {
                             if (playback.playing) controller?.pause() else controller?.play()

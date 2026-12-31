@@ -29,6 +29,7 @@ data class Article(
     val progress: Double = 0.0,
     val complete: Boolean = false,
     val sections: List<DocumentSection> = emptyList(),
+    val favorite: Boolean = false,
 )
 
 /** Published library snapshot. An empty list is authoritative only after [ready] becomes true. */
@@ -94,6 +95,7 @@ class LibraryStore(
                             put("voice", a.voice)
                             put("progress", a.progress)
                             put("complete", a.complete)
+                            put("favorite", a.favorite)
                             if (a.sections.isNotEmpty()) put("sections", JSONArray().apply {
                                 a.sections.forEach { section ->
                                     put(JSONObject().apply {
@@ -133,6 +135,7 @@ class LibraryStore(
                         ?: 0.0,
                     item.optBoolean("complete"),
                     decodeSections(item.optJSONArray("sections"), bodyFile(id).length()),
+                    item.optBoolean("favorite"),
                 )
             }
         require(articles.map(Article::id).distinct().size == articles.size)
@@ -342,6 +345,21 @@ class LibraryStore(
                             lastId = last,
                         )
                     )
+            }
+        }
+
+    /** Change only the favorite flag under the same lock as playback checkpoints. Missing IDs are ignored. */
+    suspend fun setFavorite(id: String, favorite: Boolean) =
+        withContext(io) {
+            initialize()
+            mutex.withLock {
+                val current = mutable.value
+                val article = current.articles.firstOrNull { it.id == id } ?: return@withLock
+                if (article.favorite != favorite) {
+                    commit(current.copy(articles = current.articles.map {
+                        if (it.id == id) it.copy(favorite = favorite) else it
+                    }))
+                }
             }
         }
 

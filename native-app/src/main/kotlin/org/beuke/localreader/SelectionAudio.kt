@@ -14,34 +14,39 @@ import kotlinx.coroutines.withContext
 /** Transient playback uses the same offline model as the system TTS service, but no library/cache. */
 internal class SelectionAudio(private val engine: NanoEngine) {
     /** Speak bounded, sentence-sized selections sequentially without buffering the entire document. */
-    suspend fun play(text: String, voice: Voice, onSegment: suspend (Int, Int) -> Unit) =
-        withContext(Dispatchers.IO) {
-            require(text.isNotBlank() && text.length <= MAX_SELECTED_TEXT)
-            val plan = ReadingPlan.create(text, voice.language)
-            check(plan.segments.isNotEmpty())
-            val track = createTrack()
-            try {
-                track.play()
-                var written = 0L
-                for ((index, segment) in plan.segments.withIndex()) {
-                    ensureActive()
-                    onSegment(index + 1, plan.segments.size)
-                    engine.synthesizePcm(segment.text, voice, 1f) { pcm, start, end ->
-                        write(track, pcm, start, end)
-                        written += end - start
-                    }
-                }
-                check(written > 0) { "Empty synthesized selection" }
-                drain(track, written)
-            } finally {
-                // In particular, do not allow queued audio to continue after leaving the screen.
+    suspend fun play(
+        text: String, voice: Voice, pacing: PausePacing = PausePacing.NORMAL,
+        onSegment: suspend (Int, Int) -> Unit,
+    ) =
+        engine.withVoiceActivity {
+            withContext(Dispatchers.IO) {
+                require(text.isNotBlank() && text.length <= MAX_SELECTED_TEXT)
+                val plan = ReadingPlan.create(text, voice.language)
+                check(plan.segments.isNotEmpty())
+                val track = createTrack()
                 try {
-                    track.pause()
-                    track.flush()
-                } catch (_: IllegalStateException) {
-                    // A disconnected device may already have invalidated playback.
+                    track.play()
+                    var written = 0L
+                    for ((index, segment) in plan.segments.withIndex()) {
+                        ensureActive()
+                        onSegment(index + 1, plan.segments.size)
+                        engine.synthesizePcm(segment.text, voice, 1f, pacing = pacing) { pcm, start, end ->
+                            write(track, pcm, start, end)
+                            written += end - start
+                        }
+                    }
+                    check(written > 0) { "Empty synthesized selection" }
+                    drain(track, written)
                 } finally {
-                    track.release()
+                    // In particular, do not allow queued audio to continue after leaving the screen.
+                    try {
+                        track.pause()
+                        track.flush()
+                    } catch (_: IllegalStateException) {
+                        // A disconnected device may already have invalidated playback.
+                    } finally {
+                        track.release()
+                    }
                 }
             }
         }

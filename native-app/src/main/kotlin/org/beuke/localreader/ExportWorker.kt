@@ -110,6 +110,7 @@ class ExportWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                         ?: throw IOException("Export article was deleted")
                 documentPlan(store, article, app.cacheDir).use { plan ->
                     val voice = Voice.resolve(inputData.getString("voice"), article.language)
+                    val pacing = PausePacing.decode(inputData.getString("pacing"))
                     val saved =
                         if (
                             checkpoint.baseFile.isFile || File(checkpoint.baseFile.path + ".bak").isFile
@@ -125,7 +126,7 @@ class ExportWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                         for (index in start until total) {
                             ensureActive()
                             app.graph.synthesis.synthesize(
-                                plan.segments[index].text, voice, writer, plan.pauseAfter(index),
+                                plan.segments[index].text, voice, writer, plan.pauseAfter(index), pacing,
                             )
                             val written = writer.checkpointBytes()
                             persist(index + 1, written)

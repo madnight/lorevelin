@@ -125,6 +125,7 @@ internal fun ColumnScope.LibraryPanel(
     onFilter: (Int) -> Unit,
     onChoose: (Article) -> Unit,
     onDelete: (Article) -> Unit,
+    onFavorite: (Article) -> Unit,
     onBlocked: () -> Unit,
     onToggle: () -> Unit,
     onBatterySettings: () -> Unit,
@@ -132,10 +133,7 @@ internal fun ColumnScope.LibraryPanel(
 ) {
     val colors = MaterialTheme.colorScheme
     val playbackSettings by LocalContext.current.graph.playbackPreferences.collectAsStateWithLifecycle()
-    val visible =
-        lib.articles.filter {
-            filter == 0 || filter == 1 && !it.complete || filter == 2 && it.complete
-        }
+    val visible = remember(lib.articles, filter) { libraryArticles(lib.articles, filter) }
     LazyColumn(
         Modifier.weight(1f).fillMaxWidth().testTag("LibraryList"),
         contentPadding = PaddingValues(top = 18.dp, bottom = 28.dp),
@@ -157,7 +155,7 @@ internal fun ColumnScope.LibraryPanel(
         }
         item {
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                listOf("All", "In progress", "Completed").forEachIndexed { index, name ->
+                listOf("All", "In progress", "Completed", "Favorites").forEachIndexed { index, name ->
                     val selected = filter == index
                     Box(
                         Modifier.clip(RoundedCornerShape(12.dp))
@@ -219,20 +217,50 @@ internal fun ColumnScope.LibraryPanel(
         items(visible, key = { it.id }) { a ->
             val n = if (playback.articleId == a.id) playback.progress else a.progress
             val status = if (a.complete) "Completed" else if (n > 0) "In progress" else "Unread"
+            var menuOpen by remember { mutableStateOf(false) }
             OriginalCard(
                 modifier =
                     Modifier.combinedClickable(
                         onClick = { onChoose(a) },
-                        onLongClickLabel = "Remove article",
-                        onLongClick = { if (!blockingExport) onDelete(a) else onBlocked() },
+                        onLongClickLabel = "Article actions",
+                        onLongClick = { menuOpen = true },
                     )
             ) {
-                Text(
-                    a.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        a.title,
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (a.favorite) Text(
+                        "★",
+                        color = colors.primary,
+                        modifier = Modifier.semantics { contentDescription = "Favorite" },
+                    )
+                    Box {
+                        IconButton(
+                            onClick = { menuOpen = true },
+                            modifier = Modifier.semantics { contentDescription = "Article actions" },
+                        ) {
+                            Text("⋮", fontSize = 24.sp)
+                        }
+                        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                            DropdownMenuItem(
+                                text = { Text(if (a.favorite) "Remove from favorites" else "Add to favorites") },
+                                onClick = { menuOpen = false; onFavorite(a) },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Remove article") },
+                                onClick = {
+                                    menuOpen = false
+                                    if (!blockingExport) onDelete(a) else onBlocked()
+                                },
+                            )
+                        }
+                    }
+                }
                 Text(
                     "${articleSource(a)} · ${a.language.title}",
                     style = MaterialTheme.typography.bodySmall,
@@ -309,6 +337,7 @@ internal fun ReaderFooter(onBatterySettings: (() -> Unit)? = null) {
             color = colors.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
+        PausePacingSelector()
         TextButton(onClick = { about = true }) {
             Text("About & licenses", style = MaterialTheme.typography.labelMedium)
         }
@@ -477,6 +506,8 @@ internal fun VoiceSelector(
     onExpanded: (Boolean) -> Unit,
     onVoice: (Voice) -> Unit,
 ) {
+    val preview = rememberVoicePreview()
+    val previewState by preview.state.collectAsStateWithLifecycle()
     Box {
         OutlinedButton(
             onClick = { onExpanded(true) },
@@ -488,13 +519,24 @@ internal fun VoiceSelector(
                 style = MaterialTheme.typography.labelLarge,
             )
         }
-        DropdownMenu(expanded = expanded, onDismissRequest = { onExpanded(false) }) {
+        DropdownMenu(expanded = expanded, onDismissRequest = {
+            preview.stop()
+            onExpanded(false)
+        }) {
+            VoiceSampleError(previewState)
             VoiceLanguage.entries.forEach { lang ->
                 lang.voices.forEach { name ->
-                    DropdownMenuItem(
-                        text = { Text("$name · ${lang.title}") },
-                        onClick = { onVoice(Voice(lang, name)) },
-                    )
+                    val voice = Voice(lang, name)
+                    Row(Modifier.widthIn(max = 320.dp).padding(horizontal = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(onClick = {
+                            preview.stop()
+                            onVoice(voice)
+                        }, modifier = Modifier.weight(1f, fill = false)) {
+                            Text("$name · ${lang.title}")
+                        }
+                        VoiceSampleButton(voice, previewState, preview::toggle)
+                    }
                 }
             }
         }

@@ -111,7 +111,8 @@ class PlaybackServiceTest {
                 close = controller.sendCustomCommand(ReaderCommands.CLOSE, Bundle.EMPTY)
             }
             assertEquals(0, close.get(30, TimeUnit.SECONDS).resultCode)
-            // On-demand reconstruction from persistent lastId and progress.
+            assertTrue("Idle model was not released", runBlocking { context.graph.synthesis.releaseIdleModel() })
+            // On-demand reconstruction from persistent lastId and progress, reopening the model.
             instrumentation.runOnMainSync { controller.play() }
             until("persistent playback resumption") { context.graph.playback.value.playing }
             assertEquals(article.id, context.graph.playback.value.articleId)

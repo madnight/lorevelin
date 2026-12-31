@@ -62,6 +62,7 @@ class ReadingService : MediaSessionService() {
         val article: Article,
         val plan: ReadingPlan,
         val voice: Voice,
+        val pacing: PausePacing,
         val generation: Long,
         var next: Int,
         val files: MutableMap<String, Chunk> = linkedMapOf(),
@@ -297,6 +298,8 @@ class ReadingService : MediaSessionService() {
                     a.plan.segments[index].text,
                     file,
                     duration,
+                    a.pacing,
+                    a.plan.pauseAfter(index),
                 )
             }
         } catch (e: CancellationException) {
@@ -341,13 +344,15 @@ class ReadingService : MediaSessionService() {
                                 index,
                                 a.plan.segments[index].text,
                                 file,
+                                a.pacing,
+                                a.plan.pauseAfter(index),
                             )
                         else null
                     if (cached != null) cached
                     else
                         WavWriter(file, 24_000L * 2 * 180).use { writer ->
                             graph.synthesis.synthesize(
-                                a.plan.segments[index].text, a.voice, writer, a.plan.pauseAfter(index),
+                                a.plan.segments[index].text, a.voice, writer, a.plan.pauseAfter(index), a.pacing,
                             )
                             writer.durationMs.also { require(it > 0) { "Empty synthesized audio" } }
                         }
@@ -422,7 +427,7 @@ class ReadingService : MediaSessionService() {
         val voice = Voice.resolve(voiceOverride ?: article.voice, article.language)
         val p = if (override != null) override else if (article.complete) 0.0 else article.progress
         val seek = plan.seek(p.coerceIn(0.0, 0.999999999))
-        val a = Active(article, plan, voice, ++generation, seek.index + 1)
+        val a = Active(article, plan, voice, PausePreferences.get(this), ++generation, seek.index + 1)
         active = a
         snapshot =
             PlaybackSnapshot(
