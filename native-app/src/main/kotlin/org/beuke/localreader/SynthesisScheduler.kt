@@ -16,7 +16,46 @@ internal class SynthesisScheduler {
     private val normal = ArrayDeque<Ticket>()
     private val interactive = ArrayDeque<Ticket>()
     private var active = false
+    private var activities = 0
     private var interactiveBurst = 0
+
+    /**
+     * Mark an entire caller request busy, including gaps between permits and output backpressure.
+     * The request remains visible even when it is waiting to dispatch its first native call.
+     */
+    suspend fun <T> withActivity(block: suspend () -> T): T {
+        synchronized(lock) { activities++ }
+        return try {
+            currentCoroutineContext().ensureActive()
+            block()
+        } finally {
+            synchronized(lock) { activities-- }
+        }
+    }
+
+    /**
+     * Claim the same exclusive native slot only if the engine is truly idle; never enqueue
+     * reclamation behind synthesis or interrupt a request waiting for its next PCM part.
+     */
+    suspend fun tryWithIdlePermit(block: suspend () -> Unit): Boolean {
+        val ticket = Ticket(SynthesisPriority.NORMAL)
+        val granted = synchronized(lock) {
+            if (active || activities != 0 || hasWaiters()) false
+            else {
+                active = true
+                ticket.granted = true
+                true
+            }
+        }
+        if (!granted) return false
+        try {
+            currentCoroutineContext().ensureActive()
+            block()
+        } finally {
+            finish(ticket)
+        }
+        return true
+    }
 
     /** Acquire one native-call slot; always release it on completion, failure or cancellation. */
     suspend fun <T> withPermit(priority: SynthesisPriority, block: suspend () -> T): T {
@@ -78,6 +117,9 @@ internal class SynthesisScheduler {
         if (next == null) interactiveBurst = 0 else next.granted = true
         return next
     }
+
+    /** Called under the monitor. */
+    private fun hasWaiters() = normal.isNotEmpty() || interactive.isNotEmpty()
 
     private fun queue(priority: SynthesisPriority) =
         if (priority == SynthesisPriority.SYSTEM_TTS) interactive else normal

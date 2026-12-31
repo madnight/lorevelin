@@ -136,4 +136,11 @@ if [[ "${SOAK_MINUTES:-0}" == "0" ]]; then
     timeout 240 adb shell am instrument -w -r -e class org.beuke.localreader.IdleSoakTest -e soakMinutes 1 org.beuke.localreader.preview.test/androidx.test.runner.AndroidJUnitRunner | tee native-short-idle.txt
     grep -q 'OK (' native-short-idle.txt
     ! grep -q 'FAILURES!!!' native-short-idle.txt
+    # Measure idle release and cold reactivation on the same installed offline APK.
+    adb logcat -c
+    timeout 180 adb shell am instrument -w -r -e class 'org.beuke.localreader.TtsBenchmarkTest#benchmarkIdleMemoryAndReactivation' -e benchmarkIdleMemory true org.beuke.localreader.preview.test/androidx.test.runner.AndroidJUnitRunner | tee native-idle-memory.txt
+    grep -q 'OK (' native-idle-memory.txt
+    ! grep -q 'FAILURES!!!' native-idle-memory.txt
+    adb logcat -d -s LorevelinBenchmark | tee native-idle-memory-metrics.txt
+    grep -q 'IDLE_RESULT' native-idle-memory-metrics.txt
 fi

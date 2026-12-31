@@ -2,6 +2,7 @@ package org.beuke.localreader
 
 import android.app.Application
 import android.content.Context
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -24,12 +25,22 @@ data class PlaybackSnapshot(
 class LorevelinApp : Application() {
     private companion object { const val OLD_PLAN_AGE_MS = 24 * 60 * 60 * 1000L }
 
+    private val transcription = AtomicBoolean(false)
+    val isTranscribing get() = transcription.get()
+
+    /** Prevent overlapping native recognition sessions across activity recreation. */
+    internal fun beginTranscription() = transcription.compareAndSet(false, true)
+    internal fun endTranscription() { transcription.set(false) }
+
     val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     val clips by lazy { ResumeClipStore(this) }
     val library by lazy { LibraryStore(this, resumeClips = clips) }
-    val synthesis by lazy { NanoEngine(this) }
+    private val synthesisDelegate = lazy { NanoEngine(this) }
+    val synthesis by synthesisDelegate
+    internal val voicePreviewAudio by lazy { VoicePreviewAudio(this) }
     val imports by lazy { ImportManager(this, library, applicationScope) }
-    val export by lazy { ExportManager(this, applicationScope) }
+    private val exportDelegate = lazy { ExportManager(this, applicationScope) }
+    val export by exportDelegate
     private val playbackMutable = MutableStateFlow(PlaybackSnapshot())
     val playback = playbackMutable.asStateFlow()
     private val preferencesMutable = MutableStateFlow(PlaybackPreferences())
@@ -62,6 +73,40 @@ class LorevelinApp : Application() {
             }?.forEach { it.delete() }
         }
         openLibrary()
+    }
+
+    /**
+     * React only to actual memory-pressure callbacks, not routine UI hiding or an arbitrary idle
+     * timer. Android may omit these legacy callbacks on newer releases; no timer is substituted.
+     */
+    @Suppress("DEPRECATION")
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_BACKGROUND) reclaimIdleVoice()
+    }
+
+    @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
+    override fun onLowMemory() {
+        super.onLowMemory()
+        reclaimIdleVoice()
+    }
+
+    /** Playback/export can be active even in a gap between native calls. Keep that session warm. */
+    private fun reclaimIdleVoice() {
+        if (!synthesisDelegate.isInitialized()) return
+        val playing = playback.value
+        val exporting = exportDelegate.isInitialized() &&
+            export.state.value.let { it is ExportState.Running || it is ExportState.Saving }
+        if (playing.playing || playing.loading || exporting) return
+        applicationScope.launch {
+            try {
+                synthesis.releaseIdleModel()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                android.util.Log.w("LorevelinMemory", "Could not release idle voice cache", e)
+            }
+        }
     }
 
     /** Start or retry initialization without overlapping another startup job. */

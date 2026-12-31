@@ -2,6 +2,7 @@ package org.beuke.localreader
 
 import android.speech.tts.SynthesisCallback
 import android.speech.tts.TextToSpeech
+import androidx.media3.common.util.UnstableApi
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlinx.coroutines.CancellationException
@@ -10,7 +11,15 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 
+/** Immutable settings snapshot from one Android synthesis request. */
+internal data class SystemTtsSettings(
+    val speechRate: Int,
+    val speechPitch: Int = 100,
+    val pacing: PausePacing = PausePacing.NORMAL,
+)
+
 /** Bridge the shared model worker to Android's synchronous TTS callback. */
+@UnstableApi
 internal class SystemTtsAudio(private val engine: NanoEngine) {
     private data class AudioChunk(val bytes: ByteArray, val range: TtsRange?)
 
@@ -22,48 +31,56 @@ internal class SystemTtsAudio(private val engine: NanoEngine) {
     suspend fun stream(
         text: String,
         voice: Voice,
-        speechRate: Int,
+        settings: SystemTtsSettings,
         bufferSize: Int,
         callback: SynthesisCallback,
-    ) = coroutineScope {
-        require(bufferSize >= Short.SIZE_BYTES && bufferSize % Short.SIZE_BYTES == 0)
-        val audio = Channel<AudioChunk>(1)
-        val rate = (speechRate / RATE_PERCENT).coerceIn(MIN_RATE, MAX_RATE)
-        launch {
-            try {
-                for (range in SystemTtsRanges.create(text, voice.language)) {
-                    ensureActive()
-                    var marker: TtsRange? = range
-                    engine.synthesizePcm(range.text, voice, rate, SynthesisPriority.SYSTEM_TTS) { pcm, start, end ->
-                        if (start < end) {
-                            sendPcm(audio, pcm, start until end, bufferSize, marker)
-                            marker = null
+    ) = engine.withVoiceActivity {
+        coroutineScope {
+            require(bufferSize >= Short.SIZE_BYTES && bufferSize % Short.SIZE_BYTES == 0)
+            val audio = Channel<AudioChunk>(1)
+            val rate = (settings.speechRate / RATE_PERCENT).coerceIn(MIN_RATE, MAX_RATE)
+            launch {
+                try {
+                    for (range in SystemTtsRanges.create(text, voice.language)) {
+                        ensureActive()
+                        var marker: TtsRange? = range
+                        SystemTtsPitch(settings.speechPitch, bufferSize).use { pitch ->
+                            val emit: suspend (ByteArray) -> Unit = { bytes ->
+                                audio.send(AudioChunk(bytes, marker))
+                                marker = null
+                            }
+                            engine.synthesizePcm(
+                                range.text, voice, rate, SynthesisPriority.SYSTEM_TTS, pacing = settings.pacing,
+                            ) { pcm, start, end ->
+                                if (start < end) sendPcm(pitch, pcm, start until end, bufferSize, emit)
+                            }
+                            pitch.finish(emit)
                         }
                     }
+                } finally {
+                    audio.close()
                 }
-            } finally {
-                audio.close()
             }
-        }
-        var frames = 0
-        for (chunk in audio) {
-            ensureActive()
-            // The marker is relative to the utterance, not to the current native model call.
-            chunk.range?.let { callback.rangeStart(frames, it.start, it.end) }
-            ensureActive()
-            if (callback.audioAvailable(chunk.bytes, 0, chunk.bytes.size) != TextToSpeech.SUCCESS)
-                throw CancellationException("Android stopped consuming audio")
-            frames = Math.addExact(frames, chunk.bytes.size / Short.SIZE_BYTES)
+            var frames = 0
+            for (chunk in audio) {
+                ensureActive()
+                // The marker is relative to the utterance, not to the current native model call.
+                chunk.range?.let { callback.rangeStart(frames, it.start, it.end) }
+                ensureActive()
+                if (callback.audioAvailable(chunk.bytes, 0, chunk.bytes.size) != TextToSpeech.SUCCESS)
+                    throw CancellationException("Android stopped consuming audio")
+                frames = Math.addExact(frames, chunk.bytes.size / Short.SIZE_BYTES)
+            }
         }
     }
 
     /** Convert each bounded PCM slice to the little-endian signed 16-bit format Android expects. */
     private suspend fun sendPcm(
-        audio: Channel<AudioChunk>,
+        pitch: SystemTtsPitch,
         pcm: FloatArray,
         bounds: IntRange,
         bufferSize: Int,
-        range: TtsRange?,
+        emit: suspend (ByteArray) -> Unit,
     ) {
         val start = bounds.first
         val end = bounds.last + 1
@@ -74,7 +91,7 @@ internal class SystemTtsAudio(private val engine: NanoEngine) {
             repeat(count) { i ->
                 bytes.putShort(pcm[offset + i].toPcm16())
             }
-            audio.send(AudioChunk(bytes.array(), if (offset == start) range else null))
+            pitch.accept(bytes.array(), emit)
             offset += count
         }
     }

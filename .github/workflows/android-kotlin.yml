@@ -8,7 +8,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: kotlin-android-${{ github.ref }}-${{ (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[idle-soak]')) && github.sha || 'fast' }}
+  group: kotlin-android-${{ github.ref }}-${{ (github.event_name == 'workflow_dispatch' || (contains(github.event.head_commit.message, '[idle-soak]') || contains(github.event.pull_request.title, '[idle-soak]'))) && github.sha || 'fast' }}
   cancel-in-progress: false
 jobs:
   build:
@@ -131,7 +131,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
   idle-soak:
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[idle-soak]')
+    if: github.event_name == 'workflow_dispatch' || (contains(github.event.head_commit.message, '[idle-soak]') || contains(github.event.pull_request.title, '[idle-soak]'))
     needs: [build, native-integration]
     runs-on: ubuntu-24.04
     timeout-minutes: 95

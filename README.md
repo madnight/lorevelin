@@ -20,10 +20,11 @@ Lorevelin can also act as an [Android system text-to-speech engine](docs/system-
   reconstructs reading order, columns, and page margins; local English/German OCR handles scans.
 - Chapter and PDF-page navigation, with a disk-backed index for document playback and export.
 - Android Share/Open With and literal read-aloud from compatible text-selection menus.
-- A local library with reading progress, completion, estimated total and elapsed listening times, and long-press deletion.
-- 37 offline Kitten Nano voices in English, German, Spanish, Italian, Brazilian Portuguese, Russian, Hindi and French.
+- A local library with reading progress, completion, estimated total and elapsed listening times, favorites (pinned first and filterable), and a long-press article menu.
+- 37 offline Kitten Nano voices in English, German, Spanish, Italian, Brazilian Portuguese, Russian, Hindi and French. Preview any bundled voice offline before selecting it.
 - Native streaming playback with a foreground Android media session, progress checkpoints, media controls, audio focus and playback resumption.
-- Adjustable playback speed, service-owned sleep timer, multilingual speech normalization and natural paragraph pauses.
+- Adjustable playback speed, service-owned sleep timer, multilingual speech normalization and configurable short, normal or long punctuation pauses.
+- Offline speech-to-text: local microphone recording and audio-file transcription, with explicit saving into the reader library.
 - Incremental, checkpointed foreground WAV export with progress, cancel and Android Save As.
 - Android system light/dark theme, bounded reader text window and a user-controlled battery-settings link.
 
@@ -48,7 +49,7 @@ adb install -r native-app/build/outputs/apk/debug/native-app-debug.apk
 Android 8 or later on a 64-bit ARM / x86_64 device is supported by the native app manifest;
 installed-app verification runs on Android 15. Physical-device validation is still required.
 English in the native version uses Nano/eSpeak instead of the original Mesmer frontend.
-No remote TTS, OCR or model-download service is needed.
+No remote TTS, OCR, transcription or model-download service is needed.
 
 ## Native Android interface
 
@@ -65,7 +66,7 @@ Screenshots from the Android 15 emulator integration tests of the native Jetpack
   page/chapter boundaries are recorded on disk; playback and export use a temporary segment index
   with bounded per-section processing. The existing document input limits remain in place.
 - Text selection is read transiently without creating a library entry or fetching a selected URL.
-- One active language model and bounded audio segments keep long-document memory usage manageable.
+- One active language model and bounded audio segments keep long-document memory usage manageable. Idle model sessions can be reclaimed under memory pressure without disturbing active speech or the resume clip; see [idle model lifecycle](docs/idle-voice-memory.md).
 - Playback runs independently of the visible activity. Android/OEM battery restrictions or force-stop can still interrupt playback; persisted progress provides recovery.
 - Preview installs coexist with older production APKs. In-place upgrades require the same package and signing certificate. Preserve important content before removing an older installation. Preview and production libraries are separate.
 
@@ -74,9 +75,9 @@ The native CI builds the app and instrumentation package, runs JVM regressions,
 verifies APK signatures and 16 KiB ELF alignment, then runs installed-app offline
 tests for actual Nano PCM, import/OCR, storage migration, Compose UI, media controls and resumption.
 The system TTS engine prioritizes interactive platform requests at native part boundaries,
-without loading a second resident model, and reports original UTF-16 text ranges to clients.
+without loading a second resident model, and reports original UTF-16 text ranges to clients. System speech-rate and pitch requests are independent; Media3 Sonic processes non-neutral pitch in bounded PCM buffers.
 The [real-document regression suite](docs/document-test-fixtures.md) exercises three EPUBs and three PDFs (including full Moby-Dick editions and a versioned arXiv paper) in regular Android CI.
-Physical Bluetooth output, OEM battery policies and extended idle recovery remain target-device checks.
+CI also exercises local voice previews, favorites persistence, pause pacing, pitch and model reactivation. It records idle/released/reactivated PSS and first-PCM latency. An hour-long idle soak can be requested with workflow dispatch or a pull request title containing [idle-soak]. Physical Bluetooth output and OEM battery policies remain target-device checks.
 The [pre-migration source and CI](https://github.com/madnight/lorevelin/tree/a25b71e52e10167a31d3f94c0329330354a581fd)
 remain available in Git history.
 
@@ -111,7 +112,7 @@ Android 15 (API 35, x86_64), 2 virtual CPU cores, 3072 MiB configured RAM, accel
 ## License
 Original Lorevelin application code is MIT. Native eSpeak NG and its glue are distributed
 with the GPL-3.0-or-later component; the combined multilingual build is not MIT-only.
-Model and runtime licenses are recorded in [Nano notices](nano/LICENSE-NOTICE.md). Adapted PDF layout code retains the [Kanti Voice Apache-2.0 notice](docs/third-party/kanti-NOTICE) and [license](docs/third-party/kanti-LICENSE).
+Model and runtime licenses are recorded in [Nano notices](nano/LICENSE-NOTICE.md) and [STT notices](docs/third-party/STT-NOTICE.md). Adapted PDF layout code retains the [Kanti Voice Apache-2.0 notice](docs/third-party/kanti-NOTICE) and [license](docs/third-party/kanti-LICENSE).
 All corresponding eSpeak sources and build scripts are pinned and freely available.
 
 ## Developer API documentation

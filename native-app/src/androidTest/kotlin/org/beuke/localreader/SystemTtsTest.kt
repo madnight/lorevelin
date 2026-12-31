@@ -10,6 +10,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.nio.ShortBuffer
 import java.util.Locale
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -63,6 +64,25 @@ class SystemTtsTest {
         }
     }
 
+    /** Releasing the idle cached model must not invalidate an already connected Android client. */
+    @Test
+    fun systemEngineReopensAfterIdleRelease() = withEngine { engine ->
+        val voice = engine.voices.single { it.name == "nano:en:eleanor" }
+        assertEquals(TextToSpeech.SUCCESS, engine.setVoice(voice))
+        val first = File.createTempFile("tts-before-release-", ".wav", context.cacheDir)
+        val next = File.createTempFile("tts-after-release-", ".wav", context.cacheDir)
+        try {
+            synthesize(engine, "The model is loaded and producing audio.", first)
+            assertNonSilentWav(first)
+            assertTrue(kotlinx.coroutines.runBlocking { context.graph.synthesis.releaseIdleModel() })
+            synthesize(engine, "The same client can read after memory reclamation.", next)
+            assertNonSilentWav(next)
+        } finally {
+            first.delete()
+            next.delete()
+        }
+    }
+
     /** Android's public speak API must report source ranges, not normalized-string offsets. */
     @Test
     fun systemEngineReportsRangesWithoutChangingLibrary() = withEngine { engine ->
@@ -77,6 +97,7 @@ class SystemTtsTest {
         val text = "  A quiet room.  A quiet room.\nThe reading continues. $privateMarker."
         val expected = SystemTtsRanges.create(text, VoiceLanguage.ENGLISH).map { it.start to it.end }
         val events = java.util.Collections.synchronizedList(mutableListOf<Pair<Int, Int>>())
+        val frames = java.util.Collections.synchronizedList(mutableListOf<Int>())
         val finished = CountDownLatch(1)
         val success = AtomicInteger(TextToSpeech.ERROR)
         engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
@@ -91,12 +112,15 @@ class SystemTtsTest {
             }
             override fun onRangeStart(utteranceId: String?, start: Int, end: Int, frame: Int) {
                 events.add(start to end)
+                frames.add(frame)
             }
         })
+        assertEquals(TextToSpeech.SUCCESS, engine.setPitch(1.25f))
         assertEquals(TextToSpeech.SUCCESS, engine.speak(text, TextToSpeech.QUEUE_FLUSH, Bundle(), "ranges"))
         assertTrue("Range playback did not finish", finished.await(TIMEOUT_SECONDS, TimeUnit.SECONDS))
         assertEquals(TextToSpeech.SUCCESS, success.get())
         assertEquals(expected, events.toList())
+        assertTrue("Pitched range markers must advance", frames.zipWithNext().all { (a, b) -> b > a })
         assertEquals(before, context.graph.library.state.value)
         // Inspect only this disposable instrumentation process's logs, using synthetic text.
         // Never copy external requests or library content into the test output.
@@ -116,6 +140,7 @@ class SystemTtsTest {
         val faster = File.createTempFile("tts-faster-", ".wav", context.cacheDir)
         try {
             val text = "This is a test of the speech rate. The same words should take less time."
+            assertEquals(TextToSpeech.SUCCESS, engine.setPitch(1.25f))
             assertEquals(TextToSpeech.SUCCESS, engine.setSpeechRate(1f))
             synthesize(engine, text, normal)
             assertEquals(TextToSpeech.SUCCESS, engine.setSpeechRate(1.5f))
@@ -128,6 +153,81 @@ class SystemTtsTest {
             normal.delete()
             faster.delete()
         }
+    }
+
+    /** Public system TTS pitch changes actual speech characteristics, not just metadata. */
+    @Test
+    fun systemEngineHonorsPitchWithoutChangingDuration() = withEngine { engine ->
+        val voice = engine.voices.single { it.name == "nano:en:eleanor" }
+        assertEquals(TextToSpeech.SUCCESS, engine.setVoice(voice))
+        val normal = File.createTempFile("tts-neutral-", ".wav", context.cacheDir)
+        val higher = File.createTempFile("tts-higher-", ".wav", context.cacheDir)
+        try {
+            val text = "The audio reading stays smooth. We hear the same words with a higher voice."
+            assertEquals(TextToSpeech.SUCCESS, engine.setPitch(1f))
+            synthesize(engine, text, normal)
+            assertEquals(TextToSpeech.SUCCESS, engine.setPitch(1.5f))
+            synthesize(engine, text, higher)
+            assertNonSilentWav(normal)
+            assertNonSilentWav(higher)
+            assertTrue("Pitch changed duration excessively: ${normal.length()} vs ${higher.length()}",
+                kotlin.math.abs(higher.length() - normal.length()) < normal.length() / 10)
+            val neutralF0 = medianVoicedPitch(normal)
+            val higherF0 = medianVoicedPitch(higher)
+            assertTrue("Expected a detectable rise in speech pitch: $neutralF0 vs $higherF0",
+                higherF0 > neutralF0 * 1.1)
+        } finally {
+            normal.delete()
+            higher.delete()
+        }
+    }
+
+    /**
+     * Estimate median fundamental frequency over voiced windows using normalized autocorrelation.
+     * Reject silence and weak periodicity; choose the first strong local peak to avoid octaves.
+     * This covers a short synthetic utterance only, not unbounded library content.
+     */
+    private fun medianVoicedPitch(file: File): Double {
+        val samples = ByteBuffer.wrap(file.readBytes()).order(ByteOrder.LITTLE_ENDIAN).apply {
+            position(44)
+        }.slice().order(ByteOrder.LITTLE_ENDIAN).asShortBuffer()
+        val estimates = (0 until samples.limit() - PITCH_WINDOW - PITCH_MAX_LAG step PITCH_WINDOW)
+            .mapNotNull { start -> voicedPitch(samples, start) }
+        assertTrue("Not enough voiced speech windows", estimates.size >= 5)
+        return estimates.sorted()[estimates.size / 2]
+    }
+
+    /** Reject silent and weakly periodic windows, retaining the first strong local peak. */
+    private fun voicedPitch(samples: ShortBuffer, start: Int): Double? {
+        val energy = (0 until PITCH_WINDOW).sumOf { samples[start + it].toDouble().let { n -> n * n } }
+        if (energy / PITCH_WINDOW < 200.0 * 200.0) return null
+        val scores = DoubleArray(PITCH_MAX_LAG + 1)
+        for (lag in PITCH_MIN_LAG..PITCH_MAX_LAG) {
+            scores[lag] = normalizedCorrelation(samples, start, lag, energy)
+        }
+        return firstStrongPeak(scores)?.let { 24_000.0 / it }
+    }
+
+    /** Choose the first strong local autocorrelation peak rather than a later harmonic. */
+    private fun firstStrongPeak(scores: DoubleArray): Int? {
+        val strongest = scores.max()
+        return if (strongest < 0.78) null else
+            (PITCH_MIN_LAG + 1 until PITCH_MAX_LAG).firstOrNull {
+                scores[it] >= strongest * 0.96 && scores[it] >= scores[it - 1] && scores[it] >= scores[it + 1]
+            }
+    }
+
+    /** Compare a voiced window with its delayed copy, normalized for amplitude differences. */
+    private fun normalizedCorrelation(samples: ShortBuffer, start: Int, lag: Int, energy: Double): Double {
+        var dot = 0.0
+        var delayedEnergy = 0.0
+        for (i in 0 until PITCH_WINDOW) {
+            val a = samples[start + i].toDouble()
+            val b = samples[start + i + lag].toDouble()
+            dot += a * b
+            delayedEnergy += b * b
+        }
+        return if (delayedEnergy > 0) dot / kotlin.math.sqrt(energy * delayedEnergy) else 0.0
     }
 
     /** The preference is used by clients that select only a language. */
@@ -151,6 +251,7 @@ class SystemTtsTest {
     fun systemEngineStopsAndResumesSynthesis() = withEngine { engine ->
         val voice = engine.voices.single { it.name == "nano:en:eleanor" }
         assertEquals(TextToSpeech.SUCCESS, engine.setVoice(voice))
+        assertEquals(TextToSpeech.SUCCESS, engine.setPitch(0.75f))
         val interrupted = File.createTempFile("tts-interrupted-", ".wav", context.cacheDir)
         val next = File.createTempFile("tts-next-", ".wav", context.cacheDir)
         try {
@@ -236,6 +337,9 @@ class SystemTtsTest {
     }
 
     private companion object {
+        const val PITCH_WINDOW = 720
+        const val PITCH_MIN_LAG = 40
+        const val PITCH_MAX_LAG = 320
         const val TIMEOUT_SECONDS = 90L
         const val LONG_SENTENCES = 30
         const val MIN_WAV_BYTES = 2400

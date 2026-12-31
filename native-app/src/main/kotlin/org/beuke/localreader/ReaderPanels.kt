@@ -126,7 +126,7 @@ private fun OriginalCard(
     }
 }
 
-/** Render the original library cards, filters and footer, retaining long-press removal. */
+/** Render the original library cards, filters and footer, retaining long-press article actions. */
 @OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun ColumnScope.LibraryPanel(
@@ -138,6 +138,7 @@ internal fun ColumnScope.LibraryPanel(
     onFilter: (Int) -> Unit,
     onChoose: (Article) -> Unit,
     onDelete: (Article) -> Unit,
+    onFavorite: (Article) -> Unit,
     onBlocked: () -> Unit,
     onToggle: () -> Unit,
     onBatterySettings: () -> Unit,
@@ -145,82 +146,17 @@ internal fun ColumnScope.LibraryPanel(
 ) {
     val colors = MaterialTheme.colorScheme
     val playbackSettings by LocalContext.current.graph.playbackPreferences.collectAsStateWithLifecycle()
-    val visible =
-        lib.articles.filter {
-            filter == 0 || filter == 1 && !it.complete || filter == 2 && it.complete
-        }
+    val visible = remember(lib.articles, filter) { libraryArticles(lib.articles, filter) }
     LazyColumn(
         Modifier.weight(1f).fillMaxWidth().testTag("LibraryList"),
         contentPadding = PaddingValues(top = 18.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item {
-            Row(
-                Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text("Your library", style = MaterialTheme.typography.headlineSmall)
-                Text(
-                    "${lib.articles.size} ${if(lib.articles.size==1)"article" else "articles"}",
-                    color = colors.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
-        }
-        item {
-            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                listOf("All", "In progress", "Completed").forEachIndexed { index, name ->
-                    val selected = filter == index
-                    Box(
-                        Modifier.clip(RoundedCornerShape(12.dp))
-                            .background(
-                                if (selected) colors.secondaryContainer
-                                else androidx.compose.ui.graphics.Color.Transparent
-                            )
-                            .selectable(
-                                selected = selected,
-                                role = Role.Tab,
-                                onClick = { onFilter(index) },
-                            )
-                            .heightIn(min = 44.dp)
-                            .padding(horizontal = 10.dp, vertical = 8.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            name,
-                            style = MaterialTheme.typography.labelLarge,
-                            color = if (selected) colors.primary else colors.onSurfaceVariant,
-                            maxLines = 1,
-                        )
-                    }
-                }
-            }
-        }
+        item { LibraryHeading(lib.articles.size) }
+        item { LibraryFilters(filter, onFilter) }
         if (!lib.ready && startupError == null) item { CircularProgressIndicator() }
         else if (lib.ready && lib.articles.isEmpty())
-            item {
-                Column(
-                    Modifier.fillMaxWidth().padding(vertical = 28.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text("▤", fontSize = 44.sp, color = colors.primary)
-                    Text(
-                        "Make time for reading.",
-                        style = MaterialTheme.typography.headlineSmall,
-                        textAlign = TextAlign.Center,
-                    )
-                    Text(
-                        "Add a Wikipedia article, webpage, PDF, EPUB or your own text. Narration stays on your device.",
-                        color = colors.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(vertical = 12.dp),
-                    )
-                    Button(onClick = onAdd, enabled = !blockingExport) {
-                        Text("Add your first article")
-                    }
-                }
-            }
+            item { EmptyLibrary(blockingExport, onAdd) }
         else if (visible.isEmpty())
             item {
                 Text(
@@ -230,63 +166,14 @@ internal fun ColumnScope.LibraryPanel(
                 )
             }
         items(visible, key = { it.id }) { a ->
-            val n = if (playback.articleId == a.id) playback.progress else a.progress
-            val status = if (a.complete) "Completed" else if (n > 0) "In progress" else "Unread"
-            OriginalCard(
-                modifier =
-                    Modifier.combinedClickable(
-                        onClick = { onChoose(a) },
-                        onLongClickLabel = "Remove article",
-                        onLongClick = { if (!blockingExport) onDelete(a) else onBlocked() },
-                    )
-            ) {
-                Text(
-                    a.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    "${articleSource(a)} · ${a.language.title}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    "${clock(adjustedListeningSeconds(a.seconds, playbackSettings.speed))} total",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = colors.onSurfaceVariant,
-                )
-                Box(
-                    Modifier.fillMaxWidth()
-                        .padding(top = 10.dp)
-                        .height(6.dp)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(colors.outlineVariant)
-                ) {
-                    Box(
-                        Modifier.fillMaxWidth(n.toFloat().coerceIn(0f, 1f))
-                            .fillMaxHeight()
-                            .background(colors.primary)
-                    )
-                }
-                Row(
-                    Modifier.fillMaxWidth().padding(top = 6.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text(
-                        status,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = colors.onSurfaceVariant,
-                    )
-                    Text(
-                        "${(n * PERCENT_SCALE).roundToInt()}%",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = colors.onSurfaceVariant,
-                    )
-                }
-            }
+            LibraryArticleCard(
+                a,
+                if (playback.articleId == a.id) playback.progress else a.progress,
+                playbackSettings.speed,
+                onChoose,
+                onFavorite,
+                onDelete = { if (!blockingExport) onDelete(it) else onBlocked() },
+            )
         }
         if (playback.articleId != null)
             item {
@@ -307,6 +194,199 @@ internal fun ColumnScope.LibraryPanel(
     }
 }
 
+/** Display the number of stored articles independently of the current filter. */
+@Composable
+private fun LibraryHeading(count: Int) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text("Your library", style = MaterialTheme.typography.headlineSmall)
+        Text(
+            "${count} ${if(count==1)"article" else "articles"}",
+            color = colors.onSurfaceVariant,
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
+}
+
+/** Display the existing selection tabs without changing the saved filter index. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun LibraryFilters(filter: Int, onFilter: (Int) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        listOf("All", "In progress", "Completed", "Favorites").forEachIndexed { index, name ->
+            val selected = filter == index
+            Box(
+                Modifier.clip(RoundedCornerShape(12.dp))
+                    .background(
+                        if (selected) colors.secondaryContainer
+                        else androidx.compose.ui.graphics.Color.Transparent
+                    )
+                    .selectable(
+                        selected = selected,
+                        role = Role.Tab,
+                        onClick = { onFilter(index) },
+                    )
+                    .heightIn(min = 44.dp)
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    name,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (selected) colors.primary else colors.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+/** Display the initial empty-library invitation. */
+@Composable
+private fun EmptyLibrary(blockingExport: Boolean, onAdd: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        Modifier.fillMaxWidth().padding(vertical = 28.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text("▤", fontSize = 44.sp, color = colors.primary)
+        Text(
+            "Make time for reading.",
+            style = MaterialTheme.typography.headlineSmall,
+            textAlign = TextAlign.Center,
+        )
+        Text(
+            "Add a Wikipedia article, webpage, PDF, EPUB or your own text. Narration stays on your device.",
+            color = colors.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(vertical = 12.dp),
+        )
+        Button(onClick = onAdd, enabled = !blockingExport) {
+            Text("Add your first article")
+        }
+    }
+}
+
+/** Render one stable-key article card and its independent playback and menu state. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun LibraryArticleCard(
+    a: Article,
+    n: Double,
+    speed: Float,
+    onChoose: (Article) -> Unit,
+    onFavorite: (Article) -> Unit,
+    onDelete: (Article) -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val status = if (a.complete) "Completed" else if (n > 0) "In progress" else "Unread"
+    var menuOpen by remember { mutableStateOf(false) }
+    OriginalCard(
+        modifier =
+            Modifier.combinedClickable(
+                onClick = { onChoose(a) },
+                onLongClickLabel = "Article actions",
+                onLongClick = { menuOpen = true },
+            )
+    ) {
+        LibraryCardTitle(
+            a, menuOpen, { menuOpen = it }, onFavorite, onDelete,
+        )
+        Text(
+            "${articleSource(a)} · ${a.language.title}",
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            "${clock(adjustedListeningSeconds(a.seconds, speed))} total",
+            style = MaterialTheme.typography.labelMedium,
+            color = colors.onSurfaceVariant,
+        )
+        Box(
+            Modifier.fillMaxWidth()
+                .padding(top = 10.dp)
+                .height(6.dp)
+                .clip(RoundedCornerShape(6.dp))
+                .background(colors.outlineVariant)
+        ) {
+            Box(
+                Modifier.fillMaxWidth(n.toFloat().coerceIn(0f, 1f))
+                    .fillMaxHeight()
+                    .background(colors.primary)
+            )
+        }
+        Row(
+            Modifier.fillMaxWidth().padding(top = 6.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                status,
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.onSurfaceVariant,
+            )
+            Text(
+                "${(n * PERCENT_SCALE).roundToInt()}%",
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+/** Keep the menu anchored to the accessible action button and share it with long press. */
+@Composable
+private fun LibraryCardTitle(
+    a: Article,
+    menuOpen: Boolean,
+    onMenuOpen: (Boolean) -> Unit,
+    onFavorite: (Article) -> Unit,
+    onDelete: (Article) -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            a.title,
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.titleMedium,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (a.favorite) Text(
+            "★",
+            color = colors.primary,
+            modifier = Modifier.semantics { contentDescription = "Favorite" },
+        )
+        Box {
+            IconButton(
+                onClick = { onMenuOpen(true) },
+                modifier = Modifier.semantics { contentDescription = "Article actions" },
+            ) {
+                Text("⋮", fontSize = 24.sp)
+            }
+            DropdownMenu(expanded = menuOpen, onDismissRequest = { onMenuOpen(false) }) {
+                DropdownMenuItem(
+                    text = { Text(if (a.favorite) "Remove from favorites" else "Add to favorites") },
+                    onClick = { onMenuOpen(false); onFavorite(a) },
+                )
+                DropdownMenuItem(
+                    text = { Text("Remove article") },
+                    onClick = {
+                        onMenuOpen(false)
+                        onDelete(a)
+                    },
+                )
+            }
+        }
+    }
+}
+
 /** Show the original privacy footer with accurate native engine and license information. */
 @Composable
 internal fun ReaderFooter(onBatterySettings: (() -> Unit)? = null) {
@@ -322,6 +402,7 @@ internal fun ReaderFooter(onBatterySettings: (() -> Unit)? = null) {
             color = colors.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
+        PausePacingSelector()
         TextButton(onClick = { about = true }) {
             Text("About & licenses", style = MaterialTheme.typography.labelMedium)
         }
@@ -489,6 +570,8 @@ internal fun VoiceSelector(
     onExpanded: (Boolean) -> Unit,
     onVoice: (Voice) -> Unit,
 ) {
+    val preview = rememberVoicePreview()
+    val previewState by preview.state.collectAsStateWithLifecycle()
     Box {
         OutlinedButton(
             onClick = { onExpanded(true) },
@@ -500,13 +583,24 @@ internal fun VoiceSelector(
                 style = MaterialTheme.typography.labelLarge,
             )
         }
-        DropdownMenu(expanded = expanded, onDismissRequest = { onExpanded(false) }) {
+        DropdownMenu(expanded = expanded, onDismissRequest = {
+            preview.stop()
+            onExpanded(false)
+        }) {
+            VoiceSampleError(previewState)
             VoiceLanguage.entries.forEach { lang ->
                 lang.voices.forEach { name ->
-                    DropdownMenuItem(
-                        text = { Text("$name · ${lang.title}") },
-                        onClick = { onVoice(Voice(lang, name)) },
-                    )
+                    val voice = Voice(lang, name)
+                    Row(Modifier.widthIn(max = 320.dp).padding(horizontal = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(onClick = {
+                            preview.stop()
+                            onVoice(voice)
+                        }, modifier = Modifier.weight(1f, fill = false)) {
+                            Text("$name · ${lang.title}")
+                        }
+                        VoiceSampleButton(voice, previewState, preview::toggle)
+                    }
                 }
             }
         }
@@ -717,7 +811,7 @@ internal fun ArticleActionRow(
 }
 
 @Composable
-private fun ImportChoices(onMode: (String) -> Unit, onBook: () -> Unit) {
+private fun ImportChoices(onMode: (String) -> Unit, onBook: () -> Unit, onTranscribe: () -> Unit) {
     FilledTonalButton(onClick = { onMode("url") }, modifier = Modifier.fillMaxWidth()) {
         Text("Article URL")
     }
@@ -726,6 +820,9 @@ private fun ImportChoices(onMode: (String) -> Unit, onBook: () -> Unit) {
     }
     FilledTonalButton(onClick = onBook, modifier = Modifier.fillMaxWidth()) {
         Text("PDF, EPUB or text file")
+    }
+    FilledTonalButton(onClick = onTranscribe, modifier = Modifier.fillMaxWidth()) {
+        Text("Transcribe audio")
     }
 }
 
@@ -742,6 +839,7 @@ internal fun AddArticleDialog(
     onInput: (String) -> Unit,
     onClear: () -> Unit,
     onBook: () -> Unit,
+    onTranscribe: () -> Unit,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
     onCancel: () -> Unit,
@@ -755,7 +853,7 @@ internal fun AddArticleDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (mode == "choose") {
-                    ImportChoices(onMode, onBook)
+                    ImportChoices(onMode, onBook, onTranscribe)
                 } else {
                     if (mode == "text")
                         OutlinedTextField(

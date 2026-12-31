@@ -92,6 +92,47 @@ class NativeReaderTest {
         }
     }
 
+    /** Schema-2 entries missing the new field stay readable and retain their resume metadata. */
+    @Test
+    fun favoriteSurvivesReopenCompletionAndDeletion() = runBlocking {
+        val root = File(context.cacheDir, "favorites-test-${System.nanoTime()}").apply { mkdirs() }
+        val isolated = object : ContextWrapper(context) {
+            override fun getFilesDir(): File = root
+        }
+        try {
+            val store = LibraryStore(isolated)
+            val a = store.add(ImportedArticle("Favorite fixture", "A test body.", VoiceLanguage.ENGLISH))
+            store.checkpoint(a.id, .62, voice = "auto")
+            val index = File(root, "library-v2/index.json")
+            val oldJson = org.json.JSONObject(index.readText())
+            oldJson.getJSONArray("articles").getJSONObject(0).remove("favorite")
+            index.writeText(oldJson.toString())
+            val reopened = LibraryStore(isolated)
+            reopened.initialize()
+            assertFalse(reopened.state.value.articles.single().favorite)
+            reopened.setFavorite(a.id, true)
+            assertEquals(a.id, reopened.state.value.lastId)
+            val updated = reopened.state.value.articles.single()
+            assertEquals(a.id, updated.id)
+            assertEquals(.62, updated.progress, .00001)
+            assertTrue(updated.favorite)
+            reopened.checkpoint(a.id, 1.0, completed = true)
+            val again = LibraryStore(isolated)
+            again.initialize()
+            assertTrue(again.state.value.articles.single().favorite)
+            assertTrue(again.state.value.articles.single().complete)
+            again.setFavorite(a.id, false)
+            assertFalse(again.state.value.articles.single().favorite)
+            again.setFavorite(a.id, true)
+            again.delete(a.id)
+            again.setFavorite(a.id, false)
+            assertTrue(again.state.value.articles.isEmpty())
+            assertNull(again.state.value.lastId)
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
     @Test
     fun failedMigrationLeavesNoPartialLibraryAndCanRetry() = runBlocking {
         val root = File(context.cacheDir, "migration-retry-${System.nanoTime()}").apply { mkdirs() }
@@ -264,15 +305,17 @@ class NativeReaderTest {
             val voice = Voice(VoiceLanguage.GERMAN, "Paul")
             val wav = File(root, "source.wav")
             WavWriter(wav).use { it.append(FloatArray(24000) { .2f }) }
-            clips.pin("article", voice, "Guten Morgen", PlaybackChunk(4, wav, 1000))
+            clips.pin("article", voice, ResumeSpeech("Guten Morgen"), PlaybackChunk(4, wav, 1000))
             assertTrue(clips.hasPlayable())
             val dest = File(root, "restored.wav")
-            assertEquals(1000L, clips.restore("article", voice, 4, "Guten Morgen", dest))
+            assertEquals(1000L, clips.restore("article", voice, 4, ResumeSpeech("Guten Morgen"), dest))
             assertArrayEquals(wav.readBytes(), dest.readBytes())
-            assertNull(clips.restore("other", voice, 4, "Guten Morgen", dest))
-            assertNull(clips.restore("article", Voice(VoiceLanguage.GERMAN, "Anna"), 4, "Guten Morgen", dest))
-            assertNull(clips.restore("article", voice, 5, "Guten Morgen", dest))
-            assertNull(clips.restore("article", voice, 4, "Different text", dest))
+            assertNull(clips.restore("other", voice, 4, ResumeSpeech("Guten Morgen"), dest))
+            assertNull(clips.restore(
+                "article", Voice(VoiceLanguage.GERMAN, "Anna"), 4, ResumeSpeech("Guten Morgen"), dest,
+            ))
+            assertNull(clips.restore("article", voice, 5, ResumeSpeech("Guten Morgen"), dest))
+            assertNull(clips.restore("article", voice, 4, ResumeSpeech("Different text"), dest))
             clips.clearIf("article")
             assertFalse(clips.hasPlayable())
         } finally {

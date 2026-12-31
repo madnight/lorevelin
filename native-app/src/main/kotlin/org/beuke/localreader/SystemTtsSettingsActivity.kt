@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -18,7 +19,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.unit.dp
 
 /** Android Text-to-speech settings opens this screen to configure default local speakers. */
@@ -28,11 +32,15 @@ class SystemTtsSettingsActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             LorevelinTheme(isSystemInDarkTheme()) {
+                val preview = rememberVoicePreview()
+                val previewState by preview.state.collectAsStateWithLifecycle()
                 Column(Modifier.fillMaxSize().padding(20.dp)) {
                     Text("Lorevelin system voices", style = MaterialTheme.typography.headlineSmall)
                     Text("Choose the default voice for each language. All voices work offline.")
-                    LazyColumn(Modifier.weight(1f)) {
-                        items(VoiceLanguage.entries) { language -> VoicePreference(language) }
+                    PausePacingSelector()
+                    VoiceSampleError(previewState)
+                    LazyColumn(Modifier.weight(1f).testTag("SystemVoiceList")) {
+                        items(VoiceLanguage.entries) { language -> VoicePreference(language, preview, previewState) }
                     }
                     TextButton(onClick = ::finish) { Text("Done") }
                 }
@@ -43,22 +51,30 @@ class SystemTtsSettingsActivity : ComponentActivity() {
 
 /** Cycle the default speaker through a visible list without changing individual article voices. */
 @Composable
-private fun VoicePreference(language: VoiceLanguage) {
+private fun VoicePreference(language: VoiceLanguage, preview: VoicePreviewController, state: VoicePreviewState) {
     val context = LocalContext.current
     var voice by remember { mutableStateOf(SystemTtsVoices.default(context, language)) }
     var expanded by remember { mutableStateOf(false) }
-    TextButton(onClick = { expanded = !expanded }) {
+    TextButton(onClick = {
+        preview.stop()
+        expanded = !expanded
+    }) {
         Text("${language.title}: ${voice.name}")
     }
     if (expanded) {
         language.voices.forEach { name ->
-            TextButton(onClick = {
-                voice = Voice(language, name)
-                SystemTtsVoices.setDefault(context, voice)
-                expanded = false
-            }) {
-                Text(name, color = if (voice.name == name) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.onSurface)
+            val candidate = Voice(language, name)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = {
+                    preview.stop()
+                    voice = candidate
+                    SystemTtsVoices.setDefault(context, voice)
+                    expanded = false
+                }, modifier = Modifier.weight(1f)) {
+                    Text(name, color = if (voice.name == name) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurface)
+                }
+                VoiceSampleButton(candidate, state, preview::toggle)
             }
         }
     }

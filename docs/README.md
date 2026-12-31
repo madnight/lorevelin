@@ -16,3 +16,5 @@ The [native preview guide](native-kotlin.md) covers installation and device limi
 For the full generated Kotlin API reference, run `./gradlew :native-app:dokkaGenerate` and open `native-app/build/docs/api/index.html`. The CI build also publishes the HTML artifact.
 
 - [Visual design](visual-design.md) - original palette and native reader components.
+
+- [Offline speech recognition](offline-stt.md)

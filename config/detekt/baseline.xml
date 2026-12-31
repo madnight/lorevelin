@@ -3,11 +3,9 @@
   <ManuallySuppressedIssues/>
   <CurrentIssues>
     <ID>CyclomaticComplexMethod:ReaderActivity.kt$ReaderActivity$@Composable private fun ReaderScreen(shared: IncomingContent?, consumed: () -&gt; Unit)</ID>
-    <ID>CyclomaticComplexMethod:ReaderPanels.kt$@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class) @Composable internal fun ColumnScope.LibraryPanel( lib: LibraryState, filter: Int, startupError: String?, playback: PlaybackSnapshot, blockingExport: Boolean, onFilter: (Int) -&gt; Unit, onChoose: (Article) -&gt; Unit, onDelete: (Article) -&gt; Unit, onBlocked: () -&gt; Unit, onToggle: () -&gt; Unit, onBatterySettings: () -&gt; Unit, onAdd: () -&gt; Unit, )</ID>
     <ID>LongMethod:IdleSoakTest.kt$IdleSoakTest$@Test fun resumeAfterSixtyMinutesScreenOff()</ID>
     <ID>LongMethod:PlaybackServiceTest.kt$PlaybackServiceTest$@Test fun offlineServiceHardwarePauseAndResumeAfterActivityClosed()</ID>
     <ID>LongMethod:ReaderActivity.kt$ReaderActivity$@Composable private fun ReaderScreen(shared: IncomingContent?, consumed: () -&gt; Unit)</ID>
-    <ID>LongMethod:ReaderPanels.kt$@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class) @Composable internal fun ColumnScope.LibraryPanel( lib: LibraryState, filter: Int, startupError: String?, playback: PlaybackSnapshot, blockingExport: Boolean, onFilter: (Int) -&gt; Unit, onChoose: (Article) -&gt; Unit, onDelete: (Article) -&gt; Unit, onBlocked: () -&gt; Unit, onToggle: () -&gt; Unit, onBatterySettings: () -&gt; Unit, onAdd: () -&gt; Unit, )</ID>
     <ID>ThrowsCount:ReaderActivity.kt$ReaderActivity$@Composable private fun ReaderScreen(shared: IncomingContent?, consumed: () -&gt; Unit)</ID>
     <ID>TooGenericExceptionCaught:ExportManager.kt$ExportManager$e: Exception</ID>
     <ID>TooGenericExceptionCaught:ExportWorker.kt$ExportWorker$e: Exception</ID>

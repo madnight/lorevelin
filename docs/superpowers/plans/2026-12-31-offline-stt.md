@@ -1,0 +1,9 @@
+# Offline speech recognition
+
+Goal: reliable, maintainable offline transcription in Lorevelin, including foreground microphone capture and local audio file import. Use stable sherpa-onnx v1.13.4 Kotlin API, multilingual Whisper Tiny INT8, and Silero VAD. Prefer a single shared official Android ONNX Runtime 1.27.0; preserve only the Sherpa JNI bridge and its API jar from the checksum-pinned release, rather than bundling its older ONNX Runtime. Verify ABI alignment, native dependencies, model-specific licenses and actual TTS/STT inference in Android CI. No automatic downloads or runtime speech network access.
+
+1. Pin release and model files in build tooling and verify hashes; inspect shared native dependencies and APK library list, retain existing architecture support.
+2. Implement bounded PCM processing and resampling with unit tests; MediaExtractor/MediaCodec import streams decoded frames; microphone capture uses a bounded producer queue with explicit overrun errors and structured cancellation.
+3. Wrap Sherpa recognizer/VAD in an owned session, only one recognition job, process speech segments on the model worker, release every native handle. Do not retain source audio or log transcripts. Check permission and pause reading, no background microphone; import and save an explicit transcript to library.
+4. Provide compact native Compose transcription activity accessed through Add; select language, record/stop, choose file, progress/partial text, cancel, save. Prevent competing long import/export operations and keep existing player checkpoint.
+5. Regression tests: deterministic PCM resampling and bounded chunks, real English/German synthetic speech round-trip using existing offline TTS, silence/no speech, cancellation and repeated recognition; Android emulator offline, with full existing tests after runtime upgrade. Measure memory/latency; keep model and code source notices. Merge only green CI; do not make a release unless asked.

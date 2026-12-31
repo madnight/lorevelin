@@ -20,6 +20,13 @@ private val clipSizes = (WAV_HEADER_BYTES + Short.SIZE_BYTES)..(WAV_HEADER_BYTES
 
 internal data class PlaybackChunk(val index: Int, val file: File, val durationMs: Long)
 
+/** All semantic inputs that determine audio for a cached segment. */
+internal data class ResumeSpeech(
+    val text: String,
+    val pacing: PausePacing = PausePacing.NORMAL,
+    val pause: SpeechPause = SpeechPause.after(text),
+)
+
 /**
  * One bounded, private audio segment survives service/process death so a media-button cold start
  * need not wait for loading an ONNX graph and synthesizing the first audio.
@@ -37,11 +44,13 @@ class ResumeClipStore(context: Context) {
 
     private data class Clip(val key: ClipKey, val file: File, val durationMs: Long)
 
-    /** Hash the exact segment text to prevent stale cache reuse. */
-    private fun digest(text: String) =
-        MessageDigest.getInstance("SHA-256").digest(("speech-plan-v2\u0000" + text).toByteArray()).joinToString("") {
-            "%02x".format(it)
-        }
+    /** Include every semantic rendering input to prevent stale audio reuse. */
+    private fun digest(speech: ResumeSpeech): String {
+        val renderingKey = listOf("speech-plan-v3", speech.pacing.name, speech.pause.name, speech.text)
+            .joinToString("\u0000")
+        return MessageDigest.getInstance("SHA-256").digest(renderingKey.toByteArray())
+            .joinToString("") { "%02x".format(it) }
+    }
 
     /**
      * Validate cached metadata, safe filename and bounded audio before returning a playable clip.
@@ -76,9 +85,9 @@ class ResumeClipStore(context: Context) {
 
     /** Copy and sync a bounded audio clip before publishing its metadata atomically. */
     @Synchronized
-    internal fun pin(article: String, voice: Voice, text: String, chunk: PlaybackChunk) {
+    internal fun pin(article: String, voice: Voice, speech: ResumeSpeech, chunk: PlaybackChunk) {
         require(chunk.file.length() in clipSizes && chunk.durationMs in 1..MAX_CLIP_MS)
-        val key = ClipKey(article, voice.id, chunk.index, digest(text))
+        val key = ClipKey(article, voice.id, chunk.index, digest(speech))
         if (metadata()?.key == key) return
         if (!dir.exists() && !dir.mkdirs()) throw IOException("Unable to create resume cache")
         val target = File(dir, "${UUID.randomUUID()}.wav")
@@ -114,8 +123,8 @@ class ResumeClipStore(context: Context) {
 
     /** Restore audio only when article, voice, segment index and exact text hash match. */
     @Synchronized
-    fun restore(article: String, voice: Voice, index: Int, text: String, destination: File): Long? {
-        val key = ClipKey(article, voice.id, index, digest(text))
+    internal fun restore(article: String, voice: Voice, index: Int, speech: ResumeSpeech, destination: File): Long? {
+        val key = ClipKey(article, voice.id, index, digest(speech))
         val clip = metadata()?.takeIf { it.key == key } ?: return null
         return try {
             clip.file.inputStream().use { input ->

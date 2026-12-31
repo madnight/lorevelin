@@ -26,9 +26,14 @@ android {
     sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("generated/offline-assets"))
     sourceSets["androidTest"].assets.srcDir(layout.buildDirectory.dir("generated/document-test-assets"))
     sourceSets["main"].jniLibs.srcDir(layout.buildDirectory.dir("generated/native-libs"))
+    sourceSets["main"].jniLibs.srcDir(layout.buildDirectory.dir("generated/stt-native-libs"))
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17"; allWarningsAsErrors = true }
-    packaging { jniLibs.useLegacyPackaging = true }
+    packaging {
+        jniLibs.useLegacyPackaging = true
+        // Prebuilt libraries are already stripped; preserve their verified release bytes.
+        jniLibs.keepDebugSymbols += setOf("**/libonnxruntime.so", "**/libonnxruntime4j_jni.so", "**/libsherpa-onnx-jni.so")
+    }
 }
 dependencies {
     implementation(platform("androidx.compose:compose-bom:2025.05.01"))
@@ -43,7 +48,9 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
     implementation("org.jsoup:jsoup:1.18.3")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
-    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.26.0")
+    // prepare-stt-assets.py stages these checksum-pinned artifacts; no duplicate native runtime.
+    implementation(files(layout.buildDirectory.file("generated/stt-libs/onnxruntime-android-1.27.0.aar")))
+    implementation(files(layout.buildDirectory.file("generated/stt-libs/sherpa-onnx-1.13.4.jar")))
     implementation("com.tom-roush:pdfbox-android:2.0.27.0")
     // PDFBox brings an old crypto provider; keep the mutually compatible current security release.
     implementation("org.bouncycastle:bcprov-jdk15to18:1.87")

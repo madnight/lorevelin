@@ -335,6 +335,9 @@ object ArticleImporter {
                             }
                         } catch (e: IOException) {
                             if (continuation.isActive) continuation.resumeWithException(e)
+                        } catch (e: IllegalArgumentException) {
+                            if (continuation.isActive)
+                                continuation.resumeWithException(IOException("Invalid response", e))
                         }
                     }
                 }

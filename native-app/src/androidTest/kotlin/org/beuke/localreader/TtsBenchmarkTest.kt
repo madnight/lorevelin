@@ -66,6 +66,36 @@ class TtsBenchmarkTest {
         }
     }
 
+    /**
+     * Opt-in measure of observed process PSS immediately after close and actual first-PCM
+     * reactivation latency. Allocator retention is reported, not assumed to disappear.
+     */
+    @Test
+    fun benchmarkIdleMemoryAndReactivation(): Unit = runBlocking {
+        assumeTrue(InstrumentationRegistry.getArguments().getString("benchmarkIdleMemory") == "true")
+        val engine = context.graph.synthesis
+        engine.releaseIdleModel()
+        val voice = Voice(VoiceLanguage.ENGLISH, VoiceLanguage.ENGLISH.voices.first())
+        val text = "A quiet library opens its doors before the morning rain."
+        val baseline = Debug.getPss()
+        val cold = segment(engine, voice, text)
+        val warm = segment(engine, voice, text)
+        val warmPss = Debug.getPss()
+        assertTrue("Model must own a loaded session", engine.releaseIdleModel())
+        val releasedPss = Debug.getPss()
+        val reactivated = segment(engine, voice, text)
+        val reactivatedPss = Debug.getPss()
+        Log.i(BENCHMARK_TAG, "IDLE_RESULT " + JSONObject()
+            .put("baseline_pss_kib", baseline)
+            .put("warm_pss_kib", warmPss)
+            .put("released_pss_kib", releasedPss)
+            .put("reactivated_pss_kib", reactivatedPss)
+            .put("cold", cold.json())
+            .put("warm", warm.json())
+            .put("reactivated", reactivated.json()))
+        engine.releaseIdleModel()
+    }
+
     /** Render each real playback-sized segment to disk, not a single unbounded waveform. */
     private suspend fun passage(engine: NanoEngine, voice: Voice, plan: ReadingPlan): Measurement {
         return plan.segments.fold(Measurement(0.0, 0.0, 0.0)) { result, item ->

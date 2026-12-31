@@ -152,6 +152,11 @@ interface SpeechSynthesizer {
     /** Optional semantic boundary; existing simple/test synthesizers retain their behavior. */
     suspend fun synthesize(text: String, voice: Voice, output: WavWriter, pauseAfter: SpeechPause) =
         synthesize(text, voice, output)
+
+    /** Apply a caller-snapshotted pause preference to one rendered segment. */
+    suspend fun synthesize(
+        text: String, voice: Voice, output: WavWriter, pauseAfter: SpeechPause, pacing: PausePacing,
+    ) = synthesize(text, voice, output, pauseAfter)
 }
 
 /**
@@ -237,6 +242,30 @@ class NanoEngine(
         return checkNotNull(session) to checkNotNull(embedding)
     }
 
+    /** Keep a multi-segment utterance or transient playback busy across individual PCM calls. */
+    internal suspend fun <T> withVoiceActivity(block: suspend () -> T): T = scheduler.withActivity(block)
+
+    /**
+     * Opportunistically close the cached model and release its voice embedding on memory pressure.
+     * Never wait behind or invalidate active synthesis. Assets and phonemes remain locally staged
+     * and the next request reopens the model through [prepare].
+     */
+    internal suspend fun releaseIdleModel(): Boolean = withContext(cpu) {
+        var released = false
+        scheduler.tryWithIdlePermit {
+            val old = session
+            if (old != null) {
+                session = null
+                embedding = null
+                voiceId = null
+                lang = null
+                old.close()
+                released = true
+            }
+        }
+        released
+    }
+
     /** Map phonemes to model tokens, preserving the required boundary tokens. */
     internal fun tokens(phonemes: String): LongArray {
         val values =
@@ -260,8 +289,17 @@ class NanoEngine(
         voice: Voice,
         output: WavWriter,
         pauseAfter: SpeechPause,
+    ) = synthesize(text, voice, output, pauseAfter, PausePacing.NORMAL)
+
+    /** Render a segment with the same pause preference used throughout its caller's job. */
+    override suspend fun synthesize(
+        text: String,
+        voice: Voice,
+        output: WavWriter,
+        pauseAfter: SpeechPause,
+        pacing: PausePacing,
     ) =
-        synthesizePcm(text, voice, 1f, pauseAfter = pauseAfter) { pcm, start, end ->
+        synthesizePcm(text, voice, 1f, pauseAfter = pauseAfter, pacing = pacing) { pcm, start, end ->
             output.append(pcm, start, end)
         }
 
@@ -278,31 +316,37 @@ class NanoEngine(
         rate: Float,
         priority: SynthesisPriority = SynthesisPriority.NORMAL,
         pauseAfter: SpeechPause = SpeechPause.after(text),
+        pacing: PausePacing = PausePacing.NORMAL,
         output: suspend (FloatArray, Int, Int) -> Unit,
-    ) = withContext(cpu) {
-        require(text.length in 1..ReadingPlan.MAX_SEGMENT_LENGTH)
-        require(rate.isFinite() && rate in MIN_SYNTHESIS_RATE..MAX_SYNTHESIS_RATE)
-        val parts = scheduler.withPermit(priority) {
-            phonemeChunks(
-                phonemizer.phonemeText(text, voice.language),
-                firstPartPolicy.limit(voice.language, priority),
-            )
-        }
-        var previous: SpeechPause? = null
-        for (part in parts) {
-            ensureActive()
-            val pcm = scheduler.withPermit(priority) { infer(voice, rate, part, previous == null) }
-            ensureActive()
-            if (pcm != null) {
-                previous?.let { output(FloatArray(it.samples), 0, it.samples) }
-                output(pcm.samples, pcm.window.start, pcm.window.end)
-                previous = SpeechPause.after(part)
+    ) = scheduler.withActivity {
+        withContext(cpu) {
+            require(text.length in 1..ReadingPlan.MAX_SEGMENT_LENGTH)
+            require(rate.isFinite() && rate in MIN_SYNTHESIS_RATE..MAX_SYNTHESIS_RATE)
+            val parts = scheduler.withPermit(priority) {
+                phonemeChunks(
+                    phonemizer.phonemeText(text, voice.language),
+                    firstPartPolicy.limit(voice.language, priority),
+                )
             }
+            var previous: SpeechPause? = null
+            for (part in parts) {
+                ensureActive()
+                val pcm = scheduler.withPermit(priority) { infer(voice, rate, part, previous == null) }
+                ensureActive()
+                if (pcm != null) {
+                    previous?.let {
+                        val samples = pacing.samples(it.samples)
+                        output(FloatArray(samples), 0, samples)
+                    }
+                    output(pcm.samples, pcm.window.start, pcm.window.end)
+                    previous = SpeechPause.after(part)
+                }
+            }
+            // Unrepresentable punctuation must not abort a book; retain a bounded natural pause.
+            val pause = pacing.samples(if (previous == null) UNSPOKEN_SAMPLES else pauseAfter.samples)
+            ensureActive()
+            output(FloatArray(pause), 0, pause)
         }
-        // Unrepresentable punctuation must not abort a book; retain a bounded natural pause.
-        val pause = if (previous == null) UNSPOKEN_SAMPLES else pauseAfter.samples
-        ensureActive()
-        output(FloatArray(pause), 0, pause)
     }
 
     /** Generate one bounded part. All model state stays inside the permit, even across languages. */

@@ -6,12 +6,14 @@ import android.speech.tts.SynthesisRequest
 import android.speech.tts.TextToSpeech
 import android.speech.tts.TextToSpeechService
 import android.speech.tts.Voice as AndroidVoice
+import androidx.media3.common.util.UnstableApi
 import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.runBlocking
 
 /** Android's exported, local-only TTS service; never reads or modifies the user's library. */
+@UnstableApi
 class SystemTtsService : TextToSpeechService() {
     private val active = AtomicReference<Job?>(null)
     @Volatile private var loadedLanguage = VoiceLanguage.ENGLISH
@@ -77,7 +79,17 @@ class SystemTtsService : TextToSpeechService() {
             if (callback.start(PCM_SAMPLE_RATE, AudioFormat.ENCODING_PCM_16BIT, 1) != TextToSpeech.SUCCESS)
                 return
             runBlocking(job) {
-                SystemTtsAudio(graph.synthesis).stream(text, voice, request.speechRate, bufferSize, callback)
+                SystemTtsAudio(graph.synthesis).stream(
+                    text,
+                    voice,
+                    SystemTtsSettings(
+                        speechRate = request.speechRate,
+                        speechPitch = request.pitch,
+                        pacing = PausePreferences.get(this@SystemTtsService),
+                    ),
+                    bufferSize,
+                    callback,
+                )
             }
         } catch (_: CancellationException) {
             // Android dispatches the cancellation to its client. Do not send further audio.

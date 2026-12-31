@@ -68,6 +68,7 @@ class ReadingService : MediaSessionService() {
         val article: Article,
         val plan: ReadingPlan,
         val voice: Voice,
+        val pacing: PausePacing,
         val generation: Long,
         var next: Int,
         val files: MutableMap<String, PlaybackChunk> = linkedMapOf(),
@@ -295,7 +296,11 @@ class ReadingService : MediaSessionService() {
     private suspend fun pinClip(a: Active, chunk: PlaybackChunk) {
         try {
             withContext(Dispatchers.IO) {
-                graph.clips.pin(a.article.id, a.voice, a.plan.segments[chunk.index].text, chunk)
+                graph.clips.pin(
+                    a.article.id, a.voice,
+                    ResumeSpeech(a.plan.segments[chunk.index].text, a.pacing, a.plan.pauseAfter(chunk.index)),
+                    chunk,
+                )
             }
         } catch (e: CancellationException) {
             throw e
@@ -337,7 +342,7 @@ class ReadingService : MediaSessionService() {
                                 a.article.id,
                                 a.voice,
                                 index,
-                                a.plan.segments[index].text,
+                                ResumeSpeech(a.plan.segments[index].text, a.pacing, a.plan.pauseAfter(index)),
                                 file,
                             )
                         else null
@@ -345,7 +350,7 @@ class ReadingService : MediaSessionService() {
                     else
                         WavWriter(file, MAX_CLIP_PCM_BYTES).use { writer ->
                             graph.synthesis.synthesize(
-                                a.plan.segments[index].text, a.voice, writer, a.plan.pauseAfter(index),
+                                a.plan.segments[index].text, a.voice, writer, a.plan.pauseAfter(index), a.pacing,
                             )
                             writer.durationMs.also { require(it > 0) { "Empty synthesized audio" } }
                         }
@@ -397,6 +402,7 @@ class ReadingService : MediaSessionService() {
         override: Double? = null,
         voiceOverride: String? = null,
     ): MediaSession.MediaItemsWithStartPosition {
+        check(!graph.isTranscribing) { "Finish the current transcription first" }
         check(
             graph.export.state.value !is ExportState.Running &&
                 graph.export.state.value !is ExportState.Saving
@@ -419,7 +425,7 @@ class ReadingService : MediaSessionService() {
         val voice = Voice.resolve(voiceOverride ?: article.voice, article.language)
         val p = if (override != null) override else if (article.complete) 0.0 else article.progress
         val seek = plan.seek(p.coerceIn(0.0, MAX_PLAYABLE_PROGRESS))
-        val a = Active(article, plan, voice, ++generation, seek.index + 1)
+        val a = Active(article, plan, voice, PausePreferences.get(this), ++generation, seek.index + 1)
         active = a
         snapshot =
             PlaybackSnapshot(
