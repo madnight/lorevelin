@@ -382,7 +382,7 @@ internal fun ColumnScope.ReaderArticleContent(
                 Box(
                     Modifier.fillMaxWidth()
                         .background(colors.background)
-                        .padding(top = 8.dp, bottom = 6.dp)
+                        .padding(top = 15.dp, bottom = 6.dp)
                 ) {
                     controls()
                 }
