@@ -12,12 +12,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.flow.StateFlow
 
 /** Local STT screen with explicit recording, import, cancellation and save actions. */
 @Composable
 internal fun TranscriptionScreen(
     state: TranscriptionState,
     language: VoiceLanguage?,
+    microphoneLevels: StateFlow<List<Float>>,
     onLanguage: (VoiceLanguage?) -> Unit,
     onRecord: () -> Unit,
     onFile: () -> Unit,
@@ -26,17 +28,26 @@ internal fun TranscriptionScreen(
     onSave: () -> Unit,
     onClear: () -> Unit,
     onClose: () -> Unit,
+    onCopy: () -> Unit,
 ) {
-    Scaffold(containerColor = MaterialTheme.colorScheme.background) { padding ->
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = {
+            Column {
+                LorevelinHeader(canAdd = false, onAdd = null, subtitle = "Private, offline transcription")
+                ReaderDestinationTabs(transcribing = true, onLibrary = onClose, onTranscribe = {})
+            }
+        },
+    ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).padding(20.dp).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            TextButton(onClick = onClose) { Text("← Library") }
             Text("Transcribe audio", style = MaterialTheme.typography.headlineSmall)
             Text("Private and offline. Audio is not saved. " +
                 "Transcription is saved only when you choose Save to library.")
             AsrLanguageMenu(language, !state.busy, onLanguage)
             if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             Text(state.status, modifier = Modifier.testTag("TranscriptionStatus"))
+            if (state.recording) MicrophoneWaveform(microphoneLevels)
             if (!state.busy) {
                 Button(onClick = onRecord, modifier = Modifier.fillMaxWidth()) { Text("Record speech") }
                 OutlinedButton(onClick = onFile, modifier = Modifier.fillMaxWidth()) { Text("Choose audio file") }
@@ -48,14 +59,17 @@ internal fun TranscriptionScreen(
             }
             if (state.characters > 0) {
                 Text("${state.characters} characters", style = MaterialTheme.typography.labelLarge)
-                if (state.characters > state.preview.length) Text("Showing the latest text only")
-                Surface(shape = MaterialTheme.shapes.medium) {
-                    Text(state.preview, modifier = Modifier.padding(12.dp).testTag("TranscriptPreview"))
+                OutlinedButton(onClick = onCopy, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) {
+                    Text("Copy to clipboard")
                 }
                 Button(onClick = onSave, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) {
                     Text("Save to library")
                 }
                 TextButton(onClick = onClear, enabled = !state.busy) { Text("Clear transcript") }
+                if (state.characters > state.preview.length) Text("Showing the latest text only")
+                Surface(shape = MaterialTheme.shapes.medium) {
+                    Text(state.preview, modifier = Modifier.padding(12.dp).testTag("TranscriptPreview"))
+                }
             }
         }
     }

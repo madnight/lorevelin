@@ -2,7 +2,6 @@ package org.beuke.localreader
 
 import android.Manifest
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -21,6 +20,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -29,6 +29,7 @@ import kotlinx.coroutines.withContext
 class TranscriptionActivity : ComponentActivity() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val text = StringBuilder()
+    private val microphoneLevels = MutableStateFlow(MicrophoneMeter.emptyHistory())
     private var state by mutableStateOf(TranscriptionState())
     private var language by mutableStateOf<VoiceLanguage?>(null)
     private var job: Job? = null
@@ -51,10 +52,15 @@ class TranscriptionActivity : ComponentActivity() {
         setContent {
             LorevelinTheme(isSystemInDarkTheme()) {
                 TranscriptionScreen(
-                    state, language, onLanguage = { language = it },
+                    state, language, microphoneLevels, onLanguage = { language = it },
                     onRecord = ::requestMicrophone, onFile = { audioPicker.launch(arrayOf("audio/*")) },
                     onStop = ::stopMicrophone, onCancel = { job?.cancel() },
                     onSave = ::saveTranscript, onClear = ::clearTranscript, onClose = { finish() },
+                    onCopy = {
+                        if (!state.busy && text.isNotBlank()) {
+                            state = state.copy(status = copyTranscriptStatus(this, text.toString()))
+                        }
+                    },
                 )
             }
         }
@@ -87,7 +93,9 @@ class TranscriptionActivity : ComponentActivity() {
 
     private fun startMicrophone() {
         val stop = AtomicBoolean(false)
-        start(true, stop) { asr -> AsrMicrophone.capture(stop) { asr.accept(it, ::append) } }
+        start(true, stop) { asr ->
+            AsrMicrophone.capture(stop, { microphoneLevels.value = it }) { asr.accept(it, ::append) }
+        }
     }
 
     /** Admit only one job; close the player before loading any additional native model. */
@@ -102,6 +110,7 @@ class TranscriptionActivity : ComponentActivity() {
         val selected = language
         micStop = stop
         text.clear()
+        microphoneLevels.value = MicrophoneMeter.emptyHistory()
         state = TranscriptionState(busy = true, recording = recording, status = "Preparing offline recognition…")
         job = scope.launch(start = CoroutineStart.UNDISPATCHED) {
             try {
@@ -122,6 +131,7 @@ class TranscriptionActivity : ComponentActivity() {
                 state = state.copy(status = "Transcription stopped. Check audio format, free memory and permissions.")
             } finally {
                 micStop = null
+                microphoneLevels.value = MicrophoneMeter.emptyHistory()
                 state = state.copy(busy = false, recording = false)
                 graph.endTranscription()
             }

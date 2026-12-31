@@ -33,6 +33,19 @@ class ComposeReaderTest {
         compose.onNodeWithText("About Lorevelin").assertDoesNotExist()
     }
 
+    /** Transcription is a primary destination, not an article import option. */
+    @Test
+    fun transcribeTabOpensSeparateScreen() {
+        compose.onNodeWithTag("TranscribeTab").assertIsDisplayed()
+        compose.onNodeWithText("Add", substring = false).performClick()
+        compose.onNodeWithText("Transcribe audio").assertDoesNotExist()
+        compose.onNodeWithText("Cancel").performClick()
+        compose.onNodeWithTag("TranscribeTab").performClick()
+        compose.onNodeWithText("Record speech").assertIsDisplayed()
+        compose.onNodeWithTag("LibraryTab").performClick()
+        compose.onNodeWithText("Your library").assertIsDisplayed()
+    }
+
     @Test
     fun openingLongArticleShowsSavedWindow() {
         val library = compose.activity.graph.library

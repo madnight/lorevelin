@@ -22,12 +22,18 @@ internal object AsrMicrophone {
     private const val POLL_MS = 15L
 
     /** Start capture, consume chunks on the calling worker and drain on explicit Stop. */
-    suspend fun capture(stop: AtomicBoolean, consume: suspend (FloatArray) -> Unit) = coroutineScope {
+    suspend fun capture(
+        stop: AtomicBoolean,
+        onLevels: (List<Float>) -> Unit,
+        consume: suspend (FloatArray) -> Unit,
+    ) = coroutineScope {
         val queue = Channel<FloatArray>(QUEUE_CHUNKS)
         val producer = launch(Dispatchers.IO) {
             try {
                 if (stop.get()) return@launch
+                val meter = MicrophoneMeter(onLevels)
                 record(stop) { chunk ->
+                    meter.accept(chunk)
                     if (queue.trySend(chunk).isFailure) throw IOException("Recognition is too slow to keep up")
                 }
             } finally { queue.close() }

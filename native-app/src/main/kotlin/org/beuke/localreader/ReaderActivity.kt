@@ -259,10 +259,17 @@ class ReaderActivity : ComponentActivity() {
         val currentArticle = article
         Scaffold(
             topBar = {
-                LorevelinHeader(
-                    canAdd = !activeImport && !blockingExport,
-                    onAdd = { addMode = "choose" },
-                )
+                Column {
+                    LorevelinHeader(
+                        canAdd = !activeImport && !blockingExport,
+                        onAdd = { addMode = "choose" },
+                    )
+                    if (currentArticle == null) ReaderDestinationTabs(
+                        transcribing = false,
+                        onLibrary = {},
+                        onTranscribe = { context.startActivity(Intent(context, TranscriptionActivity::class.java)) },
+                    )
+                }
             },
             containerColor = MaterialTheme.colorScheme.background,
         ) { padding ->
@@ -523,10 +530,6 @@ class ReaderActivity : ComponentActivity() {
                 onClear = {
                     largeText = null
                     input = ""
-                },
-                onTranscribe = {
-                    addMode = null
-                    context.startActivity(Intent(context, TranscriptionActivity::class.java))
                 },
                 onBook = {
                     addMode = null

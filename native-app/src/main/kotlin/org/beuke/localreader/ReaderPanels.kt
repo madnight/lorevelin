@@ -58,7 +58,11 @@ internal fun readerWindowStart(index: Int) = index / WINDOW_SEGMENTS * WINDOW_SE
  * The original brand bar: green logo, title, private narration subtitle and rectangular Add button.
  */
 @Composable
-internal fun LorevelinHeader(canAdd: Boolean, onAdd: () -> Unit) {
+internal fun LorevelinHeader(
+    canAdd: Boolean,
+    onAdd: (() -> Unit)?,
+    subtitle: String = "Private, offline narration",
+) {
     val colors = MaterialTheme.colorScheme
     Surface(color = colors.surface) {
         Column(Modifier.statusBarsPadding()) {
@@ -76,14 +80,14 @@ internal fun LorevelinHeader(canAdd: Boolean, onAdd: () -> Unit) {
                 Column(Modifier.weight(1f)) {
                     Text("Lorevelin", style = MaterialTheme.typography.titleLarge, maxLines = 1)
                     Text(
-                        "Private, offline narration",
+                        subtitle,
                         color = colors.onSurfaceVariant,
                         style = MaterialTheme.typography.labelMedium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                Button(
+                if (onAdd != null) Button(
                     onClick = onAdd,
                     enabled = canAdd,
                     shape = RoundedCornerShape(12.dp),
@@ -811,7 +815,7 @@ internal fun ArticleActionRow(
 }
 
 @Composable
-private fun ImportChoices(onMode: (String) -> Unit, onBook: () -> Unit, onTranscribe: () -> Unit) {
+private fun ImportChoices(onMode: (String) -> Unit, onBook: () -> Unit) {
     FilledTonalButton(onClick = { onMode("url") }, modifier = Modifier.fillMaxWidth()) {
         Text("Article URL")
     }
@@ -820,9 +824,6 @@ private fun ImportChoices(onMode: (String) -> Unit, onBook: () -> Unit, onTransc
     }
     FilledTonalButton(onClick = onBook, modifier = Modifier.fillMaxWidth()) {
         Text("PDF, EPUB or text file")
-    }
-    FilledTonalButton(onClick = onTranscribe, modifier = Modifier.fillMaxWidth()) {
-        Text("Transcribe audio")
     }
 }
 
@@ -839,7 +840,6 @@ internal fun AddArticleDialog(
     onInput: (String) -> Unit,
     onClear: () -> Unit,
     onBook: () -> Unit,
-    onTranscribe: () -> Unit,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
     onCancel: () -> Unit,
@@ -853,7 +853,7 @@ internal fun AddArticleDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (mode == "choose") {
-                    ImportChoices(onMode, onBook, onTranscribe)
+                    ImportChoices(onMode, onBook)
                 } else {
                     if (mode == "text")
                         OutlinedTextField(
