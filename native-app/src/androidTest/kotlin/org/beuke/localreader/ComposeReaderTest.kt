@@ -79,7 +79,7 @@ class ComposeReaderTest {
             .onNodeWithText("Text", substring = false)
             .performTextInput("the word and the article ".repeat(30))
         compose.onAllNodesWithText("Add", substring = false).onLast().performClick()
-        val duration = compose.onNodeWithText("Est. 0:00 / 1:00", useUnmergedTree = true)
+        val duration = compose.onNodeWithText("0:00 / 1:00", useUnmergedTree = true)
         compose.waitUntil(15000) { duration.isDisplayed() }
         compose.onNodeWithText("Native UI fixture", useUnmergedTree = true).assertIsDisplayed()
         duration.assertIsDisplayed()
@@ -113,6 +113,7 @@ class ComposeReaderTest {
         capture("native-reader.png")
         compose.onNodeWithText("Library", substring = false).performClick()
         compose.onNodeWithText("Native UI fixture").assertExists()
+        compose.onNodeWithText("1:00 total", useUnmergedTree = true).assertIsDisplayed()
         capture("native-library.png")
         compose.onNodeWithText("Native UI fixture").performTouchInput { longClick() }
         compose.onNodeWithText("Delete article?").assertExists()

@@ -234,7 +234,7 @@ internal fun ColumnScope.LibraryPanel(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    "Est. ${clock(a.seconds)} total",
+                    "${clock(a.seconds)} total",
                     style = MaterialTheme.typography.labelMedium,
                     color = colors.onSurfaceVariant,
                 )
@@ -520,7 +520,7 @@ internal fun ReaderPlayerPanel(
                 color = colors.onSurfaceVariant,
             )
             Text(
-                "Est. ${clock((seconds*position).roundToLong())} / ${clock(seconds)}",
+                "${clock((seconds*position).roundToLong())} / ${clock(seconds)}",
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.onSurfaceVariant,
             )
