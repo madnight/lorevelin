@@ -39,7 +39,12 @@ class ImportManager(
             scope.launch(start = CoroutineStart.UNDISPATCHED) {
                 current.value = ImportState.Running(message)
                 try {
-                    val article = store.add(task())
+                    val imported = task()
+                    val article = try {
+                        store.add(imported)
+                    } finally {
+                        imported.stagedBody?.delete()
+                    }
                     current.value = ImportState.Done(article.id)
                 } catch (e: CancellationException) {
                     current.value = ImportState.Idle
@@ -57,9 +62,9 @@ class ImportManager(
     fun url(url: String) = start("Fetching article") { ArticleImporter.fetch(url) }
 
     /** Import a local PDF or EPUB and publish page or section progress. */
-    fun book(uri: Uri) =
+    fun book(uri: Uri, mimeHint: String? = null) =
         start("Importing local document") {
-            BookImporter(context).import(uri) { index, total ->
+            BookImporter(context).import(uri, mimeHint) { index, total ->
                 current.value = ImportState.Running("Reading page or section $index / $total")
             }
         }

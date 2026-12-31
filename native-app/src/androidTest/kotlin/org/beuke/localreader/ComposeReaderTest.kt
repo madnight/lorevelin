@@ -94,6 +94,7 @@ class ComposeReaderTest {
         compose.waitUntil(15000) { duration.isDisplayed() }
         compose.onNodeWithText("Native UI fixture", useUnmergedTree = true).assertIsDisplayed()
         duration.assertIsDisplayed()
+        checkPlaybackOptions()
         compose.waitUntil(15000) {
             compose
                 .onAllNodesWithText("Preparing text", useUnmergedTree = true)
@@ -132,6 +133,22 @@ class ComposeReaderTest {
         compose.waitUntil(10000) {
             compose.onAllNodesWithText("Native UI fixture").fetchSemanticsNodes().isEmpty()
         }
+    }
+
+    /** Check service-owned speed, adjusted time and sleep timer; restore settings for later tests. */
+    private fun checkPlaybackOptions() {
+        compose.onNodeWithTag("ReaderBody").performScrollToNode(hasText("Speed 1.0×"))
+        compose.onNodeWithText("Speed 1.0×").performClick()
+        compose.onNodeWithText("1.5×", substring = false).performClick()
+        compose.waitUntil(15000) { compose.onNodeWithText("0:00 / 0:40", useUnmergedTree = true).isDisplayed() }
+        compose.onNodeWithText("Sleep timer").performClick()
+        compose.onNodeWithText("15 min", substring = false).performClick()
+        compose.waitUntil(15000) { compose.onNodeWithText("Sleep 15 min").isDisplayed() }
+        compose.onNodeWithText("Sleep 15 min").performClick()
+        compose.onNodeWithText("Off").performClick()
+        compose.onNodeWithText("Speed 1.5×").performClick()
+        compose.onNodeWithText("1.0×", substring = false).performClick()
+        compose.waitUntil(15000) { compose.onNodeWithText("0:00 / 1:00", useUnmergedTree = true).isDisplayed() }
     }
 
     private fun capture(name: String) {

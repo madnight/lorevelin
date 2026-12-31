@@ -44,7 +44,7 @@ class TtsBenchmarkTest {
         require(repetitions in 1..MAX_REPETITIONS)
         val plan = ReadingPlan.create(benchmarkPassage(lang), lang)
         val voice = Voice(lang, lang.voices.first())
-        val engine = NanoEngine(context)
+        val engine = context.graph.synthesis
         val baseline = Debug.getPss()
         PssSampler(baseline).use { memory ->
             val cold = segment(engine, voice, plan.segments.first().text)
@@ -59,6 +59,7 @@ class TtsBenchmarkTest {
                 .put("voice", voice.name)
                 .put("segments", plan.segments.size)
                 .put("cold_ms", cold.elapsedMs)
+                .put("cold_first_pcm_ms", cold.firstPcmMs)
                 .put("baseline_pss_kib", baseline)
                 .put("peak_pss_kib", memory.peak.get())
                 .put("samples", samples)
@@ -68,7 +69,7 @@ class TtsBenchmarkTest {
 
     /** Render each real playback-sized segment to disk, not a single unbounded waveform. */
     private suspend fun passage(engine: NanoEngine, voice: Voice, plan: ReadingPlan): Measurement {
-        return plan.segments.fold(Measurement(0.0, 0.0)) { result, item ->
+        return plan.segments.fold(Measurement(0.0, 0.0, 0.0)) { result, item ->
             result + segment(engine, voice, item.text)
         }
     }
@@ -78,11 +79,20 @@ class TtsBenchmarkTest {
         val file = File.createTempFile("benchmark", ".wav", context.cacheDir)
         try {
             val start = SystemClock.elapsedRealtimeNanos()
-            WavWriter(file).use { engine.synthesize(text, voice, it) }
+            var firstPcmMs = 0.0
+            WavWriter(file).use { writer ->
+                engine.synthesizePcm(text, voice, 1f) { pcm, from, to ->
+                    if (firstPcmMs == 0.0 && (from until to).any { kotlin.math.abs(pcm[it]) > MIN_PCM_PEAK / 32768f }) {
+                        firstPcmMs = (SystemClock.elapsedRealtimeNanos() - start) / NANOS_PER_MS
+                    }
+                    writer.append(pcm, from, to)
+                }
+            }
             val elapsedMs = (SystemClock.elapsedRealtimeNanos() - start) / NANOS_PER_MS
             val audioMs = (file.length() - WAV_HEADER_BYTES) / PCM_BYTES_PER_MS
             assertTrue("Actual non-silent WAV expected", audioMs > 0 && containsSpeech(file))
-            return Measurement(audioMs, elapsedMs)
+            assertTrue("Non-silent PCM callback was not observed", firstPcmMs > 0)
+            return Measurement(audioMs, elapsedMs, firstPcmMs)
         } finally {
             file.delete()
         }
@@ -102,11 +112,12 @@ private fun containsSpeech(file: File): Boolean = DataInputStream(file.inputStre
     false
 }
 
-private data class Measurement(val audioMs: Double, val elapsedMs: Double) {
+private data class Measurement(val audioMs: Double, val elapsedMs: Double, val firstPcmMs: Double) {
     operator fun plus(other: Measurement) =
-        Measurement(audioMs + other.audioMs, elapsedMs + other.elapsedMs)
+        Measurement(audioMs + other.audioMs, elapsedMs + other.elapsedMs,
+            if (firstPcmMs > 0) firstPcmMs else other.firstPcmMs)
 
-    fun json() = JSONObject().put("audio_ms", audioMs).put("elapsed_ms", elapsedMs)
+    fun json() = JSONObject().put("audio_ms", audioMs).put("elapsed_ms", elapsedMs).put("first_pcm_ms", firstPcmMs)
 }
 
 /** Sample whole-process proportional set size independently while native inference is executing. */

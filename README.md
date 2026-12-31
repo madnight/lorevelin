@@ -16,10 +16,14 @@ Lorevelin can also act as an [Android system text-to-speech engine](docs/system-
 
 ## Features
 - Import public HTTPS webpages with article and Wikipedia backmatter cleanup.
-- Import pasted text and local EPUB/PDF books. PDF embedded text is preferred; local English/German OCR handles scanned pages.
+- Import pasted text and local EPUB, PDF, TXT, HTML, and Markdown documents. PDF extraction
+  reconstructs reading order, columns, and page margins; local English/German OCR handles scans.
+- Chapter and PDF-page navigation, with a disk-backed index for document playback and export.
+- Android Share/Open With and literal read-aloud from compatible text-selection menus.
 - A local library with reading progress, completion, estimated total and elapsed listening times, and long-press deletion.
 - 37 offline Kitten Nano voices in English, German, Spanish, Italian, Brazilian Portuguese, Russian, Hindi and French.
 - Native streaming playback with a foreground Android media session, progress checkpoints, media controls, audio focus and playback resumption.
+- Adjustable playback speed, service-owned sleep timer, multilingual speech normalization and natural paragraph pauses.
 - Incremental, checkpointed foreground WAV export with progress, cancel and Android Save As.
 - Android system light/dark theme, bounded reader text window and a user-controlled battery-settings link.
 
@@ -57,7 +61,10 @@ Screenshots from the Android 15 emulator integration tests of the native Jetpack
 
 ## Privacy and reliability
 - Article URLs are explicit user requests; no analytics, accounts, remote inference or synchronization.
-- The selected file is copied into bounded private temporary storage; text and progress remain on-device.
+- The selected file is copied into bounded private temporary storage. Imported document bodies and
+  page/chapter boundaries are recorded on disk; playback and export use a temporary segment index
+  with bounded per-section processing. The existing document input limits remain in place.
+- Text selection is read transiently without creating a library entry or fetching a selected URL.
 - One active language model and bounded audio segments keep long-document memory usage manageable.
 - Playback runs independently of the visible activity. Android/OEM battery restrictions or force-stop can still interrupt playback; persisted progress provides recovery.
 - Preview installs coexist with older production APKs. In-place upgrades require the same package and signing certificate. Preserve important content before removing an older installation. Preview and production libraries are separate.
@@ -66,6 +73,8 @@ Screenshots from the Android 15 emulator integration tests of the native Jetpack
 The native CI builds the app and instrumentation package, runs JVM regressions,
 verifies APK signatures and 16 KiB ELF alignment, then runs installed-app offline
 tests for actual Nano PCM, import/OCR, storage migration, Compose UI, media controls and resumption.
+The system TTS engine prioritizes interactive platform requests at native part boundaries,
+without loading a second resident model, and reports original UTF-16 text ranges to clients.
 The [real-document regression suite](docs/document-test-fixtures.md) exercises three EPUBs and three PDFs (including full Moby-Dick editions and a versioned arXiv paper) in regular Android CI.
 Physical Bluetooth output, OEM battery policies and extended idle recovery remain target-device checks.
 The [pre-migration source and CI](https://github.com/madnight/lorevelin/tree/a25b71e52e10167a31d3f94c0329330354a581fd)
@@ -73,7 +82,7 @@ remain available in Git history.
 
 ## Android TTS benchmark
 
-Run **[Android TTS benchmark](https://github.com/madnight/lorevelin/actions/workflows/tts-benchmark.yml)** with **Run workflow** in GitHub Actions. Choose 3, 5 or 10 warm repetitions per language. The suite uses a disposable, offline Android 15 emulator and the actual native Nano engine. It starts a fresh app process and clears only the emulator's app data for each language, measures cold first-segment synthesis, and measures repeated warm synthesis of a fixed article passage in all eight languages. It samples whole-process PSS every 250 ms, including native allocations, and validates non-silent generated WAV audio. Results use actual generated audio duration, not a word-count estimate.
+Run **[Android TTS benchmark](https://github.com/madnight/lorevelin/actions/workflows/tts-benchmark.yml)** with **Run workflow** in GitHub Actions. Choose 3, 5 or 10 warm repetitions per language. The suite uses a disposable, offline Android 15 emulator and the actual native Nano engine. It starts a fresh app process and clears only the emulator's app data for each language, measures cold first-segment synthesis, and measures repeated warm synthesis of a fixed article passage in all eight languages. It samples whole-process PSS every 250 ms, including native allocations, and validates non-silent generated WAV audio. Results use actual generated audio duration, not a word-count estimate. The on-demand suite also records first generated non-silent PCM latency, Media3 startup and rebuffer/queue-starvation metrics, and sampled long-document process memory. These additional measurements are not acoustic speaker latency or hardware underrun counts.
 
 The job summary and downloadable artifact contain the Markdown table, raw repetitions, device/host metadata and instrumentation logs. To reproduce the README snapshot from a downloaded artifact:
 
@@ -102,7 +111,7 @@ Android 15 (API 35, x86_64), 2 virtual CPU cores, 3072 MiB configured RAM, accel
 ## License
 Original Lorevelin application code is MIT. Native eSpeak NG and its glue are distributed
 with the GPL-3.0-or-later component; the combined multilingual build is not MIT-only.
-Model and runtime licenses are recorded in [Nano notices](nano/LICENSE-NOTICE.md).
+Model and runtime licenses are recorded in [Nano notices](nano/LICENSE-NOTICE.md). Adapted PDF layout code retains the [Kanti Voice Apache-2.0 notice](docs/third-party/kanti-NOTICE) and [license](docs/third-party/kanti-LICENSE).
 All corresponding eSpeak sources and build scripts are pinned and freely available.
 
 ## Developer API documentation

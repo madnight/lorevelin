@@ -10,11 +10,11 @@ spec.loader.exec_module(report)
 
 
 def records():
-    return [dict(language=tag, voice='Speaker', segments=3, cold_ms=400,
+    return [dict(language=tag, voice='Speaker', segments=3, cold_ms=400, cold_first_pcm_ms=100,
                  baseline_pss_kib=102400, peak_pss_kib=256000,
-                 samples=[dict(audio_ms=10000, elapsed_ms=2000),
-                          dict(audio_ms=10000, elapsed_ms=4000),
-                          dict(audio_ms=10000, elapsed_ms=5000)])
+                 samples=[dict(audio_ms=10000, elapsed_ms=2000, first_pcm_ms=100),
+                          dict(audio_ms=10000, elapsed_ms=4000, first_pcm_ms=200),
+                          dict(audio_ms=10000, elapsed_ms=5000, first_pcm_ms=300)])
             for tag in report.LANGUAGES]
 
 
@@ -26,6 +26,16 @@ class BenchmarkReportTest(unittest.TestCase):
         self.assertEqual(rows[0]['min_multiplier'], 2.0)
         self.assertEqual(rows[0]['max_multiplier'], 5.0)
         self.assertEqual(rows[0]['peak_pss_mib'], 250.0)
+        self.assertEqual(rows[0]['warm_first_pcm_ms'], 200.0)
+
+    def test_player_metrics_and_scope(self):
+        value = dict(request_to_playing_ms=500, baseline_pss_kib=10000, peak_pss_kib=20000,
+                     reached_segment=10, rebuffer_count=0, rebuffer_ms=0, early_ended_count=0)
+        self.assertIn('500 ms', report.render_playback(value))
+        self.assertIn('not physical audible onset', report.render_playback(value))
+        value['early_ended_count'] = -1
+        with self.assertRaises(ValueError):
+            report.render_playback(value)
 
     def test_rejects_missing_duplicate_or_invalid_metrics(self):
         for bad in (records()[:-1], records() + records()[:1]):

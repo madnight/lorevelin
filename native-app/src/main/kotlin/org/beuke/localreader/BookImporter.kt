@@ -12,12 +12,17 @@ import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.io.MemoryUsageSetting
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.text.PDFTextStripper
+import com.tom_roush.pdfbox.text.TextPosition
+import com.tom_roush.pdfbox.pdmodel.PDPage
+import com.tom_roush.pdfbox.contentstream.operator.Operator
+import com.tom_roush.pdfbox.cos.COSBase
 import java.io.File
 import java.io.IOException
 import java.net.URI
 import java.util.zip.ZipFile
 import kotlin.math.sqrt
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
@@ -32,6 +37,8 @@ class BookImporter(
     companion object {
         const val MAX_FILE = 64L * 1024 * 1024
         const val MAX_PIXELS = 4_000_000L
+        private const val PDF_LAYOUT_CACHE = 5
+        private const val MIN_EMBEDDED_LETTERS = 12
     }
 
     /** Read the display filename exposed by the Android document provider. */
@@ -43,10 +50,12 @@ class BookImporter(
     }
 
     /** Copy a selected document into bounded temporary storage and parse it off the main thread. */
-    suspend fun import(uri: Uri, onProgress: (Int, Int) -> Unit): ImportedArticle =
-        withContext(io) {
+    suspend fun import(uri: Uri, mimeHint: String? = null, onProgress: (Int, Int) -> Unit): ImportedArticle =
+        stagedImport(context.cacheDir, io) { output ->
             val name = title(uri)
-            val type = context.contentResolver.getType(uri).orEmpty()
+            val providerType = context.contentResolver.getType(uri).orEmpty()
+            val type = if (providerType.isBlank() || providerType == "application/octet-stream")
+                mimeHint.orEmpty() else providerType
             val file = File.createTempFile("book-", ".import", context.cacheDir)
             try {
                 val stream =
@@ -66,11 +75,21 @@ class BookImporter(
                         }
                     }
                 }
-                parse(file, name, type, onProgress)
+                parseInternal(file, name, type, onProgress, target = ParseTarget(output, false))
             } finally {
                 file.delete()
             }
         }
+
+    /** Exercise the production staged parser with a local fixture, without an Android picker. */
+    internal suspend fun parseStaged(
+        file: File,
+        name: String,
+        type: String,
+        onProgress: (Int, Int) -> Unit,
+    ): ImportedArticle = stagedImport(context.cacheDir, io) { output ->
+        parseInternal(file, name, type, onProgress, target = ParseTarget(output, false))
+    }
 
     /** Dispatch a local document to its EPUB or PDF parser. */
     internal suspend fun parse(
@@ -79,27 +98,65 @@ class BookImporter(
         type: String,
         onProgress: (Int, Int) -> Unit,
     ): ImportedArticle {
-        require(file.length() in 1..MAX_FILE)
-        val result =
-            when {
-                name.endsWith(".epub", true) || type == "application/epub+zip" ->
-                    epub(file, name, onProgress)
-                name.endsWith(".pdf", true) || type == "application/pdf" ->
-                    pdf(file, name, onProgress)
-                else -> throw IOException("Select a PDF or EPUB file")
-            }
-        if (result.text.isBlank()) throw IOException("No readable text")
-        return result
+        return parseInternal(file, name, type, onProgress,
+            ParseTarget(File.createTempFile("book-body-", ".part", context.cacheDir), true))
     }
 
-    /** Append normalized document prose while enforcing the article character limit. */
-    private fun append(out: StringBuilder, value: String) {
-        val part = value.trim()
-        if (part.isBlank()) return
-        if (out.length + part.length + 2 > ReadingPlan.MAX_TEXT)
-            throw IOException("Book text exceeds the two-million-character limit")
-        if (out.isNotEmpty()) out.append("\n\n")
-        out.append(part)
+    /** Production imports return a private staged body, not a fully materialized String. */
+    private suspend fun parseInternal(
+        file: File, name: String, type: String, onProgress: (Int, Int) -> Unit, target: ParseTarget,
+    ): ImportedArticle {
+        val (output, materialize) = target
+        var transferred = false
+        try {
+            require(file.length() in 1..MAX_FILE)
+            val result = DocumentWriter(output).use { writer ->
+                when {
+                    name.endsWith(".epub", true) || type == "application/epub+zip" ->
+                        epub(file, name, onProgress, writer, materialize)
+                    name.endsWith(".pdf", true) || type == "application/pdf" ->
+                        pdf(file, name, onProgress, writer, materialize)
+                    name.substringAfterLast('.').lowercase() in setOf("txt", "html", "htm", "md", "markdown") ||
+                        type in setOf("text/plain", "text/html", "application/xhtml+xml",
+                            "text/markdown", "text/x-markdown", "application/markdown") ->
+                        plain(file, name, type, writer, materialize).also { onProgress(1, 1) }
+                    else -> throw IOException("Select a PDF, EPUB, TXT, HTML, or Markdown file")
+                }
+            }
+            transferred = !materialize
+            return result
+        } finally {
+            if (!transferred) output.delete()
+        }
+    }
+
+    /** Local text formats are bounded before decoding; HTML is parsed inertly without fetching. */
+    private fun plain(
+        file: File, name: String, type: String, writer: DocumentWriter, materialize: Boolean,
+    ): ImportedArticle {
+        require(file.length() <= 8L * 1024 * 1024) { "Text document exceeds 8 MiB limit" }
+        val html = type in setOf("text/html", "application/xhtml+xml") ||
+            name.endsWith(".html", true) || name.endsWith(".htm", true)
+        val raw = file.readBytes()
+        val text = when {
+            html -> {
+                val parsed = Jsoup.parse(raw.inputStream(), null, "")
+                parsed.select("script,style,svg,nav,header,footer,aside").remove()
+                parsed.body().wholeText()
+            }
+            raw.size >= 2 && raw[0] == 0xff.toByte() && raw[1] == 0xfe.toByte() ->
+                raw.toString(Charsets.UTF_16LE).removePrefix("\uFEFF")
+            raw.size >= 2 && raw[0] == 0xfe.toByte() && raw[1] == 0xff.toByte() ->
+                raw.toString(Charsets.UTF_16BE).removePrefix("\uFEFF")
+            else -> Charsets.UTF_8.newDecoder().decode(java.nio.ByteBuffer.wrap(raw)).toString().removePrefix("\uFEFF")
+        }
+        val prose = if (type in setOf("text/markdown", "text/x-markdown", "application/markdown") ||
+            name.endsWith(".md", true) || name.endsWith(".markdown", true))
+            text.replace(Regex("(?m)^#{1,6} +"), "").replace(Regex("!?\\[([^]\\n]*)]\\([^)]*\\)"), "$1")
+            else text
+        val language = VoiceLanguage.detect(prose)
+        writer.append(name.substringBeforeLast('.'), prose)
+        return writer.result(name.substringBeforeLast('.'), language, materialize)
     }
 
     /** Read a bounded ZIP entry from the EPUB without extracting arbitrary paths. */
@@ -129,6 +186,8 @@ class BookImporter(
         file: File,
         name: String,
         progress: (Int, Int) -> Unit,
+        writer: DocumentWriter,
+        materialize: Boolean,
     ): ImportedArticle =
         withContext(io) {
             ZipFile(file).use { zip ->
@@ -147,8 +206,8 @@ class BookImporter(
                     opf.select("manifest > item").associate { it.attr("id") to it.attr("href") }
                 val spine = opf.select("spine > itemref").filter { it.attr("linear") != "no" }
                 require(spine.isNotEmpty() && spine.size <= 10000) { "Invalid EPUB reading order" }
-                val out = StringBuilder()
                 val base = URI("https://epub.invalid/" + root)
+                val toc = epubToc(opf, base) { epubEntry(zip, it) }
                 for ((i, ref) in spine.withIndex()) {
                     ensureActive()
                     val href =
@@ -164,24 +223,15 @@ class BookImporter(
                             "script,style,svg,nav,header,footer,aside,figure,table,.footnote,[role=doc-noteref],[role=doc-footnote],sup"
                         )
                         .remove()
-                    val blocks =
-                        html.body().select("h1,h2,h3,h4,h5,h6,p,li,blockquote").filter { e ->
-                            generateSequence(e.parent()) { it.parent() }
-                                .none { it.tagName() in setOf("p", "li", "blockquote") }
-                        }
-                    append(
-                        out,
-                        if (blocks.isEmpty()) html.body().text()
-                        else blocks.joinToString("\n\n") { it.text() },
-                    )
+                    val fallback = html.selectFirst("h1,h2,h3")?.text()?.takeIf(String::isNotBlank)
+                        ?: "Chapter ${i + 1}"
+                    epubSections(html.body(), toc[path].orEmpty(), fallback).forEach { (heading, prose) ->
+                        writer.append(heading, prose)
+                    }
                     progress(i + 1, spine.size)
                 }
-                val text = out.toString()
-                ImportedArticle(
-                    metadataTitle,
-                    text,
-                    if (lang.isBlank()) VoiceLanguage.detect(text) else VoiceLanguage.fromTag(lang),
-                )
+                writer.result(metadataTitle, lang.takeIf(String::isNotBlank)?.let { VoiceLanguage.fromTag(it) },
+                    materialize)
             }
         }
 
@@ -207,10 +257,11 @@ class BookImporter(
         file: File,
         name: String,
         progress: (Int, Int) -> Unit,
+        writer: DocumentWriter,
+        materialize: Boolean,
     ): ImportedArticle =
         withContext(io) {
             PDFBoxResourceLoader.init(context)
-            val result = StringBuilder()
             var ocr: TessBaseAPI? = null
             try {
                 PDDocument.load(
@@ -221,64 +272,132 @@ class BookImporter(
                         require(!doc.isEncrypted && doc.numberOfPages <= 10000) {
                             "Encrypted or oversized PDF not supported"
                         }
-                        // Preserve the PDF's content-stream order. Sorting every glyph by its
-                        // position can interleave the lines of independent columns.
-                        val stripper = PDFTextStripper().apply { sortByPosition = false }
+                        val layouts = LinkedHashMap<Int, PdfLayout>()
+                        fun layout(n: Int): PdfLayout {
+                            layouts[n]?.let { return it }
+                            if (layouts.size >= PDF_LAYOUT_CACHE) layouts.remove(layouts.keys.first())
+                            return extractPdfLayout(doc.getPage(n)).also { layouts[n] = it }
+                        }
                         ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use {
                             descriptor ->
                             PdfRenderer(descriptor).use { renderer ->
-                                for (n in 1..doc.numberOfPages) {
+                                var pending = ""
+                                for (n in 0 until doc.numberOfPages) {
                                     ensureActive()
-                                    stripper.startPage = n
-                                    stripper.endPage = n
-                                    val text = stripper.getText(doc).trim()
-                                    if (text.count(Char::isLetter) >= 12) append(result, text)
+                                    val neighbors = listOf(n - 1, n + 1, n - 2, n + 2)
+                                        .filter { it in 0 until doc.numberOfPages }
+                                    val text = layout(n).prose(neighbors.map(::layout)).trim()
+                                    val pageText = if (text.count(Char::isLetter) >= MIN_EMBEDDED_LETTERS) text
                                     else {
                                         if (ocr == null) {
-                                            val data = ocrData()
                                             val engine = TessBaseAPI()
-                                            ocr = engine // The outer finally owns it even if init
-                                            // throws.
-                                            if (!engine.init(data.absolutePath, "eng+deu"))
+                                            ocr = engine
+                                            if (!engine.init(ocrData().absolutePath, "eng+deu"))
                                                 throw IOException("Local OCR initialization failed")
                                         }
-                                        renderer.openPage(n - 1).use { page ->
-                                            val (width, height) =
-                                                ocrDimensions(page.width, page.height)
-                                            val bmp =
-                                                Bitmap.createBitmap(
-                                                    width,
-                                                    height,
-                                                    Bitmap.Config.ARGB_8888,
-                                                )
-                                            try {
-                                                bmp.eraseColor(Color.WHITE)
-                                                page.render(
-                                                    bmp,
-                                                    null,
-                                                    null,
-                                                    PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY,
-                                                )
-                                                val engine = checkNotNull(ocr)
-                                                engine.setImage(bmp)
-                                                append(result, engine.utF8Text.orEmpty())
-                                                engine.clear()
-                                            } finally {
-                                                bmp.recycle()
-                                            }
-                                        }
+                                        recognizePage(renderer, n, checkNotNull(ocr))
                                     }
-                                    progress(n, doc.numberOfPages)
+                                    if (n > 0) {
+                                        val (prior, current) = joinPageTurn(pending, pageText.trim())
+                                        writer.append("Page $n", prior)
+                                        pending = current
+                                    } else pending = pageText.trim()
+                                    progress(n + 1, doc.numberOfPages)
                                 }
+                                writer.append("Page ${doc.numberOfPages}", pending.replace("\u00ad", ""))
                             }
                         }
                     }
             } finally {
                 ocr?.recycle()
             }
-            val text = result.toString()
-            ImportedArticle(name.substringBeforeLast('.'), text, VoiceLanguage.detect(text))
+            writer.result(name.substringBeforeLast('.'), null, materialize)
         }
+}
+
+/** Rasterize just one bounded page and immediately release the bitmap. */
+private fun recognizePage(renderer: PdfRenderer, index: Int, engine: TessBaseAPI): String =
+    renderer.openPage(index).use { page ->
+        val (width, height) = ocrDimensions(page.width, page.height)
+        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        try {
+            bitmap.eraseColor(Color.WHITE)
+            page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+            engine.setImage(bitmap)
+            engine.utF8Text.orEmpty()
+        } finally {
+            engine.clear()
+            bitmap.recycle()
+        }
+    }
+
+private data class ParseTarget(val output: File, val materialize: Boolean)
+
+/**
+ * Own the staged file across the IO dispatcher handoff. A prompt cancellation at the
+ * return boundary discards the result; until the caller receives it, this method deletes it.
+ */
+private suspend fun stagedImport(
+    directory: File,
+    io: CoroutineDispatcher,
+    task: suspend CoroutineScope.(File) -> ImportedArticle,
+): ImportedArticle {
+    var ownedFile: File? = null
+    var delivered = false
+    try {
+        val result = withContext(io) {
+            val output = File.createTempFile("book-body-", ".part", directory)
+            ownedFile = output
+            task(output)
+        }
+        delivered = true
+        return result
+    } finally {
+        if (!delivered) ownedFile?.delete()
+    }
+}
+
+/** Extract one page directly, limiting text positions and decoded operators per page.
+ * Adapted from Kanti Voice Pdf.kt (Apache-2.0; see docs/third-party/kanti-NOTICE).
+ */
+private const val MAX_PDF_OPERATORS = 300_000
+private const val MAX_PDF_CHARS = 96_000
+private const val MAX_PDF_GLYPHS = 80_000
+private const val MIN_GLYPH_HEIGHT = 4f
+private const val MAX_GLYPH_HEIGHT = 70f
+
+private fun extractPdfLayout(page: PDPage): PdfLayout {
+    val glyphs = ArrayList<Glyph>()
+    if (page.hasContents()) {
+        object : PDFTextStripper() {
+            private var chars = 0
+            private var operations = 0
+
+            override fun processOperator(operator: Operator, operands: MutableList<COSBase>) {
+                if (++operations >= MAX_PDF_OPERATORS) throw IOException("PDF page has too many operators")
+                super.processOperator(operator, operands)
+            }
+
+            init {
+                startPage = 0
+                endPage = 0
+                setShouldSeparateByBeads(false)
+            }
+
+            override fun processTextPosition(t: TextPosition) {
+                val text = t.unicode ?: return
+                chars += text.length
+                if (chars > MAX_PDF_CHARS || glyphs.size >= MAX_PDF_GLYPHS)
+                    throw IOException("PDF page has too many glyphs")
+                if (t.dir == 0f && t.xDirAdj.isFinite() && t.yDirAdj.isFinite())
+                    glyphs += Glyph(t.xDirAdj, t.yDirAdj, t.widthDirAdj,
+                        t.heightDir.coerceIn(MIN_GLYPH_HEIGHT, MAX_GLYPH_HEIGHT), text)
+            }
+
+            override fun writePage() = Unit
+        }.processPage(page)
+    }
+    return PdfLayout(glyphs, page.cropBox.width, page.cropBox.height)
 }
 
 /** Scale a positive page size to fit the OCR pixel budget, including extreme aspect ratios. */

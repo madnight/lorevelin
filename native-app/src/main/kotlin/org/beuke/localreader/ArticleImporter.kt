@@ -28,6 +28,9 @@ data class ImportedArticle(
     val text: String,
     val language: VoiceLanguage,
     val url: String? = null,
+    val sections: List<DocumentSection> = emptyList(),
+    val stagedBody: java.io.File? = null,
+    val estimatedDuration: Long? = null,
 )
 
 /**
@@ -87,6 +90,11 @@ object ArticleImporter {
     private const val clutter =
         "script,style,noscript,svg,iframe,canvas,form,button,nav,header,footer,aside,figure,table,math,.mwe-math-element,[role=navigation],[hidden],[aria-hidden=true],.reference,.references,.reflist,.mw-ref,.mw-editsection,.mw-editsection-like,.mw-cite-backlink,.mw-jump-link,.hatnote,.infobox,.navbox,.vertical-navbox,.sidebar,.metadata,.ambox,.sistersitebox,.portal,.authority-control,.shortdescription,.mw-empty-elt,.toc,#toc,.thumb,.gallery,.noprint,.printfooter,.catlinks,.advertisement,.ads,.social-share,.cookie-banner,.related-posts,.comments,sup:has(a[href^=#cite_note]),sup[typeof=mw:Extension/ref],span[typeof=mw:Extension/ref]"
 
+    private const val ordinaryClutter =
+        "[role=banner],[role=contentinfo],[role=complementary],[role=search]," +
+            ".related-content,.recommended-posts,.recommendations,.newsletter-signup," +
+            ".cookie-consent,.pagination,.share-buttons"
+
     /** Normalize prose and remove citation markers and invisible formatting characters. */
     private fun clean(value: String) =
         value
@@ -107,30 +115,33 @@ object ArticleImporter {
      */
     fun extract(html: String, url: String): ImportedArticle {
         val doc = Jsoup.parse(html, url)
-        val host = URI(url).host.orEmpty()
+        val host = URI(url).host.orEmpty().lowercase(Locale.ROOT)
         val wiki = host == "wikipedia.org" || host.endsWith(".wikipedia.org")
+        val body =
+            if (wiki) {
+                val root = doc.selectFirst(
+                    "#mw-content-text .mw-parser-output,.mw-parser-output,#mw-content-text,main"
+                ) ?: doc.body()
+                root.clone().also { it.select(clutter).remove() }
+            } else {
+                val cleaned = doc.body().clone().also {
+                    it.select("$clutter,$ordinaryClutter").remove()
+                }
+                ArticleProse.select(cleaned)
+            }
         val title =
             clean(
-                    doc.selectFirst("h1#firstHeading,h1.mw-first-heading,article h1,main h1")
-                        ?.text() ?: doc.title()
-                )
-                .ifBlank { url }
-        val root =
-            (if (wiki)
-                doc.selectFirst(
-                    "#mw-content-text .mw-parser-output,.mw-parser-output,#mw-content-text,main"
-                )
-            else
-                doc.selectFirst("article,main,[role=main]")?.takeIf { it.text().length >= 200 }
-                    ?: doc.select("div,section")
-                        .maxByOrNull {
-                            it.children()
-                                .filter { e -> e.tagName() == "p" }
-                                .sumOf { e -> e.text().length }
-                        }
-                        ?.takeIf { it.text().length >= 200 }) ?: doc.body()
-        val body = root.clone()
-        body.select(clutter).remove()
+                if (wiki) {
+                    doc.selectFirst("h1#firstHeading,h1.mw-first-heading,article h1,main h1")?.text()
+                        ?: doc.title()
+                } else {
+                    body.selectFirst("h1")?.text()
+                        ?: doc.selectFirst("meta[property=og:title]")?.attr("content")
+                            ?.takeIf(String::isNotBlank)
+                        ?: doc.title().takeIf(String::isNotBlank)
+                        ?: doc.selectFirst("h1")?.text().orEmpty()
+                }
+            ).ifBlank { url }
         val result = StringBuilder()
         val blocks = setOf("p", "li", "blockquote", "dd")
         for (element in body.select("h1,h2,h3,h4,h5,h6,p,li,blockquote,dd")) {
@@ -142,6 +153,7 @@ object ArticleImporter {
                 continue
             val content = clean(element.text())
             if (content.isBlank() || content.equals(title, true)) continue
+            if (!wiki && ArticleProse.isLinkDense(element, content.length)) continue
             val tag = element.tagName()
             // Only top-level backmatter headings end extraction; nested prose sections may share
             // their names.

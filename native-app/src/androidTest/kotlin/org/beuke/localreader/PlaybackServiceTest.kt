@@ -4,6 +4,12 @@ import android.content.ComponentName
 import android.content.Context
 import android.media.AudioManager
 import android.os.Bundle
+import android.os.Debug
+import android.os.SystemClock
+import android.util.Log
+import androidx.media3.common.Player
+import org.json.JSONObject
+import org.junit.Assume.assumeTrue
 import android.view.KeyEvent
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
@@ -118,4 +124,100 @@ class PlaybackServiceTest {
             scenario.close()
         }
     }
+
+    /** Opt-in actual player measurements against a bounded, synthetic long-document workload. */
+    @Test
+    fun benchmarkPlaybackContinuity() {
+        assumeTrue(InstrumentationRegistry.getArguments().getString("benchmarkPlayback") == "true")
+        val article = runBlocking {
+            context.graph.library.add(ImportedArticle(
+                "Synthetic playback benchmark",
+                "The library opens early. The visitors read a book. ".repeat(6000),
+                VoiceLanguage.ENGLISH,
+            ))
+        }
+        val scenario = ActivityScenario.launch(ReaderActivity::class.java)
+        lateinit var future: com.google.common.util.concurrent.ListenableFuture<MediaController>
+        instrumentation.runOnMainSync {
+            future = MediaController.Builder(context,
+                SessionToken(context, ComponentName(context, ReadingService::class.java))).buildAsync()
+        }
+        val controller = future.get(30, TimeUnit.SECONDS)
+        val metrics = PlaybackMetrics()
+        val baseline = Debug.getPss()
+        try {
+            instrumentation.runOnMainSync {
+                controller.addListener(metrics)
+                metrics.requested = SystemClock.elapsedRealtime()
+                controller.sendCustomCommand(ReaderCommands.OPEN, Bundle().apply {
+                    putString("id", article.id)
+                    putBoolean("play", true)
+                })
+            }
+            until("first playable media", 90) { metrics.firstPlaying > 0 }
+            var peak = Debug.getPss()
+            // Observe 10 real segments across playlist transitions, not only synthesis.
+            until("ten segment transitions", 180) {
+                peak = maxOf(peak, Debug.getPss())
+                context.graph.playback.value.index >= 10
+            }
+            assertTrue("Long input exceeded 2 GiB sampled PSS", peak < 2L * 1024 * 1024)
+            instrumentation.runOnMainSync {
+                val result = metrics.result().put("baseline_pss_kib", baseline)
+                    .put("peak_pss_kib", maxOf(peak, baseline))
+                    .put("reached_segment", context.graph.playback.value.index)
+                Log.i("LorevelinBenchmark", "PLAYBACK_RESULT $result")
+            }
+        } finally {
+            lateinit var close: com.google.common.util.concurrent.ListenableFuture<
+                androidx.media3.session.SessionResult>
+            try {
+                instrumentation.runOnMainSync {
+                    controller.removeListener(metrics)
+                    close = controller.sendCustomCommand(ReaderCommands.CLOSE, Bundle.EMPTY)
+                }
+                close.get(30, TimeUnit.SECONDS)
+            } finally {
+                instrumentation.runOnMainSync { controller.release() }
+                scenario.close()
+                runBlocking { context.graph.library.delete(article.id) }
+            }
+        }
+    }
+
+    /** Media3 state-level measurements; not a microphone or hardware underrun counter. */
+    private class PlaybackMetrics : Player.Listener {
+        var requested = 0L
+        @Volatile var firstPlaying = 0L
+        private var bufferingStarted = 0L
+        private var bufferingCount = 0
+        private var bufferingMs = 0L
+        private var earlyEnded = 0
+
+        override fun onIsPlayingChanged(isPlaying: Boolean) {
+            if (isPlaying && firstPlaying == 0L) firstPlaying = SystemClock.elapsedRealtime()
+        }
+
+        override fun onPlaybackStateChanged(playbackState: Int) {
+            if (firstPlaying == 0L) return
+            val now = SystemClock.elapsedRealtime()
+            if (playbackState == Player.STATE_BUFFERING && bufferingStarted == 0L) {
+                bufferingStarted = now
+                bufferingCount++
+            } else if (playbackState != Player.STATE_BUFFERING && bufferingStarted > 0L) {
+                bufferingMs += now - bufferingStarted
+                bufferingStarted = 0L
+            }
+            // Benchmark stops well before end of document, so ENDED means queue starvation.
+            if (playbackState == Player.STATE_ENDED) earlyEnded++
+        }
+
+        fun result() = JSONObject()
+            .put("request_to_playing_ms", firstPlaying - requested)
+            .put("rebuffer_count", bufferingCount)
+            .put("rebuffer_ms", bufferingMs + if (bufferingStarted > 0L)
+                SystemClock.elapsedRealtime() - bufferingStarted else 0L)
+            .put("early_ended_count", earlyEnded)
+    }
+
 }

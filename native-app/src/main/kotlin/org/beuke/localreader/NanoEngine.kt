@@ -16,8 +16,6 @@ import kotlin.math.min
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
@@ -53,8 +51,8 @@ class EspeakPhonemizer(private val context: Context) {
         } else children.forEach { child -> copyTree("$asset/$child", File(output, child)) }
     }
 
-    /** Normalize eSpeak output and split it into bounded model-compatible phoneme chunks. */
-    fun phonemize(text: String, language: VoiceLanguage): List<String> {
+    /** Stage the voice frontend once in private storage. Called under the synthesis permit. */
+    private fun initialize() {
         if (!initialized) {
             if (!File(dir, "ready").isFile) {
                 val target = File(dir, "espeak-ng-data")
@@ -63,91 +61,84 @@ class EspeakPhonemizer(private val context: Context) {
             }
             initialized = true
         }
-        val voice =
-            when (language) {
-                VoiceLanguage.ENGLISH -> "gmw/en-US"
-                VoiceLanguage.GERMAN -> "gmw/de"
-                VoiceLanguage.SPANISH -> "roa/es"
-                VoiceLanguage.ITALIAN -> "roa/it"
-                VoiceLanguage.PORTUGUESE -> "roa/pt-BR"
-                VoiceLanguage.RUSSIAN -> "zle/ru"
-                VoiceLanguage.HINDI -> "inc/hi"
-                VoiceLanguage.FRENCH -> "roa/fr"
-            }
-        val substitutions =
-            linkedMapOf(
-                "a^ɪ" to "I",
-                "a^ʊ" to "W",
-                "d^z" to "ʣ",
-                "d^ʒ" to "ʤ",
-                "e^ɪ" to "A",
-                "o^ʊ" to "O",
-                "s^s" to "S",
-                "t^s" to "ʦ",
-                "t^ʃ" to "ʧ",
-                "ɔ^ɪ" to "Y",
-                "ə^ʊ" to "Q",
-                "^" to "",
-                "-" to "",
-                "\u032a" to "",
-                "\u0329" to "",
-                "\u030d" to "",
-                "\u032f" to "",
-                "ɭ" to "l",
-                "ɫ" to "l",
-                "ɵ" to "ø",
-                "ε" to "ɛ",
-                "{" to "",
-                "}" to "",
-                "[" to "",
-                "]" to "",
-                "¿" to "",
-                "¡" to "",
-                "\u202f" to " ",
-            )
-        val normalized = text.replace('।', '.').replace('॥', '.')
-        val pieces = Regex("[^.!?;:,…]+|[.!?;:,…]+").findAll(normalized)
+    }
+
+    /** The corresponding bundled eSpeak voice for each model language. */
+    private fun voiceName(language: VoiceLanguage) =
+        when (language) {
+            VoiceLanguage.ENGLISH -> "gmw/en-US"
+            VoiceLanguage.GERMAN -> "gmw/de"
+            VoiceLanguage.SPANISH -> "roa/es"
+            VoiceLanguage.ITALIAN -> "roa/it"
+            VoiceLanguage.PORTUGUESE -> "roa/pt-BR"
+            VoiceLanguage.RUSSIAN -> "zle/ru"
+            VoiceLanguage.HINDI -> "inc/hi"
+            VoiceLanguage.FRENCH -> "roa/fr"
+        }
+
+    private val substitutions =
+        linkedMapOf(
+            "a^ɪ" to "I",
+            "a^ʊ" to "W",
+            "d^z" to "ʣ",
+            "d^ʒ" to "ʤ",
+            "e^ɪ" to "A",
+            "o^ʊ" to "O",
+            "s^s" to "S",
+            "t^s" to "ʦ",
+            "t^ʃ" to "ʧ",
+            "ɔ^ɪ" to "Y",
+            "ə^ʊ" to "Q",
+            "^" to "",
+            "-" to "",
+            "\u032a" to "",
+            "\u0329" to "",
+            "\u030d" to "",
+            "\u032f" to "",
+            "ɭ" to "l",
+            "ɫ" to "l",
+            "ɵ" to "ø",
+            "ε" to "ɛ",
+            "{" to "",
+            "}" to "",
+            "[" to "",
+            "]" to "",
+            "¿" to "",
+            "¡" to "",
+            "\u202f" to " ",
+        )
+
+    /** Apply speech-only normalization and return model-compatible phonemes, without audio. */
+    internal fun phonemeText(text: String, language: VoiceLanguage): String {
+        initialize()
+        val voice = voiceName(language)
+        val normalized = SpokenText.normalize(text, language).replace('।', '.').replace('॥', '.')
         val out = StringBuilder()
-        for (piece in pieces) {
-            val value = piece.value.trim()
-            if (value.isBlank()) continue
-            if (value.all { it in ".!?;:,…" }) {
-                out.append(value)
-                continue
-            }
-            var phonemes =
-                nativePhonemes(
-                        dir.absolutePath.toByteArray(),
-                        voice.toByteArray(),
-                        value.toByteArray(),
-                    )
-                    .toString(Charsets.UTF_8)
-                    .replace(Regex("\\([a-zA-Z-]{2,8}\\)"), "")
-            substitutions.forEach { (old, new) -> phonemes = phonemes.replace(old, new) }
-            if (out.isNotEmpty()) out.append(' ')
-            out.append(phonemes.trim())
-        }
-        val words = Regex("\\S+").findAll(out).map { it.value }
-        val chunks = mutableListOf<String>()
-        val current = StringBuilder()
-        for (word in words) {
-            if (current.length + word.length + 1 > 160 && current.isNotEmpty()) {
-                chunks.add(current.toString())
-                current.setLength(0)
-            }
-            if (word.length > 160) {
-                if (current.isNotEmpty()) {
-                    chunks.add(current.toString())
-                    current.setLength(0)
+        for (piece in phonemizerPieces(normalized, language)) {
+            if (piece.punctuation) out.append(piece.text)
+            else emitChunks(piece.text) { chunk ->
+                val phonemes = pronounce(chunk, voice)
+                if (phonemes.isNotEmpty()) {
+                    if (out.isNotEmpty()) out.append(' ')
+                    out.append(phonemes)
                 }
-                chunks.addAll(word.chunked(160))
-            } else {
-                if (current.isNotEmpty()) current.append(' ')
-                current.append(word)
             }
         }
-        if (current.isNotEmpty()) chunks.add(current.toString())
-        return chunks
+        return out.toString()
+    }
+
+    /** Compatibility entry point for bounded phoneme calls. */
+    fun phonemize(text: String, language: VoiceLanguage): List<String> =
+        phonemeChunks(phonemeText(text, language))
+
+    /** Convert a bounded phrase and apply the existing Nano vocabulary substitutions. */
+    private fun pronounce(value: String, voice: String): String {
+        var phonemes =
+            nativePhonemes(dir.absolutePath.toByteArray(), voice.toByteArray(), value.toByteArray())
+                .toString(Charsets.UTF_8)
+                .replace(Regex("\\([a-zA-Z-]{2,8}\\)"), "")
+        substitutions.forEach { (old, new) -> phonemes = phonemes.replace(old, new) }
+        return phonemes.trim()
     }
 }
 
@@ -218,6 +209,10 @@ interface SpeechSynthesizer {
      * Append a single nonempty reading segment. Cancellation is cooperative between native calls.
      */
     suspend fun synthesize(text: String, voice: Voice, output: WavWriter)
+
+    /** Optional semantic boundary; existing simple/test synthesizers retain their behavior. */
+    suspend fun synthesize(text: String, voice: Voice, output: WavWriter, pauseAfter: SpeechPause) =
+        synthesize(text, voice, output)
 }
 
 /**
@@ -229,14 +224,18 @@ class NanoEngine(
     private val cpu: CoroutineDispatcher = Dispatchers.Default,
 ) : SpeechSynthesizer {
     private companion object {
-        const val PART_PADDING_SAMPLES = 3600
-        const val STYLE_DIMENSION = 256L
+        const val UNSPOKEN_SAMPLES = 3600
+        const val MIN_MODEL_TOKENS = 3
         const val MIN_SYNTHESIS_RATE = 0.5f
         const val MAX_SYNTHESIS_RATE = 2f
     }
 
-    private val mutex = Mutex()
+    private val scheduler = SynthesisScheduler()
+    // Guarded by scheduler, keyed by model language. Only previous native inference is measured;
+    // cold model loading or caller/audio backpressure never influence the first-part policy.
+    private val firstPartPolicy = FirstPartPolicy()
     private val env by lazy { OrtEnvironment.getEnvironment() }
+    private val inference by lazy { NanoInference(env) }
     private val phonemizer by lazy { EspeakPhonemizer(context) }
     private var session: OrtSession? = null
     private var lang: VoiceLanguage? = null
@@ -313,93 +312,123 @@ class NanoEngine(
      * writer.
      */
     override suspend fun synthesize(text: String, voice: Voice, output: WavWriter) =
-        synthesizePcm(text, voice, 1f) { pcm, start, end -> output.append(pcm, start, end) }
+        synthesize(text, voice, output, SpeechPause.after(text))
 
-    /** Stream raw audio to a caller without retaining or saving the complete utterance. */
+    /** Render a complete reading segment with the actual document-boundary pause. */
+    override suspend fun synthesize(
+        text: String,
+        voice: Voice,
+        output: WavWriter,
+        pauseAfter: SpeechPause,
+    ) =
+        synthesizePcm(text, voice, 1f, pauseAfter = pauseAfter) { pcm, start, end ->
+            output.append(pcm, start, end)
+        }
+
+    /**
+     * Stream owned PCM slices without holding the native permit during caller IO or backpressure.
+     * Each call rechecks the active language, allowing urgent Android TTS between model parts.
+     */
+    // Keep source, voice and rate separate from the scheduling and document-boundary hints;
+    // all existing trailing-lambda callers share this single bounded streaming entry point.
+    @Suppress("LongParameterList")
     internal suspend fun synthesizePcm(
         text: String,
         voice: Voice,
         rate: Float,
+        priority: SynthesisPriority = SynthesisPriority.NORMAL,
+        pauseAfter: SpeechPause = SpeechPause.after(text),
         output: suspend (FloatArray, Int, Int) -> Unit,
     ) = withContext(cpu) {
-        mutex.withLock {
-            require(text.length in 1..ReadingPlan.MAX_SEGMENT_LENGTH)
-            require(rate.isFinite() && rate in MIN_SYNTHESIS_RATE..MAX_SYNTHESIS_RATE)
-            val (model, style) = prepare(voice)
-            val phonemes = phonemizer.phonemize(text, voice.language)
-            var emitted = false
-            for ((i, part) in phonemes.withIndex()) {
-                ensureActive()
-                val ids = tokens(part)
-                if (ids.size <= 3) continue
-                appendPart(model, ModelPart(ids, style.row(ids.size - 1), i, rate), output)
-                emitted = true
-            }
-            // Unrepresentable punctuation must not abort a book.
-            if (!emitted) output(FloatArray(PART_PADDING_SAMPLES), 0, PART_PADDING_SAMPLES)
+        require(text.length in 1..ReadingPlan.MAX_SEGMENT_LENGTH)
+        require(rate.isFinite() && rate in MIN_SYNTHESIS_RATE..MAX_SYNTHESIS_RATE)
+        val parts = scheduler.withPermit(priority) {
+            phonemeChunks(
+                phonemizer.phonemeText(text, voice.language),
+                firstPartPolicy.limit(voice.language, priority),
+            )
         }
+        var previous: SpeechPause? = null
+        for (part in parts) {
+            ensureActive()
+            val pcm = scheduler.withPermit(priority) { infer(voice, rate, part, previous == null) }
+            ensureActive()
+            if (pcm != null) {
+                previous?.let { output(FloatArray(it.samples), 0, it.samples) }
+                output(pcm.samples, pcm.window.start, pcm.window.end)
+                previous = SpeechPause.after(part)
+            }
+        }
+        // Unrepresentable punctuation must not abort a book; retain a bounded natural pause.
+        val pause = if (previous == null) UNSPOKEN_SAMPLES else pauseAfter.samples
+        ensureActive()
+        output(FloatArray(pause), 0, pause)
     }
 
-    /**
-     * Owns all native tensors for one forward pass; close each even if decoding or writing PCM
-     * fails.
-     */
-    private suspend fun appendPart(
-        model: OrtSession,
-        part: ModelPart,
-        output: suspend (FloatArray, Int, Int) -> Unit,
-    ) {
+    /** Generate one bounded part. All model state stays inside the permit, even across languages. */
+    private fun infer(voice: Voice, rate: Float, part: String, first: Boolean): PcmChunk? {
+        val ids = tokens(part)
+        if (ids.size <= MIN_MODEL_TOKENS) return null
+        val (model, style) = prepare(voice)
+        val start = System.nanoTime()
+        val pcm = inference.run(model, ModelPart(ids, style.row(ids.size - 1), first, rate))
+        firstPartPolicy.record(voice.language, System.nanoTime() - start, ids.size)
+        return pcm
+    }
+}
+
+/** A CPU inference operation owns its tensors and returns only copied, validated PCM. */
+private class NanoInference(private val env: OrtEnvironment) {
+    private companion object {
+        const val SAMPLE_LIMIT = 24_000 * 90
+        const val DURATION_LIMIT = 1024
+        const val STYLE_DIMENSION = 256L
+    }
+
+    /** Own the input tensor for one forward pass, closing it even when inference fails. */
+    fun run(model: OrtSession, part: ModelPart): PcmChunk =
         OnnxTensor.createTensor(env, LongBuffer.wrap(part.ids), longArrayOf(1, part.ids.size.toLong()))
-            .use { input ->
-                OnnxTensor.createTensor(env, FloatBuffer.wrap(part.styleRow), longArrayOf(1, STYLE_DIMENSION))
-                    .use { style ->
-                        OnnxTensor.createTensor(env, FloatBuffer.wrap(floatArrayOf(part.rate)), longArrayOf(1))
-                            .use { speed ->
-                                runPart(model, mapOf("input_ids" to input, "style" to style, "speed" to speed),
-                                    part.index, output)
-                            }
+            .use { input -> runStyle(model, input, part) }
+
+    /** Keep native style and rate tensors scoped to the same forward pass. */
+    private fun runStyle(model: OrtSession, input: OnnxTensor, part: ModelPart): PcmChunk =
+        OnnxTensor.createTensor(env, FloatBuffer.wrap(part.styleRow), longArrayOf(1, STYLE_DIMENSION))
+            .use { style ->
+                OnnxTensor.createTensor(env, FloatBuffer.wrap(floatArrayOf(part.rate)), longArrayOf(1))
+                    .use { speed ->
+                        runPart(model, mapOf("input_ids" to input, "style" to style, "speed" to speed), part.first)
                     }
             }
-    }
 
-    /** Consume native output before closing the result and all its tensors. */
-    private suspend fun runPart(
+    /** Copy native output before closing the result and all its tensors. */
+    private fun runPart(
         model: OrtSession,
         inputs: Map<String, OnnxTensor>,
-        index: Int,
-        output: suspend (FloatArray, Int, Int) -> Unit,
-    ) {
-        model.run(inputs).use { result ->
-            val wave = result.get(0) as? OnnxTensor ?: error("Expected PCM tensor")
-            val durations = result.get(1) as? OnnxTensor ?: error("Expected token durations")
-            appendPcm(wave.floatBuffer, durations.longBuffer, index, output)
-        }
+        first: Boolean,
+    ): PcmChunk = model.run(inputs).use { result ->
+        val wave = result.get(0) as? OnnxTensor ?: error("Expected PCM tensor")
+        val durations = result.get(1) as? OnnxTensor ?: error("Expected token durations")
+        copyPcm(wave.floatBuffer, durations.longBuffer, first)
     }
 
-    private class ModelPart(
-        val ids: LongArray,
-        val styleRow: FloatArray,
-        val index: Int,
-        val rate: Float,
-    )
-
-    /**
-     * Copy validated native output before the inference result is closed. Only the copy is faded.
-     */
-    private suspend fun appendPcm(
-        wave: FloatBuffer,
-        durations: LongBuffer,
-        index: Int,
-        output: suspend (FloatArray, Int, Int) -> Unit,
-    ) {
-        require(wave.remaining() in 1..(24_000 * 90)) { "Unexpected audio segment length" }
-        require(durations.remaining() in 1..1024) { "Unexpected duration tensor length" }
+    /** Copy validated native output before the permit is released. Only the copy is faded. */
+    private fun copyPcm(wave: FloatBuffer, durations: LongBuffer, first: Boolean): PcmChunk {
+        require(wave.remaining() in 1..SAMPLE_LIMIT) { "Unexpected audio segment length" }
+        require(durations.remaining() in 1..DURATION_LIMIT) { "Unexpected duration tensor length" }
         val frames = LongArray(durations.remaining()).also { durations.get(it) }
         val samples = FloatArray(wave.remaining()).also { wave.get(it) }
         require(samples.all(Float::isFinite))
-        val window = pcmWindow(samples.size, frames, firstPart = index == 0)
+        val window = pcmWindow(samples.size, frames, firstPart = first)
         window.fadeEdges(samples)
-        if (index > 0) output(FloatArray(PART_PADDING_SAMPLES), 0, PART_PADDING_SAMPLES)
-        output(samples, window.start, window.end)
+        return PcmChunk(samples, window)
     }
 }
+
+private class ModelPart(
+    val ids: LongArray,
+    val styleRow: FloatArray,
+    val first: Boolean,
+    val rate: Float,
+)
+
+private class PcmChunk(val samples: FloatArray, val window: PcmWindow)

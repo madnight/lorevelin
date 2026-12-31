@@ -15,6 +15,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import org.junit.Assert.*
+import kotlinx.coroutines.flow.first
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -59,6 +60,50 @@ class SystemTtsTest {
             } finally {
                 file.delete()
             }
+        }
+    }
+
+    /** Android's public speak API must report source ranges, not normalized-string offsets. */
+    @Test
+    fun systemEngineReportsRangesWithoutChangingLibrary() = withEngine { engine ->
+        val before = kotlinx.coroutines.runBlocking {
+            kotlinx.coroutines.withTimeout(30_000) {
+                context.graph.library.state.first { it.ready }
+            }
+        }
+        val voice = engine.voices.single { it.name == "nano:en:eleanor" }
+        assertEquals(TextToSpeech.SUCCESS, engine.setVoice(voice))
+        val privateMarker = "zephyr" + java.util.UUID.randomUUID().toString().replace("-", "")
+        val text = "  A quiet room.  A quiet room.\nThe reading continues. $privateMarker."
+        val expected = SystemTtsRanges.create(text, VoiceLanguage.ENGLISH).map { it.start to it.end }
+        val events = java.util.Collections.synchronizedList(mutableListOf<Pair<Int, Int>>())
+        val finished = CountDownLatch(1)
+        val success = AtomicInteger(TextToSpeech.ERROR)
+        engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+            override fun onStart(utteranceId: String?) = Unit
+            override fun onDone(utteranceId: String?) {
+                success.set(TextToSpeech.SUCCESS)
+                finished.countDown()
+            }
+            @Deprecated("Required by Android's legacy callback")
+            override fun onError(utteranceId: String?) {
+                finished.countDown()
+            }
+            override fun onRangeStart(utteranceId: String?, start: Int, end: Int, frame: Int) {
+                events.add(start to end)
+            }
+        })
+        assertEquals(TextToSpeech.SUCCESS, engine.speak(text, TextToSpeech.QUEUE_FLUSH, Bundle(), "ranges"))
+        assertTrue("Range playback did not finish", finished.await(TIMEOUT_SECONDS, TimeUnit.SECONDS))
+        assertEquals(TextToSpeech.SUCCESS, success.get())
+        assertEquals(expected, events.toList())
+        assertEquals(before, context.graph.library.state.value)
+        // Inspect only this disposable instrumentation process's logs, using synthetic text.
+        // Never copy external requests or library content into the test output.
+        val command = "logcat -d --pid=${android.os.Process.myPid()}"
+        val logs = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
+        android.os.ParcelFileDescriptor.AutoCloseInputStream(logs).bufferedReader().useLines { lines ->
+            assertFalse("Synthetic external TTS text leaked into app logs", lines.any { privateMarker in it })
         }
     }
 
@@ -109,23 +154,25 @@ class SystemTtsTest {
         val interrupted = File.createTempFile("tts-interrupted-", ".wav", context.cacheDir)
         val next = File.createTempFile("tts-next-", ".wav", context.cacheDir)
         try {
-            val firstAudio = CountDownLatch(1)
-            engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                override fun onStart(utteranceId: String?) = Unit
-                override fun onDone(utteranceId: String?) = Unit
-                @Deprecated("Required by Android's legacy callback")
-                override fun onError(utteranceId: String?) = Unit
-                override fun onAudioAvailable(utteranceId: String?, audio: ByteArray?) {
-                    if (utteranceId == interrupted.name) firstAudio.countDown()
-                }
-            })
-            val longText = "This sentence is being read offline by the system engine. ".repeat(LONG_SENTENCES)
-            assertEquals(TextToSpeech.SUCCESS,
-                engine.synthesizeToFile(longText, Bundle(), interrupted, interrupted.name))
-            assertTrue("No audio arrived before stop", firstAudio.await(TIMEOUT_SECONDS, TimeUnit.SECONDS))
-            assertEquals(TextToSpeech.SUCCESS, engine.stop())
-            synthesize(engine, "The next request is working.", next)
-            assertNonSilentWav(next)
+            repeat(3) {
+                val firstAudio = CountDownLatch(1)
+                engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                    override fun onStart(utteranceId: String?) = Unit
+                    override fun onDone(utteranceId: String?) = Unit
+                    @Deprecated("Required by Android's legacy callback")
+                    override fun onError(utteranceId: String?) = Unit
+                    override fun onAudioAvailable(utteranceId: String?, audio: ByteArray?) {
+                        if (utteranceId == interrupted.name) firstAudio.countDown()
+                    }
+                })
+                val longText = "This sentence is being read offline by the system engine. ".repeat(LONG_SENTENCES)
+                assertEquals(TextToSpeech.SUCCESS,
+                    engine.synthesizeToFile(longText, Bundle(), interrupted, interrupted.name))
+                assertTrue("No audio arrived before stop", firstAudio.await(TIMEOUT_SECONDS, TimeUnit.SECONDS))
+                assertEquals(TextToSpeech.SUCCESS, engine.stop())
+                synthesize(engine, "The next request is working.", next)
+                assertNonSilentWav(next)
+            }
         } finally {
             interrupted.delete()
             next.delete()
