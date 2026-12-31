@@ -379,7 +379,11 @@ internal fun ColumnScope.ReaderArticleContent(
         item { Column { header() } }
         if (stickyControls)
             stickyHeader {
-                Box(Modifier.fillMaxWidth().background(colors.background).padding(bottom = 6.dp)) {
+                Box(
+                    Modifier.fillMaxWidth()
+                        .background(colors.background)
+                        .padding(top = 8.dp, bottom = 6.dp)
+                ) {
                     controls()
                 }
             }
@@ -490,7 +494,7 @@ internal fun ReaderPlayerPanel(
     onToggle: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    OriginalCard {
+    OriginalCard(modifier = Modifier.testTag("ReaderPlayerCard")) {
         Text(
             "${(position*100).roundToInt()}% listened",
             style = MaterialTheme.typography.titleMedium,

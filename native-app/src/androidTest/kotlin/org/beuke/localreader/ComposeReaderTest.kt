@@ -62,6 +62,17 @@ class ComposeReaderTest {
             }
             compose.onNodeWithTag("ReaderBody").performScrollToNode(hasText("101–200 / 200"))
             compose.onNodeWithText("101–200 / 200").assertIsDisplayed()
+            // Once pinned, the player should retain an 8 dp gap above its card.
+            val body = compose.onNodeWithTag("ReaderBody")
+            body.performScrollToIndex(10)
+            val player = compose.onNodeWithTag("ReaderPlayerCard")
+            player.assertIsDisplayed()
+            val gap = player.fetchSemanticsNode().boundsInRoot.top -
+                body.fetchSemanticsNode().boundsInRoot.top
+            val expectedGap = 8f * compose.activity.resources.displayMetrics.density
+            check(kotlin.math.abs(gap - expectedGap) <= 1f) {
+                "Pinned player gap: $gap px, expected $expectedGap px"
+            }
         } finally {
             runBlocking { library.delete(article.id) }
         }
