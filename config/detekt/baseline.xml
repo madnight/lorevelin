@@ -3,7 +3,7 @@
   <ManuallySuppressedIssues/>
   <CurrentIssues>
     <ID>CyclomaticComplexMethod:ReaderActivity.kt$ReaderActivity$@Composable private fun ReaderScreen(shared: IncomingContent?, consumed: () -&gt; Unit)</ID>
-    <ID>LongMethod:IdleSoakTest.kt$IdleSoakTest$@Test fun resumeAfterSixtyMinutesScreenOff()</ID>
+    <ID>LongMethod:IdleSoakTest.kt$IdleSoakTest$@Test fun resumeAfterScreenOffIdle()</ID>
     <ID>LongMethod:PlaybackServiceTest.kt$PlaybackServiceTest$@Test fun offlineServiceHardwarePauseAndResumeAfterActivityClosed()</ID>
     <ID>LongMethod:ReaderActivity.kt$ReaderActivity$@Composable private fun ReaderScreen(shared: IncomingContent?, consumed: () -&gt; Unit)</ID>
     <ID>ThrowsCount:ReaderActivity.kt$ReaderActivity$@Composable private fun ReaderScreen(shared: IncomingContent?, consumed: () -&gt; Unit)</ID>

@@ -23,7 +23,7 @@ import org.junit.runner.RunWith
 @UnstableApi
 class IdleSoakTest {
     @Test
-    fun resumeAfterSixtyMinutesScreenOff() {
+    fun resumeAfterScreenOffIdle() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val minutes =
             InstrumentationRegistry.getArguments().getString("soakMinutes")?.toIntOrNull() ?: 0
@@ -47,7 +47,7 @@ class IdleSoakTest {
         val article = runBlocking {
             graph.library.add(
                 ImportedArticle(
-                    "One-hour idle recovery",
+                    "$minutes-minute idle recovery",
                     (1..200).joinToString("\n") {
                         "Abschnitt $it. Wir testen die dauerhafte Wiedergabe. " +
                             "Dieser Text ist bewusst lang genug, um die Wiederaufnahme zu prüfen."
