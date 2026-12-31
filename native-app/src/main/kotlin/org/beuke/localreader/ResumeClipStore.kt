@@ -32,7 +32,7 @@ class ResumeClipStore(context: Context) {
 
     /** Hash the exact segment text to prevent stale cache reuse. */
     private fun digest(text: String) =
-        MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).joinToString("") {
+        MessageDigest.getInstance("SHA-256").digest(("speech-plan-v2\u0000" + text).toByteArray()).joinToString("") {
             "%02x".format(it)
         }
 

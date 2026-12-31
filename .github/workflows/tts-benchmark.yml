@@ -7,13 +7,6 @@ on:
         type: choice
         options: ['3', '5', '10']
         default: '3'
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/tts-benchmark.yml'
-      - 'native-app/src/androidTest/kotlin/org/beuke/localreader/TtsBenchmarkTest.kt'
-      - 'scripts/run-tts-benchmark.sh'
-      - 'scripts/render-tts-benchmark.py'
 permissions:
   contents: read
 concurrency:

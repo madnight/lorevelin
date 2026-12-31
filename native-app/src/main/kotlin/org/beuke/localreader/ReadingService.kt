@@ -97,7 +97,8 @@ class ReadingService : MediaSessionService() {
                 .setHandleAudioBecomingNoisy(true)
                 .setWakeMode(C.WAKE_MODE_LOCAL)
                 .build()
-        speed = preferences.getFloat("speed", 1f).takeIf(::validPlaybackSpeed) ?: 1f
+        speed = runCatching { preferences.getFloat("speed", 1f) }.getOrDefault(1f)
+            .takeIf(::validPlaybackSpeed) ?: 1f
         player.setPlaybackSpeed(speed)
         publishPreferences()
         player.addListener(
@@ -345,7 +346,9 @@ class ReadingService : MediaSessionService() {
                     if (cached != null) cached
                     else
                         WavWriter(file, 24_000L * 2 * 180).use { writer ->
-                            graph.synthesis.synthesize(a.plan.segments[index].text, a.voice, writer)
+                            graph.synthesis.synthesize(
+                                a.plan.segments[index].text, a.voice, writer, a.plan.pauseAfter(index),
+                            )
                             writer.durationMs.also { require(it > 0) { "Empty synthesized audio" } }
                         }
                 }
@@ -378,6 +381,7 @@ class ReadingService : MediaSessionService() {
             fillJob = null
             player.clearMediaItems()
             active?.files?.values?.forEach { it.file.delete() }
+            active?.plan?.close()
             active = null
             generation++
             playbackError = null
@@ -409,11 +413,11 @@ class ReadingService : MediaSessionService() {
         val article =
             graph.library.state.value.articles.firstOrNull { it.id == id }
                 ?: error("Article not found")
-        val plan =
-            withContext(Dispatchers.Default) {
-                ReadingPlan.create(graph.library.text(id), article.language)
-            }
-        require(plan.segments.isNotEmpty())
+        val plan = documentPlan(graph.library, article, cacheDir)
+        if (plan.segments.isEmpty()) {
+            plan.close()
+            error("No readable segments")
+        }
         val voice = Voice.resolve(voiceOverride ?: article.voice, article.language)
         val p = if (override != null) override else if (article.complete) 0.0 else article.progress
         val seek = plan.seek(p.coerceIn(0.0, 0.999999999))
@@ -436,9 +440,12 @@ class ReadingService : MediaSessionService() {
             "LorevelinKotlinTest",
             "Resume clip ready in ${android.os.SystemClock.elapsedRealtime()-clock} ms",
         )
-        pinClip(a, seek.index, chunk.file, chunk.durationMs)
-        check(active === a) { "Playback request was replaced" }
+        if (active !== a) {
+            chunk.file.delete()
+            error("Playback request was replaced")
+        }
         a.files[item.mediaId] = chunk
+        pinClip(a, seek.index, chunk.file, chunk.durationMs)
         return MediaSession.MediaItemsWithStartPosition(
             listOf(item),
             0,
@@ -670,6 +677,8 @@ class ReadingService : MediaSessionService() {
             }
         }
         scope.cancel()
+        active?.plan?.close()
+        active?.files?.values?.forEach { it.file.delete() }
         sleepAt = 0
         publishPreferences()
         session?.release()

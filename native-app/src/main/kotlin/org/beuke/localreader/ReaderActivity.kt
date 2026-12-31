@@ -27,9 +27,7 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionToken
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 @OptIn(
     ExperimentalMaterial3Api::class,
@@ -39,12 +37,13 @@ import kotlinx.coroutines.withContext
 /** Native Android activity hosting the Compose reader interface. */
 @UnstableApi
 class ReaderActivity : ComponentActivity() {
-    private val incoming = mutableStateOf<String?>(null)
+    private val incoming = mutableStateOf<IncomingContent?>(null)
+    private data class LoadedPlan(val articleId: String, val plan: ReadingPlan)
 
     /** Install the native Compose interface and process an optional shared-text intent. */
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        receiveShare(intent)
+        if (savedInstanceState == null || savedInstanceState.getBoolean("pendingShare")) receiveShare(intent)
         setContent {
             val darkMode = isSystemInDarkTheme()
             SideEffect {
@@ -60,20 +59,26 @@ class ReaderActivity : ComponentActivity() {
     /** Process shared text arriving while the reader activity already exists. */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        setIntent(intent)
         receiveShare(intent)
+    }
+
+    /** Do not reimport already consumed external content when the activity is recreated. */
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean("pendingShare", incoming.value != null)
     }
 
     /** Extract text from an Android share intent without changing library state. */
     private fun receiveShare(intent: Intent?) {
-        if (intent?.action == Intent.ACTION_SEND)
-            incoming.value = intent.getStringExtra(Intent.EXTRA_TEXT)
+        incoming.value = parseIncomingContent(this, intent)
     }
 
     /**
      * Observe application state, own UI-only inputs and route user actions to the native services.
      */
     @Composable
-    private fun ReaderScreen(shared: String?, consumed: () -> Unit) {
+    private fun ReaderScreen(shared: IncomingContent?, consumed: () -> Unit) {
         val context = LocalContext.current
         val app = context.graph
         val lib by app.library.state.collectAsStateWithLifecycle()
@@ -85,8 +90,13 @@ class ReaderActivity : ComponentActivity() {
         var controller by remember { mutableStateOf<MediaController?>(null) }
         var error by remember { mutableStateOf<String?>(null) }
         var selected by rememberSaveable { mutableStateOf<String?>(null) }
-        var readerPlan by remember { mutableStateOf<ReadingPlan?>(null) }
+        var loadedPlan by remember { mutableStateOf<LoadedPlan?>(null) }
+        val readerPlan = loadedPlan?.takeIf { it.articleId == selected }?.plan
         val readerText = readerPlan?.segments.orEmpty()
+        DisposableEffect(loadedPlan) {
+            val oldPlan = loadedPlan?.plan
+            onDispose { oldPlan?.close() }
+        }
         var filter by rememberSaveable { mutableIntStateOf(0) }
         var addMode by remember { mutableStateOf<String?>(null) }
         var input by remember { mutableStateOf("") }
@@ -96,6 +106,7 @@ class ReaderActivity : ComponentActivity() {
         val importStatus = (importState as? ImportState.Running)?.message
         var deleting by remember { mutableStateOf<Article?>(null) }
         var voiceMenu by remember { mutableStateOf(false) }
+        var chaptersOpen by remember { mutableStateOf(false) }
         var sliderPreview by remember { mutableStateOf<Float?>(null) }
         var viewWindow by remember { mutableIntStateOf(0) }
         val article = lib.articles.firstOrNull { it.id == selected }
@@ -147,6 +158,7 @@ class ReaderActivity : ComponentActivity() {
         }
         /** Select an article and reset transient reader navigation state. */
         fun choose(a: Article) {
+            chaptersOpen = false
             selected = a.id
             viewWindow = 0
             sliderPreview = null
@@ -186,33 +198,39 @@ class ReaderActivity : ComponentActivity() {
                 if (uri != null) app.export.save(uri)
             }
         LaunchedEffect(shared) {
-            if (shared != null) {
-                if (shared.length > ReadingPlan.MAX_TEXT)
-                    error = "Text exceeds the two-million-character limit"
-                else if (shared.length > 50_000) {
-                    largeText = shared
-                    input = ""
-                    addMode = "text"
-                } else {
-                    input = shared
-                    largeText = null
-                    addMode = if (shared.startsWith("https://")) "url" else "text"
+            when (val item = shared) {
+                is IncomingContent.Document -> {
+                    if (blockingExport || activeImport) error = "Finish the current operation before importing a file."
+                    else if (playback.articleId != null)
+                        command(ReaderCommands.CLOSE, Bundle.EMPTY) { app.imports.book(item.uri, item.mimeType) }
+                    else app.imports.book(item.uri, item.mimeType)
                 }
-                consumed()
+                is IncomingContent.Text -> {
+                    if (item.value.length > 50_000) {
+                        largeText = item.value
+                        input = ""
+                        addMode = "text"
+                    } else {
+                        val link = sharedArticleUrl(item.value).takeIf { item.allowUrlImport }
+                        input = link ?: item.value
+                        largeText = null
+                        addMode = if (link != null) "url" else "text"
+                    }
+                }
+                is IncomingContent.Rejected -> error = item.message
+                null -> Unit
             }
+            if (shared != null) consumed()
         }
         LaunchedEffect(article?.id) {
-            readerPlan = null
+            loadedPlan = null
+            chaptersOpen = false
             sliderPreview = null
             viewWindow = 0
             if (article != null) {
                 try {
-                    val text = app.library.text(article.id)
-                    val plan =
-                        withContext(Dispatchers.Default) {
-                            ReadingPlan.create(text, article.language)
-                        }
-                    readerPlan = plan
+                    val plan = documentPlan(app.library, article, context.cacheDir)
+                    loadedPlan = LoadedPlan(article.id, plan)
                     val index =
                         plan
                             .seek(article.progress)
@@ -226,7 +244,7 @@ class ReaderActivity : ComponentActivity() {
                 }
             }
         }
-        BackHandler(selected != null) { selected = null }
+        BackHandler(selected != null) { chaptersOpen = false; selected = null }
         val currentArticle = article
         Scaffold(
             topBar = {
@@ -294,7 +312,7 @@ class ReaderActivity : ComponentActivity() {
                                 .coerceIn(0f, 1f)
                     val playing = isCurrent && playback.playing
                     ReaderArticleContent(
-                        readerText,
+                        readerPlan,
                         viewWindow,
                         isCurrent,
                         playback.index,
@@ -313,7 +331,7 @@ class ReaderActivity : ComponentActivity() {
                         },
                         header = {
                             TextButton(
-                                onClick = { selected = null },
+                                onClick = { chaptersOpen = false; selected = null },
                                 contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
                             ) {
                                 Text("←")
@@ -329,6 +347,9 @@ class ReaderActivity : ComponentActivity() {
                                 currentArticle.title,
                                 style = MaterialTheme.typography.headlineSmall,
                             )
+                            if (readerPlan?.chapters?.isNotEmpty() == true) {
+                                TextButton(onClick = { chaptersOpen = true }) { Text("Chapters / pages") }
+                            }
                             VoiceSelector(
                                 currentArticle,
                                 voiceMenu,
@@ -486,7 +507,10 @@ class ReaderActivity : ComponentActivity() {
                 },
                 onBook = {
                     addMode = null
-                    bookPicker.launch(arrayOf("application/pdf", "application/epub+zip"))
+                    bookPicker.launch(arrayOf(
+                        "application/pdf", "application/epub+zip", "text/plain", "text/html",
+                        "application/xhtml+xml", "text/markdown", "text/x-markdown", "application/markdown",
+                    ))
                 },
                 onConfirm = {
                     if (mode == "text") {
@@ -516,7 +540,7 @@ class ReaderActivity : ComponentActivity() {
                                 scope.launch {
                                     try {
                                         app.library.delete(a.id)
-                                        if (selected == a.id) selected = null
+                                        if (selected == a.id) { chaptersOpen = false; selected = null }
                                     } catch (e: CancellationException) {
                                         throw e
                                     } catch (e: Exception) {
@@ -535,6 +559,19 @@ class ReaderActivity : ComponentActivity() {
                 },
                 dismissButton = { TextButton(onClick = { deleting = null }) { Text("Cancel") } },
             )
+        }
+        if (chaptersOpen && currentArticle != null) {
+            ChapterPicker(readerPlan?.chapters.orEmpty(), onDismiss = { chaptersOpen = false }) { chapter ->
+                chaptersOpen = false
+                readerPlan?.let { plan ->
+                    viewWindow = chapter.segment / 100 * 100
+                    command(ReaderCommands.SEEK, Bundle().apply {
+                        putString("id", currentArticle.id)
+                        putDouble("progress", plan.progress(Position(chapter.segment, 0.0)))
+                        putBoolean("play", playback.articleId == currentArticle.id && playback.playing)
+                    })
+                }
+            }
         }
         error?.let { msg ->
             AlertDialog(

@@ -22,6 +22,8 @@ data class PlaybackSnapshot(
 
 /** Composition root for long-lived native services and observable application state. */
 class LorevelinApp : Application() {
+    private companion object { const val OLD_PLAN_AGE_MS = 24 * 60 * 60 * 1000L }
+
     val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     val clips by lazy { ResumeClipStore(this) }
     val library by lazy { LibraryStore(this, resumeClips = clips) }
@@ -50,6 +52,15 @@ class LorevelinApp : Application() {
     /** Initialize application-scoped services and open the local library. */
     override fun onCreate() {
         super.onCreate()
+        applicationScope.launch(Dispatchers.IO) {
+            val cutoff = System.currentTimeMillis() - OLD_PLAN_AGE_MS
+            cacheDir.listFiles()?.filter {
+                val abandonedPlan = it.name.startsWith("reading-plan-") && it.name.endsWith(".segments")
+                val abandonedBook = (it.name.startsWith("book-body-") && it.name.endsWith(".part")) ||
+                    (it.name.startsWith("book-") && it.name.endsWith(".import"))
+                (abandonedPlan || abandonedBook) && it.lastModified() < cutoff
+            }?.forEach { it.delete() }
+        }
         openLibrary()
     }
 

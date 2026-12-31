@@ -5,6 +5,15 @@ import org.junit.Test
 
 class ReaderModelTest {
     @Test
+    fun planProvidesParagraphPausesWithoutChangingTextProgress() {
+        val plan = ReadingPlan.create("First. Second.\nThird.", VoiceLanguage.ENGLISH)
+        assertEquals(SpeechPause.SENTENCE, plan.pauseAfter(0))
+        assertEquals(SpeechPause.PARAGRAPH, plan.pauseAfter(1))
+        assertEquals(SpeechPause.SENTENCE, plan.pauseAfter(2))
+        assertEquals(1.0, plan.progress(Position(3, 0.0)), 0.0)
+    }
+
+    @Test
     fun paragraphFlagsSurviveWordAndLengthLimits() {
         val fifty = List(50) { "word" }.joinToString(" ")
         val long = "a".repeat(499) + "𐍈"

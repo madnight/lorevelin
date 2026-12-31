@@ -1,5 +1,6 @@
 package org.beuke.localreader
 
+import java.io.Closeable
 import java.text.BreakIterator
 import java.util.Locale
 import kotlin.math.roundToLong
@@ -127,14 +128,14 @@ data class Position(val index: Int, val fraction: Double) {
 data class Segment(val text: String, val paragraph: Boolean)
 
 /** Segments and cumulative UTF-16 lengths shared by rendering, playback and export. */
-class ReadingPlan private constructor(val segments: List<Segment>) {
-    private val offsets = LongArray(segments.size + 1)
+class ReadingPlan private constructor(
+    val segments: List<Segment>,
+    private val offsets: LongArray,
+    internal val chapters: List<PlanChapter> = emptyList(),
+) : Closeable {
+    /** Release the optional temporary disk-backed text index. */
+    override fun close() { (segments as? Closeable)?.close() }
 
-    init {
-        segments.forEachIndexed { index, segment ->
-            offsets[index + 1] = offsets[index] + segment.text.length
-        }
-    }
 
     val totalCharacters
         get() = offsets.last()
@@ -147,8 +148,13 @@ class ReadingPlan private constructor(val segments: List<Segment>) {
         if (totalCharacters == 0L) return 0.0
         val p = position.normalized(segments.size)
         if (p.index == segments.size) return 1.0
-        return (offsets[p.index] + segments[p.index].text.length * p.fraction) / totalCharacters
+        return (offsets[p.index] + (offsets[p.index + 1] - offsets[p.index]) * p.fraction) / totalCharacters
     }
+
+    /** Preserve paragraph spacing without placing a long pause inside a sentence fragment. */
+    internal fun pauseAfter(index: Int): SpeechPause =
+        if (segments.getOrNull(index + 1)?.paragraph == true) SpeechPause.PARAGRAPH
+        else SpeechPause.after(segments[index].text)
 
     /** Finds a segment in logarithmic time. [percent] is in 0..1, not 0..100. */
     fun seek(percent: Double): Position {
@@ -183,13 +189,26 @@ class ReadingPlan private constructor(val segments: List<Segment>) {
             val iterator = BreakIterator.getSentenceInstance(Locale.forLanguageTag(language.tag))
             for (line in text.lineSequence().map(String::trim).filter(String::isNotEmpty)) {
                 val paragraphStart = result.size
-                forEachSentence(line, iterator) { sentence ->
+                forEachSentence(line, iterator, language) { sentence ->
                     emitChunks(sentence) { chunk ->
                         result.add(Segment(chunk, result.size == paragraphStart))
                     }
                 }
             }
-            return ReadingPlan(result.toList())
+            val offsets = LongArray(result.size + 1)
+            result.forEachIndexed { index, segment -> offsets[index + 1] = offsets[index] + segment.text.length }
+            return ReadingPlan(result.toList(), offsets)
+        }
+
+        /** Create a plan with precomputed offsets, avoiding eager loading of disk-backed text. */
+        internal fun disk(
+            segments: DiskSegments,
+            records: List<SegmentRecord>,
+            chapters: List<PlanChapter>,
+        ): ReadingPlan {
+            val offsets = LongArray(records.size + 1)
+            records.forEachIndexed { index, record -> offsets[index + 1] = offsets[index] + record.chars }
+            return ReadingPlan(segments, offsets, chapters.toList())
         }
     }
 }

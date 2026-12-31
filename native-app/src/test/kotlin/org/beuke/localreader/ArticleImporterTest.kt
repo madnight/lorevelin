@@ -42,6 +42,60 @@ class ArticleImporterTest {
     }
 
     @Test
+    fun ordinaryArticlePrefersNestedProseOverEarlierLinkHeavyArticle() {
+        val linkNoise = (1..25).joinToString(" ") {
+            "<a href='/story/$it'>Sponsored headline and unrelated links number $it</a>"
+        }
+        val html = """
+            <html lang="en"><title>Useful article</title><body>
+              <article><h1>Unrelated promotional feed</h1><p>$linkNoise</p></article>
+              <div id="layout"><div class="content">
+                <h1>Useful article</h1>
+                <section><p>This is the opening paragraph of a real article with useful background information and a <a href="/reference">short inline source</a>.</p></section>
+                <section><h2>Second section</h2><p>The author explains the evidence in a second substantial paragraph, including details that must not disappear during extraction.</p></section>
+                <div class="related-posts"><p>Promoted recommendation should be excluded.</p></div>
+              </div></div>
+            </body></html>
+        """.trimIndent()
+        val article = ArticleImporter.extract(html, "https://example.org/article")
+        assertEquals("Useful article", article.title)
+        assertTrue(article.text.contains("opening paragraph"))
+        assertTrue(article.text.contains("short inline source"))
+        assertTrue(article.text.contains("Second section."))
+        assertTrue(article.text.contains("second substantial paragraph"))
+        assertFalse(article.text.contains("Sponsored headline"))
+        assertFalse(article.text.contains("Promoted recommendation"))
+    }
+
+    @Test
+    fun ordinaryArticleRemovesDenseLinkListsButKeepsInlineLinks() {
+        val html = """
+            <html lang="en"><main><h1>Local reporting</h1>
+                <p>A detailed investigation provides useful new information for interested readers, and it includes an <a href="/archive">archival reference</a>.</p>
+                <p>The follow-up paragraph is deliberately substantial so the article stays intact after removing the distracting navigation.</p>
+                <ul><li><a href="/one">Trending stories and unrelated headlines of the day</a></li>
+                <li><a href="/two">Popular content and promotional recommendations</a></li></ul>
+                <p>Readers should be able to hear this closing paragraph after the non-article material is omitted.</p>
+            </main></html>
+        """.trimIndent()
+        val article = ArticleImporter.extract(html, "https://example.org/report")
+        assertTrue(article.text.contains("archival reference"))
+        assertTrue(article.text.contains("closing paragraph"))
+        assertFalse(article.text.contains("Trending stories"))
+        assertFalse(article.text.contains("Popular content"))
+    }
+
+    @Test
+    fun ordinaryShortArticleStillReadable() {
+        val article = ArticleImporter.extract(
+            "<main><h1>Brief</h1><p>A short but complete sentence worth reading.</p></main>",
+            "https://example.org/brief",
+        )
+        assertEquals("Brief", article.title)
+        assertEquals("A short but complete sentence worth reading.", article.text)
+    }
+
+    @Test
     fun blocksPrivateAddresses() {
         for (ip in
             listOf(

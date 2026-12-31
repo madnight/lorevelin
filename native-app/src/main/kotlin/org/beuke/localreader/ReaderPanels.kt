@@ -34,6 +34,10 @@ import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.net.URI
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.ensureActive
+import java.io.IOException
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
@@ -355,11 +359,28 @@ internal fun visibleParagraphs(
     return result.map { it.toList() }
 }
 
+/** Load a bounded text window off the main thread and discard stale windows on plan replacement. */
+@Composable
+private fun rememberVisibleParagraphs(plan: ReadingPlan?, offset: Int): List<List<IndexedValue<Segment>>> {
+    val paragraphs by produceState(emptyList<List<IndexedValue<Segment>>>(), plan, offset) {
+        value = emptyList()
+        value = withContext(Dispatchers.IO) {
+            try {
+                visibleParagraphs(plan?.segments.orEmpty(), offset)
+            } catch (_: IOException) {
+                ensureActive()
+                emptyList()
+            }
+        }
+    }
+    return paragraphs
+}
+
 /** Keep the player panel sticky while long documents, heading and actions remain scrollable. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun ColumnScope.ReaderArticleContent(
-    readerText: List<Segment>,
+    plan: ReadingPlan?,
     viewWindow: Int,
     isCurrent: Boolean,
     playbackIndex: Int,
@@ -370,7 +391,8 @@ internal fun ColumnScope.ReaderArticleContent(
     actions: @Composable () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    val paragraphs = remember(readerText, viewWindow) { visibleParagraphs(readerText, viewWindow) }
+    val readerText = plan?.segments.orEmpty()
+    val paragraphs = rememberVisibleParagraphs(plan, viewWindow)
     val stickyControls =
         LocalConfiguration.current.screenHeightDp >= 480 &&
             LocalConfiguration.current.fontScale <= 1.4f
@@ -721,7 +743,7 @@ internal fun AddArticleDialog(
                         Text("Pasted text")
                     }
                     FilledTonalButton(onClick = onBook, modifier = Modifier.fillMaxWidth()) {
-                        Text("PDF or EPUB")
+                        Text("PDF, EPUB or text file")
                     }
                 } else {
                     if (mode == "text")
@@ -763,5 +785,24 @@ internal fun AddArticleDialog(
                 }
         },
         dismissButton = { TextButton(onClick = onCancel) { Text("Cancel") } },
+    )
+}
+
+/** Navigate the actual chapter/page index without loading every page into the dialog. */
+@Composable
+internal fun ChapterPicker(chapters: List<PlanChapter>, onDismiss: () -> Unit, onChoose: (PlanChapter) -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Chapters / pages") },
+        text = {
+            LazyColumn(Modifier.heightIn(max = 360.dp)) {
+                items(chapters, key = { it.segment }) { chapter ->
+                    TextButton(onClick = { onChoose(chapter) }, modifier = Modifier.fillMaxWidth()) {
+                        Text(chapter.title, modifier = Modifier.fillMaxWidth())
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
     )
 }

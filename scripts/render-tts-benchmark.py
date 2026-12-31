@@ -39,7 +39,10 @@ def summarize(records, repetitions):
                          median_multiplier=statistics.median(multipliers),
                          min_multiplier=min(multipliers), max_multiplier=max(multipliers),
                          audio_seconds=statistics.median(audio) / 1000,
-                         cold_ms=positive(record['cold_ms']), baseline_pss_mib=baseline / 1024,
+                         cold_ms=positive(record['cold_ms']),
+                         cold_first_pcm_ms=positive(record['cold_first_pcm_ms']),
+                         warm_first_pcm_ms=statistics.median(positive(s['first_pcm_ms']) for s in record['samples']),
+                         baseline_pss_mib=baseline / 1024,
                          peak_pss_mib=peak / 1024))
     return rows
 
@@ -51,18 +54,35 @@ def render(rows, meta):
             f"Android {meta['android_version']} (API {meta['api']}, {meta['abi']}), {meta['cores']} virtual CPU cores, "
             f"{meta['ram_mib']} MiB configured RAM, acceleration `{meta['acceleration']}`. "
             f"Host CPU: {meta['host_cpu']}. {meta['repetitions']} warm repetitions per language.", '',
-            '| Language | Voice | Audio (s) | Warm real-time multiplier (median; min–max) | Cold first segment (ms) | Baseline PSS (MiB) | Peak PSS (MiB) |',
-            '| :-- | :-- | --: | --: | --: | --: | --: |']
+            '| Language | Voice | Audio (s) | Warm real-time multiplier (median; min–max) | Cold first segment (ms) | First non-silent PCM (cold/warm ms) | Baseline PSS (MiB) | Peak PSS (MiB) |',
+            '| :-- | :-- | --: | --: | --: | --: | --: | --: |']
     for row in rows:
         text.append(f"| {row['language']} | {row['voice']} | {row['audio_seconds']:.1f} | "
                     f"{row['median_multiplier']:.2f}× ({row['min_multiplier']:.2f}–{row['max_multiplier']:.2f}×) | "
-                    f"{row['cold_ms']:.0f} | {row['baseline_pss_mib']:.1f} | {row['peak_pss_mib']:.1f} |")
+                    f"{row['cold_ms']:.0f} | {row['cold_first_pcm_ms']:.0f}/{row['warm_first_pcm_ms']:.0f} | {row['baseline_pss_mib']:.1f} | {row['peak_pss_mib']:.1f} |")
     text += ['', '**Interpretation:** real-time multiplier = actual generated PCM seconds / wall-clock synthesis seconds, including phonemization, WAV writing and finalization. '
              'Above 1× is faster than real time. Cold latency measures synthesis of the first playable segment after clearing app data, including model and frontend staging; '
-             'it does not measure speaker output or UI delay. '
+             'First non-silent PCM measures the first generated callback with a sample above 200/32768 amplitude (cold and warm median); neither metric measures speaker output or UI delay. '
              'Peak PSS is the maximum sampled whole instrumented app-process proportional set size (including native allocations), not a guaranteed maximum. '
              'Emulator results are host-dependent, not physical Android phone performance.']
     return '\n'.join(text) + '\n'
+
+
+def render_playback(record):
+    """Report player-level observations without claiming acoustic latency."""
+    startup = positive(record['request_to_playing_ms'])
+    baseline = positive(record['baseline_pss_kib'])
+    peak = positive(record['peak_pss_kib'])
+    reached = positive(record['reached_segment'])
+    metrics = [record[k] for k in ('rebuffer_count', 'rebuffer_ms', 'early_ended_count')]
+    if peak < baseline or reached < 10 or any(isinstance(v, bool) or not isinstance(v, int) or v < 0 for v in metrics):
+        raise ValueError('Invalid playback benchmark')
+    return (f"\n**Media3 playback (synthetic long document):** {startup:.0f} ms from request to "
+            f"isPlaying, {metrics[0]} post-start buffering events ({metrics[1]} ms), "
+            f"{metrics[2]} premature end-of-queue events through segment {reached}. "
+            f"Sampled PSS {baseline / 1024:.1f}–{peak / 1024:.1f} MiB. "
+            "These are player-state metrics, not physical audible onset or hardware underruns; "
+            "the observation covers the initial segments of a long document, not its entire duration.\n")
 
 
 def replace_snapshot(path, markdown):
@@ -81,10 +101,13 @@ def main():
     parser.add_argument('environment', type=Path)
     parser.add_argument('output', type=Path)
     parser.add_argument('--update-readme', type=Path)
+    parser.add_argument('--playback', type=Path)
     args = parser.parse_args()
     meta = json.loads(args.environment.read_text())
     records = [json.loads(line) for line in args.records.read_text().splitlines() if line.strip()]
     result = render(summarize(records, meta['repetitions']), meta)
+    if args.playback:
+        result += render_playback(json.loads(args.playback.read_text()))
     args.output.write_text(result)
     if args.update_readme:
         replace_snapshot(args.update_readme, result)

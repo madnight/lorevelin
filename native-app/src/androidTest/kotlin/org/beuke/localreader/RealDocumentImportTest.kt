@@ -1,6 +1,11 @@
 package org.beuke.localreader
 
 import android.util.Log
+import android.content.ContextWrapper
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.yield
+import kotlin.coroutines.CoroutineContext
+import kotlinx.coroutines.launch
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
@@ -34,6 +39,67 @@ class RealDocumentImportTest {
         assertTrue(article.title.contains("Moby", ignoreCase = true))
         assertEquals(VoiceLanguage.ENGLISH, article.language)
         assertMobyDick(article.text)
+        assertTrue(article.sections.size > 30)
+        assertTrue(article.sections.all { it.charLength <= DocumentWriter.MAX_SECTION_CHARS })
+    }
+
+    /** The production parser hands off a disk body, with independent sections after reopen. */
+    @Test
+    fun stagedBookPersistsSections(): Unit = runBlocking {
+        val root = File(context.cacheDir, "staged-book-test-${System.nanoTime()}").apply { mkdirs() }
+        val isolated = object : ContextWrapper(context) {
+            override fun getFilesDir(): File = root
+            override fun getCacheDir(): File = root
+        }
+        val source = File(root, "alice.epub")
+        try {
+            instrumentation.context.assets.open("documents/alice.epub").use { input ->
+                source.outputStream().use { output -> input.copyTo(output) }
+            }
+            val imported = BookImporter(isolated).parseStaged(source, "alice.epub", "") { _, _ -> }
+            val staged = checkNotNull(imported.stagedBody)
+            assertEquals("", imported.text)
+            assertTrue(staged.length() >= ALICE_MIN_CHARS)
+            val original = staged.readText()
+            val store = LibraryStore(isolated)
+            val saved = try { store.add(imported) } finally { staged.delete() }
+            val reopened = LibraryStore(isolated)
+            reopened.initialize()
+            assertEquals(saved.sections, reopened.state.value.articles.single().sections)
+            assertEquals(original, reopened.text(saved.id))
+            for ((index, section) in saved.sections.withIndex()) {
+                assertEquals(original.substring(section.charStart, section.charStart + section.charLength),
+                    reopened.section(saved.id, index))
+            }
+            reopened.delete(saved.id)
+            assertTrue(reopened.state.value.articles.isEmpty())
+        } finally { root.deleteRecursively() }
+    }
+
+    /** Cancel at the final import callback: no unclaimed staged body may survive. */
+    @Test
+    fun cancelledStagingLeavesNoBody(): Unit = runBlocking {
+        val root = File(context.cacheDir, "cancel-stage-test-${System.nanoTime()}").apply { mkdirs() }
+        val isolated = object : ContextWrapper(context) {
+            override fun getCacheDir(): File = root
+        }
+        val source = File(root, "sample.txt").apply { writeText("Some useful reading text.") }
+        try {
+            val pending = ArrayDeque<Runnable>()
+            val io = object : CoroutineDispatcher() {
+                override fun dispatch(context: CoroutineContext, block: Runnable) { pending.addLast(block) }
+            }
+            val job = launch {
+                BookImporter(isolated, io).parseStaged(source, "sample.txt", "text/plain") { _, _ -> }
+            }
+            yield()
+            while (pending.isNotEmpty()) pending.removeFirst().run()
+            assertTrue(root.listFiles().orEmpty().any { it.name.startsWith("book-body-") })
+            job.cancel() // IO finished, but caller has not received its staged result.
+            job.join()
+            assertTrue(job.isCancelled)
+            assertTrue(root.listFiles().orEmpty().none { it.name.startsWith("book-body-") })
+        } finally { root.deleteRecursively() }
     }
 
     /** EPUB 2 with illustrations and a different chapter structure. */

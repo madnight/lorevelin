@@ -41,7 +41,18 @@ for lang in en de es it pt ru hi fr; do
     grep 'RESULT {' "benchmark-artifacts/logcat-$lang.txt" | sed 's/^.*RESULT //' >> benchmark-artifacts/measurements.jsonl
     echo "Benchmark completed for $lang"
 done
+adb shell pm clear org.beuke.localreader.preview | grep -Fx Success
+adb logcat -c
+timeout 360 adb shell am instrument -w -r \
+    -e class 'org.beuke.localreader.PlaybackServiceTest#benchmarkPlaybackContinuity' \
+    -e benchmarkPlayback true \
+    org.beuke.localreader.preview.test/androidx.test.runner.AndroidJUnitRunner \
+    | tee benchmark-artifacts/instrumentation-playback.txt
+grep -Fq 'OK (1 test)' benchmark-artifacts/instrumentation-playback.txt
+! grep -Fq 'FAILURES!!!' benchmark-artifacts/instrumentation-playback.txt
+adb logcat -d -v brief -s LorevelinBenchmark:I > benchmark-artifacts/logcat-playback.txt
+grep 'PLAYBACK_RESULT {' benchmark-artifacts/logcat-playback.txt | sed 's/^.*PLAYBACK_RESULT //' > benchmark-artifacts/playback.json
 python3 scripts/render-tts-benchmark.py benchmark-artifacts/measurements.jsonl \
-    benchmark-artifacts/environment.json benchmark-artifacts/results.md
+    benchmark-artifacts/environment.json benchmark-artifacts/results.md --playback benchmark-artifacts/playback.json
 if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then cat benchmark-artifacts/results.md >> "$GITHUB_STEP_SUMMARY"; fi
 cat benchmark-artifacts/results.md

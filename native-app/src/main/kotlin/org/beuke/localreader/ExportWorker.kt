@@ -23,6 +23,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 internal const val EXPORT_WORK = "lorevelin-audio-export"
+private const val EXPORT_PLAN_VERSION = 2
 
 /** Resolve the private directory that holds resumable audio exports. */
 internal fun exportDirectory(context: Context) =
@@ -81,7 +82,10 @@ class ExportWorker(context: Context, params: WorkerParameters) : CoroutineWorker
     private fun persist(index: Int, bytes: Long) {
         val out = checkpoint.startWrite()
         try {
-            out.write(JSONObject().put("next", index).put("bytes", bytes).toString().toByteArray())
+            out.write(
+                JSONObject().put("version", EXPORT_PLAN_VERSION).put("next", index).put("bytes", bytes)
+                    .toString().toByteArray()
+            )
             checkpoint.finishWrite(out)
         } catch (e: Exception) {
             checkpoint.failWrite(out)
@@ -104,29 +108,33 @@ class ExportWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                 val article =
                     store.state.value.articles.firstOrNull { it.id == articleId }
                         ?: throw IOException("Export article was deleted")
-                val plan = ReadingPlan.create(store.text(articleId), article.language)
-                val voice = Voice.resolve(inputData.getString("voice"), article.language)
-                val saved =
-                    if (
-                        checkpoint.baseFile.isFile || File(checkpoint.baseFile.path + ".bak").isFile
-                    )
-                        JSONObject(checkpoint.readFully().toString(Charsets.UTF_8))
-                    else null
-                val start = saved?.getInt("next") ?: 0
-                val bytes = saved?.getLong("bytes") ?: 0
-                require(start in 0..plan.segments.size && bytes >= 0)
-                val total = plan.segments.size
-                WavWriter(file, resumeBytes = bytes).use { writer ->
-                    for (index in start until total) {
-                        ensureActive()
-                        app.graph.synthesis.synthesize(plan.segments[index].text, voice, writer)
-                        val written = writer.checkpointBytes()
-                        persist(index + 1, written)
-                        setProgress(
-                            workDataOf("title" to title, "done" to index + 1, "total" to total)
+                documentPlan(store, article, app.cacheDir).use { plan ->
+                    val voice = Voice.resolve(inputData.getString("voice"), article.language)
+                    val saved =
+                        if (
+                            checkpoint.baseFile.isFile || File(checkpoint.baseFile.path + ".bak").isFile
                         )
-                        if (index % 5 == 0 || index + 1 == total)
-                            setForeground(foreground(title, index + 1, total))
+                            JSONObject(checkpoint.readFully().toString(Charsets.UTF_8))
+                                .takeIf { it.optInt("version") == EXPORT_PLAN_VERSION }
+                        else null
+                    val start = saved?.getInt("next") ?: 0
+                    val bytes = saved?.getLong("bytes") ?: 0
+                    require(start in 0..plan.segments.size && bytes >= 0)
+                    val total = plan.segments.size
+                    WavWriter(file, resumeBytes = bytes).use { writer ->
+                        for (index in start until total) {
+                            ensureActive()
+                            app.graph.synthesis.synthesize(
+                                plan.segments[index].text, voice, writer, plan.pauseAfter(index),
+                            )
+                            val written = writer.checkpointBytes()
+                            persist(index + 1, written)
+                            setProgress(
+                                workDataOf("title" to title, "done" to index + 1, "total" to total)
+                            )
+                            if (index % 5 == 0 || index + 1 == total)
+                                setForeground(foreground(title, index + 1, total))
+                        }
                     }
                 }
                 checkpoint.delete()

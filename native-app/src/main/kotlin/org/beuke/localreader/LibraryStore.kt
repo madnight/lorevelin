@@ -28,6 +28,7 @@ data class Article(
     val voice: String = "auto",
     val progress: Double = 0.0,
     val complete: Boolean = false,
+    val sections: List<DocumentSection> = emptyList(),
 )
 
 /** Published library snapshot. An empty list is authoritative only after [ready] becomes true. */
@@ -52,6 +53,7 @@ class LibraryStore(
     private val mutable = MutableStateFlow(LibraryState())
     val state: StateFlow<LibraryState> = mutable.asStateFlow()
     private val mutex = Mutex()
+    private val bodyCopyBuffer = 64 * 1024
 
     /** Check that a stored identifier uses canonical UUID syntax. */
     private fun validId(id: String) = UUID.fromString(id).toString() == id
@@ -92,6 +94,18 @@ class LibraryStore(
                             put("voice", a.voice)
                             put("progress", a.progress)
                             put("complete", a.complete)
+                            if (a.sections.isNotEmpty()) put("sections", JSONArray().apply {
+                                a.sections.forEach { section ->
+                                    put(JSONObject().apply {
+                                        put("title", section.title)
+                                        put("charStart", section.charStart)
+                                        put("charLength", section.charLength)
+                                        put("byteStart", section.byteStart)
+                                        put("byteLength", section.byteLength)
+                                        put("words", section.words)
+                                    })
+                                }
+                            })
                         }
                     )
                 },
@@ -118,6 +132,7 @@ class LibraryStore(
                     item.optDouble("progress", 0.0).takeIf(Double::isFinite)?.coerceIn(0.0, 1.0)
                         ?: 0.0,
                     item.optBoolean("complete"),
+                    decodeSections(item.optJSONArray("sections"), bodyFile(id).length()),
                 )
             }
         require(articles.map(Article::id).distinct().size == articles.size)
@@ -126,6 +141,39 @@ class LibraryStore(
             root.optString("lastId").takeIf { id -> articles.any { it.id == id } },
             true,
         )
+    }
+
+    /** Validate section boundaries against the stored body, including old schema-2 entries. */
+    private fun decodeSections(items: JSONArray?, fileSize: Long): List<DocumentSection> {
+        if (items == null) return emptyList()
+        require(items.length() <= 10000)
+        var previousCharEnd = 0
+        var previousByteEnd = 0L
+        return (0 until items.length()).map { i ->
+            val item = items.getJSONObject(i)
+            val section = DocumentSection(item.getString("title"), item.getInt("charStart"),
+                item.getInt("charLength"), item.getLong("byteStart"), item.getInt("byteLength"),
+                item.optInt("words", 0))
+            require(section.charStart in previousCharEnd..ReadingPlan.MAX_TEXT &&
+                section.charLength in 1..(ReadingPlan.MAX_TEXT - section.charStart) &&
+                section.byteStart in previousByteEnd..fileSize &&
+                section.byteLength in 1..(fileSize-section.byteStart).coerceAtMost(8L*1024*1024).toInt())
+            previousCharEnd = section.charStart + section.charLength
+            previousByteEnd = section.byteStart + section.byteLength
+            section
+        }
+    }
+
+    /** Stream a staged body into an atomic destination without a second full in-memory copy. */
+    private fun copyBody(source: File, destination: AtomicFile) {
+        val output = destination.startWrite()
+        try {
+            source.inputStream().use { it.copyTo(output, bodyCopyBuffer) }
+            destination.finishWrite(output)
+        } catch (e: Exception) {
+            destination.failWrite(output)
+            throw e
+        }
     }
 
     /**
@@ -202,7 +250,9 @@ class LibraryStore(
         withContext(io) {
             initialize()
             mutex.withLock {
-                require(data.text.isNotBlank() && data.text.length <= ReadingPlan.MAX_TEXT)
+                val source = data.stagedBody
+                if (source == null) require(data.text.isNotBlank() && data.text.length <= ReadingPlan.MAX_TEXT)
+                else require(source.isFile && source.length() in 1..8L*1024*1024 && data.sections.isNotEmpty())
                 val current = mutable.value
                 data.url?.let { url ->
                     current.articles
@@ -213,9 +263,8 @@ class LibraryStore(
                 }
                 require(current.articles.size < 10000) { "Library entry limit reached" }
                 val total = current.articles.sumOf { bodyFile(it.id).length() }
-                require(
-                    total + data.text.toByteArray(StandardCharsets.UTF_8).size <= 64L * 1024 * 1024
-                ) {
+                val inputBytes = source?.length() ?: data.text.toByteArray(StandardCharsets.UTF_8).size.toLong()
+                require(total + inputBytes <= 64L * 1024 * 1024) {
                     "Library storage limit reached"
                 }
                 val article =
@@ -224,9 +273,11 @@ class LibraryStore(
                         data.title.trim().ifBlank { data.text.take(70) }.take(512),
                         data.language,
                         data.url,
-                        estimatedSeconds(data.text, data.language),
+                        data.estimatedDuration ?: estimatedSeconds(data.text, data.language),
+                        sections = data.sections,
                     )
-                write(AtomicFile(bodyFile(article.id)), data.text)
+                if (source == null) write(AtomicFile(bodyFile(article.id)), data.text)
+                else copyBody(source, AtomicFile(bodyFile(article.id)))
                 try {
                     commit(current.copy(articles = listOf(article) + current.articles))
                 } catch (e: Exception) {
@@ -247,6 +298,16 @@ class LibraryStore(
                 if (f.length() > 8L * 1024 * 1024)
                     throw IOException("Article exceeds file size limit")
                 f.readText().also { require(it.length <= ReadingPlan.MAX_TEXT) }
+            }
+        }
+
+    /** Read a single page or chapter from disk without loading the complete article. */
+    suspend fun section(id: String, index: Int): String =
+        withContext(io) {
+            initialize()
+            mutex.withLock {
+                val article = state.value.articles.first { it.id == id }
+                readDocumentSection(bodyFile(id), article.sections[index])
             }
         }
 
