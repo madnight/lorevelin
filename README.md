@@ -24,6 +24,7 @@ Lorevelin can also act as an [Android system text-to-speech engine](docs/system-
 - 37 offline Kitten Nano voices in English, German, Spanish, Italian, Brazilian Portuguese, Russian, Hindi and French.
 - Native streaming playback with a foreground Android media session, progress checkpoints, media controls, audio focus and playback resumption.
 - Adjustable playback speed, service-owned sleep timer, multilingual speech normalization and natural paragraph pauses.
+- Offline speech-to-text: local microphone recording and audio-file transcription, with explicit saving into the reader library.
 - Incremental, checkpointed foreground WAV export with progress, cancel and Android Save As.
 - Android system light/dark theme, bounded reader text window and a user-controlled battery-settings link.
 
@@ -48,7 +49,7 @@ adb install -r native-app/build/outputs/apk/debug/native-app-debug.apk
 Android 8 or later on a 64-bit ARM / x86_64 device is supported by the native app manifest;
 installed-app verification runs on Android 15. Physical-device validation is still required.
 English in the native version uses Nano/eSpeak instead of the original Mesmer frontend.
-No remote TTS, OCR or model-download service is needed.
+No remote TTS, OCR, transcription or model-download service is needed.
 
 ## Native Android interface
 
@@ -111,7 +112,7 @@ Android 15 (API 35, x86_64), 2 virtual CPU cores, 3072 MiB configured RAM, accel
 ## License
 Original Lorevelin application code is MIT. Native eSpeak NG and its glue are distributed
 with the GPL-3.0-or-later component; the combined multilingual build is not MIT-only.
-Model and runtime licenses are recorded in [Nano notices](nano/LICENSE-NOTICE.md). Adapted PDF layout code retains the [Kanti Voice Apache-2.0 notice](docs/third-party/kanti-NOTICE) and [license](docs/third-party/kanti-LICENSE).
+Model and runtime licenses are recorded in [Nano notices](nano/LICENSE-NOTICE.md) and [STT notices](docs/third-party/STT-NOTICE.md). Adapted PDF layout code retains the [Kanti Voice Apache-2.0 notice](docs/third-party/kanti-NOTICE) and [license](docs/third-party/kanti-LICENSE).
 All corresponding eSpeak sources and build scripts are pinned and freely available.
 
 ## Developer API documentation
