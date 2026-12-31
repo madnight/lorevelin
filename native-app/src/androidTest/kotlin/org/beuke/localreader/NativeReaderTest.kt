@@ -72,7 +72,8 @@ class NativeReaderTest {
         try {
             File(root, "library.json")
                 .writeText(
-                    """[{"id":"legacy","title":"Old article","text":"A saved article of adequate length.","lang":"en","progressEstimate":0.37,"complete":false}]"""
+                    """[{"id":"legacy","title":"Old article","text":"A saved article of adequate length.",
+                        "lang":"en","progressEstimate":0.37,"complete":false}]"""
                 )
             val store = LibraryStore(isolated)
             store.initialize()
@@ -180,7 +181,11 @@ class NativeReaderTest {
                 )
                 add(
                     "OPS/package.opf",
-                    """<package xmlns:dc="http://purl.org/dc/elements/1.1/"><metadata><dc:title>Native book</dc:title><dc:language>en</dc:language></metadata><manifest><item id="two" href="two.xhtml"/><item id="one" href="one.xhtml"/></manifest><spine><itemref idref="one"/><itemref idref="two"/></spine></package>""",
+                    """<package xmlns:dc="http://purl.org/dc/elements/1.1/">
+                        <metadata><dc:title>Native book</dc:title><dc:language>en</dc:language></metadata>
+                        <manifest><item id="two" href="two.xhtml"/><item id="one" href="one.xhtml"/></manifest>
+                        <spine><itemref idref="one"/><itemref idref="two"/></spine>
+                    </package>""",
                 )
                 add(
                     "OPS/two.xhtml",
@@ -259,11 +264,13 @@ class NativeReaderTest {
             val voice = Voice(VoiceLanguage.GERMAN, "Paul")
             val wav = File(root, "source.wav")
             WavWriter(wav).use { it.append(FloatArray(24000) { .2f }) }
-            clips.pin("article", voice, 4, "Guten Morgen", wav, 1000)
+            clips.pin("article", voice, "Guten Morgen", PlaybackChunk(4, wav, 1000))
             assertTrue(clips.hasPlayable())
             val dest = File(root, "restored.wav")
             assertEquals(1000L, clips.restore("article", voice, 4, "Guten Morgen", dest))
             assertArrayEquals(wav.readBytes(), dest.readBytes())
+            assertNull(clips.restore("other", voice, 4, "Guten Morgen", dest))
+            assertNull(clips.restore("article", Voice(VoiceLanguage.GERMAN, "Anna"), 4, "Guten Morgen", dest))
             assertNull(clips.restore("article", voice, 5, "Guten Morgen", dest))
             assertNull(clips.restore("article", voice, 4, "Different text", dest))
             clips.clearIf("article")

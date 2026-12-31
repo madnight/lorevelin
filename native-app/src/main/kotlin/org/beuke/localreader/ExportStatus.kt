@@ -7,6 +7,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 
 private val unsafeFilenameCharacters = Regex("[^\\p{L}\\p{N} ._-]")
+private const val MAX_FILENAME_STEM = 100
 
 /**
  * Renders the current export state. The activity owns the document picker and all cancellation
@@ -29,7 +30,7 @@ internal fun ExportStatus(state: ExportState, onCancel: () -> Unit, onSave: (Str
                 Button(
                     onClick = {
                         onSave(
-                            state.title.replace(unsafeFilenameCharacters, "_").take(100) + ".wav"
+                            state.title.replace(unsafeFilenameCharacters, "_").take(MAX_FILENAME_STEM) + ".wav"
                         )
                     }
                 ) {

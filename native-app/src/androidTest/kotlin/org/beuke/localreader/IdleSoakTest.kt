@@ -49,7 +49,8 @@ class IdleSoakTest {
                 ImportedArticle(
                     "One-hour idle recovery",
                     (1..200).joinToString("\n") {
-                        "Abschnitt $it. Wir testen die dauerhafte Wiedergabe. Dieser Text ist bewusst lang genug, um die Wiederaufnahme zu prüfen."
+                        "Abschnitt $it. Wir testen die dauerhafte Wiedergabe. " +
+                            "Dieser Text ist bewusst lang genug, um die Wiederaufnahme zu prüfen."
                     },
                     VoiceLanguage.GERMAN,
                 )

@@ -45,7 +45,8 @@ class PlaybackServiceTest {
             context.graph.library.add(
                 ImportedArticle(
                     "Long playback test",
-                    ("Dies ist ein ausführlicher Test der stabilen Hintergrundwiedergabe. Wir prüfen, ob der Player zuverlässig anhält und fortgesetzt werden kann. ")
+                    ("Dies ist ein ausführlicher Test der stabilen Hintergrundwiedergabe. " +
+                        "Wir prüfen, ob der Player zuverlässig anhält und fortgesetzt werden kann. ")
                         .repeat(60),
                     VoiceLanguage.GERMAN,
                 )

@@ -50,13 +50,19 @@ internal object ReaderCommands {
 /** Foreground Media3 playback service owning the player, prefetch queue and resume checkpoints. */
 @UnstableApi
 class ReadingService : MediaSessionService() {
+    private companion object {
+        const val UPDATE_INTERVAL_MS = 1000L
+        const val CHECKPOINT_TICKS = 5
+        const val QUEUE_TARGET = 3
+        // A progress of 1.0 is a plan sentinel, not a playable segment.
+        const val MAX_PLAYABLE_PROGRESS = 0.999999999
+    }
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val commands = Mutex()
     private val checkpoints = Mutex()
     private lateinit var player: ExoPlayer
     private var session: MediaSession? = null
-
-    private data class Chunk(val index: Int, val file: File, val durationMs: Long)
 
     private data class Active(
         val article: Article,
@@ -64,7 +70,7 @@ class ReadingService : MediaSessionService() {
         val voice: Voice,
         val generation: Long,
         var next: Int,
-        val files: MutableMap<String, Chunk> = linkedMapOf(),
+        val files: MutableMap<String, PlaybackChunk> = linkedMapOf(),
     )
 
     private var active: Active? = null
@@ -177,11 +183,11 @@ class ReadingService : MediaSessionService() {
                 .build()
         scope.launch {
             while (true) {
-                delay(1000)
+                delay(UPDATE_INTERVAL_MS)
                 updateSleepTimer()
                 if (!changing && active != null) {
                     publish()
-                    if (++ticks >= 5) {
+                    if (++ticks >= CHECKPOINT_TICKS) {
                         save()
                         ticks = 0
                     }
@@ -245,16 +251,7 @@ class ReadingService : MediaSessionService() {
                 current != null -> a.plan.progress(Position(index, fraction))
                 else -> snapshot.progress
             }
-        val status =
-            message
-                ?: playbackError
-                ?: when {
-                    player.playbackState == Player.STATE_BUFFERING -> "Buffering offline audio…"
-                    player.isPlaying -> "Playing offline"
-                    completed -> "Completed"
-                    loading == true -> "Preparing offline audio…"
-                    else -> "Paused"
-                }
+        val status = message ?: playbackError ?: playbackStatus(completed, loading == true)
         snapshot =
             PlaybackSnapshot(
                 a.article.id,
@@ -265,6 +262,14 @@ class ReadingService : MediaSessionService() {
                 status,
             )
         graph.updatePlayback(snapshot)
+    }
+
+    private fun playbackStatus(completed: Boolean, loading: Boolean) = when {
+        player.playbackState == Player.STATE_BUFFERING -> "Buffering offline audio…"
+        player.isPlaying -> "Playing offline"
+        completed -> "Completed"
+        loading -> "Preparing offline audio…"
+        else -> "Paused"
     }
 
     /** Serialize progress checkpoints and cache the currently playable audio segment. */
@@ -283,21 +288,14 @@ class ReadingService : MediaSessionService() {
                 )
             }
             val current = player.currentMediaItem?.mediaId?.let(a.files::get)
-            if (current != null) pinClip(a, current.index, current.file, current.durationMs)
+            if (current != null) pinClip(a, current)
         }
 
     /** Pin a bounded resume clip on IO without failing playback if the cache cannot be written. */
-    private suspend fun pinClip(a: Active, index: Int, file: File, duration: Long) {
+    private suspend fun pinClip(a: Active, chunk: PlaybackChunk) {
         try {
             withContext(Dispatchers.IO) {
-                graph.clips.pin(
-                    a.article.id,
-                    a.voice,
-                    index,
-                    a.plan.segments[index].text,
-                    file,
-                    duration,
-                )
+                graph.clips.pin(a.article.id, a.voice, a.plan.segments[chunk.index].text, chunk)
             }
         } catch (e: CancellationException) {
             throw e
@@ -328,7 +326,7 @@ class ReadingService : MediaSessionService() {
         a: Active,
         index: Int,
         resume: Boolean = false,
-    ): Pair<MediaItem, Chunk> {
+    ): Pair<MediaItem, PlaybackChunk> {
         val file = File.createTempFile("g${a.generation}-s${index}-", ".wav", audioDir)
         try {
             val duration =
@@ -345,14 +343,14 @@ class ReadingService : MediaSessionService() {
                         else null
                     if (cached != null) cached
                     else
-                        WavWriter(file, 24_000L * 2 * 180).use { writer ->
+                        WavWriter(file, MAX_CLIP_PCM_BYTES).use { writer ->
                             graph.synthesis.synthesize(
                                 a.plan.segments[index].text, a.voice, writer, a.plan.pauseAfter(index),
                             )
                             writer.durationMs.also { require(it > 0) { "Empty synthesized audio" } }
                         }
                 }
-            val chunk = Chunk(index, file, duration)
+            val chunk = PlaybackChunk(index, file, duration)
             val item =
                 MediaItem.Builder()
                     .setMediaId("${a.generation}:$index")
@@ -420,7 +418,7 @@ class ReadingService : MediaSessionService() {
         }
         val voice = Voice.resolve(voiceOverride ?: article.voice, article.language)
         val p = if (override != null) override else if (article.complete) 0.0 else article.progress
-        val seek = plan.seek(p.coerceIn(0.0, 0.999999999))
+        val seek = plan.seek(p.coerceIn(0.0, MAX_PLAYABLE_PROGRESS))
         val a = Active(article, plan, voice, ++generation, seek.index + 1)
         active = a
         snapshot =
@@ -445,7 +443,7 @@ class ReadingService : MediaSessionService() {
             error("Playback request was replaced")
         }
         a.files[item.mediaId] = chunk
-        pinClip(a, seek.index, chunk.file, chunk.durationMs)
+        pinClip(a, chunk)
         return MediaSession.MediaItemsWithStartPosition(
             listOf(item),
             0,
@@ -456,21 +454,16 @@ class ReadingService : MediaSessionService() {
     /** Prefetch a bounded number of subsequent segments without overlapping synthesis jobs. */
     private fun scheduleFill() {
         val a = active ?: return
-        if (
-            changing ||
-                playbackError != null ||
-                fillJob?.isActive == true ||
-                a.next >= a.plan.segments.size ||
-                player.mediaItemCount == 0
-        )
-            return
+        val busy = changing || fillJob?.isActive == true
+        val hasNext = a.next < a.plan.segments.size && player.mediaItemCount > 0
+        if (busy || playbackError != null || !hasNext) return
         fillJob =
             scope.launch {
                 try {
                     while (
                         active === a &&
                             a.next < a.plan.segments.size &&
-                            player.mediaItemCount - player.currentMediaItemIndex < 3
+                            player.mediaItemCount - player.currentMediaItemIndex < QUEUE_TARGET
                     ) {
                         ensureActive()
                         val index = a.next
@@ -481,13 +474,7 @@ class ReadingService : MediaSessionService() {
                         }
                         a.files[item.mediaId] = chunk
                         a.next++
-                        val ended = player.playbackState == Player.STATE_ENDED
-                        player.addMediaItem(item)
-                        if (ended) {
-                            player.seekToDefaultPosition(player.mediaItemCount - 1)
-                            player.prepare()
-                            if (userWantsPlayback) player.play()
-                        }
+                        appendMediaItem(item)
                     }
                 } catch (e: CancellationException) {
                     throw e
@@ -495,6 +482,16 @@ class ReadingService : MediaSessionService() {
                     fail(e.message ?: "Could not synthesize next segment")
                 }
             }
+    }
+
+    private fun appendMediaItem(item: MediaItem) {
+        val ended = player.playbackState == Player.STATE_ENDED
+        player.addMediaItem(item)
+        if (ended) {
+            player.seekToDefaultPosition(player.mediaItemCount - 1)
+            player.prepare()
+            if (userWantsPlayback) player.play()
+        }
     }
 
     /** Pause and retain the playback error until an explicit reset. */

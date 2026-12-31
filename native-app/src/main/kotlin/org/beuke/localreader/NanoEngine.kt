@@ -6,13 +6,10 @@ import ai.onnxruntime.OrtSession
 import android.content.Context
 import java.io.File
 import java.io.IOException
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
 import java.nio.FloatBuffer
 import java.nio.LongBuffer
 import java.util.Locale
 import java.util.zip.ZipFile
-import kotlin.math.min
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -46,7 +43,7 @@ class EspeakPhonemizer(private val context: Context) {
         if (children.isEmpty()) {
             output.parentFile?.mkdirs()
             context.assets.open(asset).use { input ->
-                output.outputStream().use { input.copyTo(it, 65536) }
+                output.outputStream().use { input.copyTo(it, FILE_BUFFER_BYTES) }
             }
         } else children.forEach { child -> copyTree("$asset/$child", File(output, child)) }
     }
@@ -143,64 +140,6 @@ class EspeakPhonemizer(private val context: Context) {
 }
 
 /**
- * Row-major 256-float style vectors. Inference receives a copy so it cannot modify the cached
- * embedding.
- */
-internal data class VoiceEmbedding(val rows: Int, val values: FloatArray) {
-    /** Return the voice embedding associated with the bounded token count. */
-    fun row(tokens: Int) =
-        values.copyOfRange(min(tokens, rows - 1) * 256, (min(tokens, rows - 1) + 1) * 256)
-}
-
-/** Decoder for the finite, two-dimensional float16/float32 subset used by bundled speaker packs. */
-internal object Npy {
-    /** Decode an IEEE 754 binary16 value as a Float. */
-    private fun half(bits: Int): Float {
-        val sign = if (bits and 0x8000 != 0) -1 else 1
-        val exp = (bits ushr 10) and 31
-        val f = bits and 1023
-        return when (exp) {
-            0 -> (sign * Math.scalb(f.toDouble(), -24)).toFloat()
-            31 -> if (f == 0) sign * Float.POSITIVE_INFINITY else Float.NaN
-            else -> (sign * Math.scalb(1.0 + f / 1024.0, exp - 15)).toFloat()
-        }
-    }
-
-    /** Validate a bounded NumPy array header and decode finite voice embeddings. */
-    fun read(bytes: ByteArray): VoiceEmbedding {
-        require(bytes.size in 10..4_000_000)
-        require(
-            bytes[0].toInt() and 255 == 0x93 &&
-                bytes.copyOfRange(1, 6).toString(Charsets.US_ASCII) == "NUMPY"
-        )
-        val b = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
-        val major = bytes[6].toInt()
-        require(major in 1..3)
-        val start = if (major == 1) 10 else 12
-        val len = if (major == 1) b.getShort(8).toInt() and 65535 else b.getInt(8)
-        require(len in 1..4096 && start + len < bytes.size)
-        val header = bytes.copyOfRange(start, start + len).toString(Charsets.US_ASCII)
-        require("'fortran_order': False" in header)
-        val shape =
-            Regex("\\(([^)]*)\\)").find(header)?.groupValues?.get(1)?.split(',')?.mapNotNull {
-                it.trim().toIntOrNull()
-            } ?: error("Missing NPY shape")
-        require(shape.size == 2 && shape[0] in 1..4096 && shape[1] == 256)
-        val rows = shape[0]
-        val floats = FloatArray(rows * 256)
-        val isHalf = header.contains("<f2") || header.contains(">f2")
-        require(isHalf || header.contains("<f4") || header.contains(">f4"))
-        b.order(if (header.contains(">f")) ByteOrder.BIG_ENDIAN else ByteOrder.LITTLE_ENDIAN)
-        b.position(start + len)
-        require(b.remaining() == floats.size * (if (isHalf) 2 else 4))
-        for (i in floats.indices) floats[i] =
-            if (isHalf) half(b.short.toInt() and 65535) else b.float
-        require(floats.all(Float::isFinite))
-        return VoiceEmbedding(rows, floats)
-    }
-}
-
-/**
  * Produces offline PCM. The caller owns [WavWriter] and remains responsible for closing it on
  * failure.
  */
@@ -226,6 +165,7 @@ class NanoEngine(
     private companion object {
         const val UNSPOKEN_SAMPLES = 3600
         const val MIN_MODEL_TOKENS = 3
+        const val END_PUNCTUATION_TOKEN = 10L
         const val MIN_SYNTHESIS_RATE = 0.5f
         const val MAX_SYNTHESIS_RATE = 2f
     }
@@ -256,7 +196,7 @@ class NanoEngine(
         if (!target.isFile) {
             val tmp = File(dir, target.name + ".part")
             context.assets.open(path).use { input ->
-                tmp.outputStream().use { input.copyTo(it, 65536) }
+                tmp.outputStream().use { input.copyTo(it, FILE_BUFFER_BYTES) }
             }
             if (!tmp.renameTo(target)) throw IOException("Unable to stage bundled model")
         }
@@ -289,7 +229,7 @@ class NanoEngine(
                 val entry =
                     zip.getEntry("${voice.name.lowercase(Locale.ROOT)}.npy")
                         ?: throw IOException("Voice not present in pack")
-                require(entry.size in 10..4_000_000)
+                require(entry.size in Npy.FILE_SIZE)
                 embedding = Npy.read(zip.getInputStream(entry).use { it.readBytes() })
             }
             voiceId = voice.id
@@ -304,7 +244,7 @@ class NanoEngine(
                 val key = String(Character.toChars(ch))
                 vocabulary[key] ?: if (key == "(" || key == ")") vocabulary[","] else null
             }
-        return (listOf(0L) + values.toList() + listOf(10L, 0L)).toLongArray()
+        return (listOf(0L) + values.toList() + listOf(END_PUNCTUATION_TOKEN, 0L)).toLongArray()
     }
 
     /**
@@ -380,9 +320,7 @@ class NanoEngine(
 /** A CPU inference operation owns its tensors and returns only copied, validated PCM. */
 private class NanoInference(private val env: OrtEnvironment) {
     private companion object {
-        const val SAMPLE_LIMIT = 24_000 * 90
-        const val DURATION_LIMIT = 1024
-        const val STYLE_DIMENSION = 256L
+        const val SAMPLE_LIMIT = PCM_SAMPLE_RATE * 90
     }
 
     /** Own the input tensor for one forward pass, closing it even when inference fails. */
@@ -392,7 +330,7 @@ private class NanoInference(private val env: OrtEnvironment) {
 
     /** Keep native style and rate tensors scoped to the same forward pass. */
     private fun runStyle(model: OrtSession, input: OnnxTensor, part: ModelPart): PcmChunk =
-        OnnxTensor.createTensor(env, FloatBuffer.wrap(part.styleRow), longArrayOf(1, STYLE_DIMENSION))
+        OnnxTensor.createTensor(env, FloatBuffer.wrap(part.styleRow), longArrayOf(1, STYLE_DIMENSION.toLong()))
             .use { style ->
                 OnnxTensor.createTensor(env, FloatBuffer.wrap(floatArrayOf(part.rate)), longArrayOf(1))
                     .use { speed ->
@@ -414,7 +352,7 @@ private class NanoInference(private val env: OrtEnvironment) {
     /** Copy validated native output before the permit is released. Only the copy is faded. */
     private fun copyPcm(wave: FloatBuffer, durations: LongBuffer, first: Boolean): PcmChunk {
         require(wave.remaining() in 1..SAMPLE_LIMIT) { "Unexpected audio segment length" }
-        require(durations.remaining() in 1..DURATION_LIMIT) { "Unexpected duration tensor length" }
+        require(durations.remaining() in 1..MAX_DURATION_TOKENS) { "Unexpected duration tensor length" }
         val frames = LongArray(durations.remaining()).also { durations.get(it) }
         val samples = FloatArray(wave.remaining()).also { wave.get(it) }
         require(samples.all(Float::isFinite))

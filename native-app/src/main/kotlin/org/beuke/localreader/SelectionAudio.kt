@@ -49,7 +49,7 @@ internal class SelectionAudio(private val engine: NanoEngine) {
     /** Create a small streaming buffer; no native output is written to a file. */
     private fun createTrack(): AudioTrack {
         val minimum = AudioTrack.getMinBufferSize(
-            SAMPLE_RATE,
+            PCM_SAMPLE_RATE,
             AudioFormat.CHANNEL_OUT_MONO,
             AudioFormat.ENCODING_PCM_FLOAT,
         )
@@ -63,7 +63,7 @@ internal class SelectionAudio(private val engine: NanoEngine) {
             )
             .setAudioFormat(
                 AudioFormat.Builder()
-                    .setSampleRate(SAMPLE_RATE)
+                    .setSampleRate(PCM_SAMPLE_RATE)
                     .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
                     .setEncoding(AudioFormat.ENCODING_PCM_FLOAT)
                     .build()
@@ -115,8 +115,7 @@ internal class SelectionAudio(private val engine: NanoEngine) {
     }
 
     private companion object {
-        const val SAMPLE_RATE = 24_000
-        const val DESIRED_BUFFER_BYTES = SAMPLE_RATE * Float.SIZE_BYTES / 4
+        const val DESIRED_BUFFER_BYTES = PCM_SAMPLE_RATE * Float.SIZE_BYTES / 4
         const val WRITE_SAMPLES = 4096
         const val POLL_MS = 20L
         const val STALL_LIMIT_MS = 15_000L

@@ -5,6 +5,10 @@ import java.text.BreakIterator
 import java.util.Locale
 import kotlin.math.roundToLong
 
+private const val GERMAN_WORDS_PER_MINUTE = 135
+private const val SECONDS_PER_MINUTE = 60
+private const val MINUTES_PER_HOUR = 60
+
 /**
  * Bundled model language, selectable speakers and nominal reading rate (not a measured duration).
  */
@@ -30,7 +34,7 @@ enum class VoiceLanguage(
             "Danny",
         ),
     ),
-    GERMAN("de", "German", listOf("Anna", "Mia", "Lukas", "Paul"), 135),
+    GERMAN("de", "German", listOf("Anna", "Mia", "Lukas", "Paul"), GERMAN_WORDS_PER_MINUTE),
     SPANISH("es", "Spanish", listOf("Sofia", "Elena", "Pablo", "Mateo")),
     ITALIAN("it", "Italian", listOf("Francesca", "Alessandro", "Giorgio", "Davide")),
     PORTUGUESE("pt", "Portuguese (Brazil)", listOf("Juliana", "Larissa", "Gustavo", "Caio")),
@@ -45,6 +49,9 @@ enum class VoiceLanguage(
     }
 
     companion object {
+        private const val SAMPLE_CHARS = 8000
+        private const val MIN_SCRIPT_CHARS = 5
+
         /**
          * Resolves a primary language subtag, defaulting missing or unsupported tags to English.
          */
@@ -59,29 +66,30 @@ enum class VoiceLanguage(
          * English.
          */
         fun detect(text: String): VoiceLanguage {
-            val sample = text.take(8000).lowercase(Locale.ROOT)
-            if (sample.count { it in '\u0400'..'\u04ff' } > 4) return RUSSIAN
-            if (sample.count { it in '\u0900'..'\u097f' } > 4) return HINDI
-            val signals =
-                mapOf(
-                    ENGLISH to
-                        "the and is are of to that with this from were for not have will by as in",
-                    GERMAN to
-                        "der die das den dem des ein eine einer und ist sind nicht mit für auf von im zu auch sich werden dass",
-                    SPANISH to
-                        "el la los las un una y de del es son que con para por en como no se",
-                    ITALIAN to
-                        "il lo gli le un una e di del della sono che con per nel come non si",
-                    PORTUGUESE to "o a os as um uma e do da dos das são que com para por em não se",
-                    FRENCH to "le la les un une et de du des est sont que avec pour dans pas sur ce",
-                )
+            val sample = text.take(SAMPLE_CHARS).lowercase(Locale.ROOT)
+            return when {
+                sample.count { it in '\u0400'..'\u04ff' } >= MIN_SCRIPT_CHARS -> RUSSIAN
+                sample.count { it in '\u0900'..'\u097f' } >= MIN_SCRIPT_CHARS -> HINDI
+                else -> detectLatin(sample)
+            }
+        }
+
+        private val signals =
+            mapOf(
+                ENGLISH to "the and is are of to that with this from were for not have will by as in",
+                GERMAN to "der die das den dem des ein eine einer und ist sind nicht mit für auf von im zu " +
+                    "auch sich werden dass",
+                SPANISH to "el la los las un una y de del es son que con para por en como no se",
+                ITALIAN to "il lo gli le un una e di del della sono che con per nel come non si",
+                PORTUGUESE to "o a os as um uma e do da dos das são que com para por em não se",
+                FRENCH to "le la les un une et de du des est sont que avec pour dans pas sur ce",
+            ).mapValues { (_, words) -> words.split(' ').toSet() }
+
+        private fun detectLatin(sample: String): VoiceLanguage {
             val words = Regex("\\p{L}+").findAll(sample).map { it.value }.toList()
             val scored =
                 signals
-                    .map { (lang, wordsList) ->
-                        val accepted = wordsList.split(' ').toSet()
-                        lang to words.count { it in accepted }
-                    }
+                    .map { (lang, accepted) -> lang to words.count { it in accepted } }
                     .sortedByDescending { it.second }
             return scored.first().takeIf { it.second >= 2 && it.second > scored[1].second }?.first
                 ?: ENGLISH
@@ -99,12 +107,14 @@ data class Voice(val language: VoiceLanguage, val name: String) {
         get() = language.voice(name)
 
     companion object {
+        private const val VOICE_ID_PARTS = 3
+
         /**
          * A valid explicit choice overrides [language]; otherwise use its first bundled speaker.
          */
         fun resolve(id: String?, language: VoiceLanguage): Voice {
             val parts = id.orEmpty().split(':')
-            if (parts.size == 3 && parts[0] == "nano") {
+            if (parts.size == VOICE_ID_PARTS && parts[0] == "nano") {
                 val lang = VoiceLanguage.entries.firstOrNull { it.tag == parts[1] }
                 val known = lang?.voices?.firstOrNull { it.equals(parts[2], ignoreCase = true) }
                 if (lang != null && known != null) return Voice(lang, known)
@@ -145,10 +155,12 @@ class ReadingPlan private constructor(
      * yield zero.
      */
     fun progress(position: Position): Double {
-        if (totalCharacters == 0L) return 0.0
         val p = position.normalized(segments.size)
-        if (p.index == segments.size) return 1.0
-        return (offsets[p.index] + (offsets[p.index + 1] - offsets[p.index]) * p.fraction) / totalCharacters
+        return when {
+            totalCharacters == 0L -> 0.0
+            p.index == segments.size -> 1.0
+            else -> (offsets[p.index] + (offsets[p.index + 1] - offsets[p.index]) * p.fraction) / totalCharacters
+        }
     }
 
     /** Preserve paragraph spacing without placing a long pause inside a sentence fragment. */
@@ -158,9 +170,11 @@ class ReadingPlan private constructor(
 
     /** Finds a segment in logarithmic time. [percent] is in 0..1, not 0..100. */
     fun seek(percent: Double): Position {
-        if (segments.isEmpty()) return Position(0, 0.0)
         val p = percent.takeIf(Double::isFinite)?.coerceIn(0.0, 1.0) ?: 0.0
-        if (p == 1.0) return Position(segments.size, 0.0)
+        return if (segments.isEmpty() || p == 1.0) Position(segments.size, 0.0) else findPosition(p)
+    }
+
+    private fun findPosition(p: Double): Position {
         // Compare in progress space: multiplying a saved boundary back can round down.
         var lo = 0
         var hi = segments.size
@@ -217,17 +231,19 @@ private val wordPattern =
     Regex("[\\p{L}\\p{N}][\\p{L}\\p{M}\\p{N}]*(?:[’'‐‑-][\\p{L}\\p{N}][\\p{L}\\p{M}\\p{N}]*)*+")
 
 /** Estimates listening time from word count, independent of the actual synthesized audio. */
-fun estimatedSeconds(text: String, language: VoiceLanguage): Long {
-    val count = wordPattern.findAll(text).count()
-    return if (count == 0) 0 else (count * 60.0 / language.wpm).roundToLong().coerceAtLeast(1)
-}
+fun estimatedSeconds(text: String, language: VoiceLanguage): Long =
+    estimatedSeconds(wordPattern.findAll(text).count(), language)
+
+internal fun estimatedSeconds(words: Int, language: VoiceLanguage): Long =
+    if (words == 0) 0 else (words.toDouble() * SECONDS_PER_MINUTE / language.wpm).roundToLong().coerceAtLeast(1)
 
 /** Stable display of elapsed time; negative durations display as zero. */
 fun clock(seconds: Long): String {
     val t = seconds.coerceAtLeast(0)
-    val h = t / 3600
-    val m = (t / 60) % 60
-    val s = t % 60
+    val minutes = t / SECONDS_PER_MINUTE
+    val h = minutes / MINUTES_PER_HOUR
+    val m = minutes % MINUTES_PER_HOUR
+    val s = t % SECONDS_PER_MINUTE
     return if (h > 0) "%d:%02d:%02d".format(Locale.ROOT, h, m, s)
     else "%d:%02d".format(Locale.ROOT, m, s)
 }

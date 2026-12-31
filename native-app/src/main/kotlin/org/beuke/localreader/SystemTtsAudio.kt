@@ -72,8 +72,7 @@ internal class SystemTtsAudio(private val engine: NanoEngine) {
             val count = minOf(bufferSize / Short.SIZE_BYTES, end - offset)
             val bytes = ByteBuffer.allocate(count * Short.SIZE_BYTES).order(ByteOrder.LITTLE_ENDIAN)
             repeat(count) { i ->
-                val sample = pcm[offset + i].coerceIn(-1f, 1f)
-                bytes.putShort((sample * if (sample < 0) PCM_NEGATIVE else PCM_POSITIVE).toInt().toShort())
+                bytes.putShort(pcm[offset + i].toPcm16())
             }
             audio.send(AudioChunk(bytes.array(), if (offset == start) range else null))
             offset += count
@@ -84,7 +83,5 @@ internal class SystemTtsAudio(private val engine: NanoEngine) {
         const val RATE_PERCENT = 100f
         const val MIN_RATE = 0.5f
         const val MAX_RATE = 2f
-        const val PCM_NEGATIVE = 32768
-        const val PCM_POSITIVE = 32767
     }
 }

@@ -32,7 +32,8 @@ class ArticleImporterTest {
              <p>A sufficiently long section of useful article text.<sup class="reference">[1]</sup></p>
              <h3>$heading</h3><p>This nested heading belongs to a real body section.</p>
              <p>Final body paragraph should be preserved.</p>
-             <h2>$heading<span class="mw-editsection">edit</span></h2><ul><li>Tail link must not be narrated.</li></ul></div></main></html>"""
+             <h2>$heading<span class="mw-editsection">edit</span></h2>
+             <ul><li>Tail link must not be narrated.</li></ul></div></main></html>"""
             val a = ArticleImporter.extract(html, "https://$language.wikipedia.org/wiki/Test")
             assertTrue(a.text.contains("Final body paragraph should be preserved."))
             assertTrue(a.text.contains("nested heading belongs"))
@@ -96,6 +97,16 @@ class ArticleImporterTest {
     }
 
     @Test
+    fun firstBlockUsesTheEntireTextLimitWithoutAPhantomSeparator() {
+        val text = "a".repeat(ReadingPlan.MAX_TEXT)
+        val url = "https://en.wikipedia.org/wiki/Test"
+        assertEquals(text, ArticleImporter.extract("<p>$text</p>", url).text)
+        assertThrows(java.io.IOException::class.java) {
+            ArticleImporter.extract("<p>${text}b</p>", url)
+        }
+    }
+
+    @Test
     fun blocksPrivateAddresses() {
         for (ip in
             listOf(
@@ -105,10 +116,15 @@ class ArticleImporterTest {
                 "192.168.1.1",
                 "::1",
                 "fc00::1",
+                "fdff::1",
                 "100.64.0.1",
+                "100.127.255.255",
+                "240.0.0.1",
             )) {
             assertFalse(ip, ArticleImporter.isPublic(java.net.InetAddress.getByName(ip)))
         }
-        assertTrue(ArticleImporter.isPublic(java.net.InetAddress.getByName("8.8.8.8")))
+        for (ip in listOf("8.8.8.8", "100.63.255.255", "100.128.0.0", "2001:4860:4860::8888")) {
+            assertTrue(ip, ArticleImporter.isPublic(java.net.InetAddress.getByName(ip)))
+        }
     }
 }

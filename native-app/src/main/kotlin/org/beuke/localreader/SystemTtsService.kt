@@ -74,7 +74,7 @@ class SystemTtsService : TextToSpeechService() {
             }
             val bufferSize = minOf(callback.maxBufferSize, MAX_PCM_BUFFER) and PCM_ALIGNMENT_MASK
             check(bufferSize > 0) { "Invalid platform audio buffer" }
-            if (callback.start(SAMPLE_RATE, AudioFormat.ENCODING_PCM_16BIT, 1) != TextToSpeech.SUCCESS)
+            if (callback.start(PCM_SAMPLE_RATE, AudioFormat.ENCODING_PCM_16BIT, 1) != TextToSpeech.SUCCESS)
                 return
             runBlocking(job) {
                 SystemTtsAudio(graph.synthesis).stream(text, voice, request.speechRate, bufferSize, callback)
@@ -92,7 +92,6 @@ class SystemTtsService : TextToSpeechService() {
     }
 
     private companion object {
-        const val SAMPLE_RATE = 24_000
         const val MAX_PCM_BUFFER = 8192
         const val PCM_ALIGNMENT_MASK = -2
     }

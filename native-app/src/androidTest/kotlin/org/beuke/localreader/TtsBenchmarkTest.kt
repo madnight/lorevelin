@@ -20,7 +20,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 private const val BENCHMARK_TAG = "LorevelinBenchmark"
-private const val WAV_HEADER_BYTES = 44L
 private const val PCM_BYTES_PER_MS = 48.0
 private const val NANOS_PER_MS = 1_000_000.0
 private const val PSS_INTERVAL_MS = 250L
@@ -101,7 +100,7 @@ class TtsBenchmarkTest {
 
 /** A bounded streaming scan prevents full waveform retention during validation. */
 private fun containsSpeech(file: File): Boolean = DataInputStream(file.inputStream().buffered()).use { input ->
-    check(input.skipBytes(WAV_HEADER_BYTES.toInt()) == WAV_HEADER_BYTES.toInt())
+    check(input.skipBytes(WAV_HEADER_BYTES) == WAV_HEADER_BYTES)
     val frames = (file.length() - WAV_HEADER_BYTES) / Short.SIZE_BYTES
     var frame = 0L
     while (frame < frames) {

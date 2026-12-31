@@ -13,6 +13,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -121,24 +122,10 @@ class ExportManager(private val context: Context, private val scope: CoroutineSc
             scope.launch {
                 try {
                     withContext(Dispatchers.IO) {
-                        val dest =
-                            context.contentResolver.openOutputStream(uri, "w")
-                                ?: throw IOException("Cannot open selected destination")
-                        dest.use { stream ->
-                            ready.file.inputStream().use { input ->
-                                val buf = ByteArray(65536)
-                                while (true) {
-                                    ensureActive()
-                                    val n = input.read(buf)
-                                    if (n < 0) break
-                                    stream.write(buf, 0, n)
-                                }
-                            }
+                        copyExport(ready.file, uri)
+                        if (!ready.file.delete()) {
+                            throw IOException("Audio was saved, but temporary storage could not be cleared")
                         }
-                        if (!ready.file.delete())
-                            throw IOException(
-                                "Audio was saved, but temporary storage could not be cleared"
-                            )
                     }
                     mutable.value = ExportState.Idle
                 } catch (e: CancellationException) {
@@ -149,6 +136,24 @@ class ExportManager(private val context: Context, private val scope: CoroutineSc
                         ready.copy(error = e.message ?: "Save failed; try another destination")
                 }
             }
+    }
+
+    private suspend fun copyExport(file: File, uri: Uri) {
+        val dest = context.contentResolver.openOutputStream(uri, "w")
+            ?: throw IOException("Cannot open selected destination")
+        dest.use { stream ->
+            file.inputStream().use { input ->
+                val buffer = ByteArray(FILE_BUFFER_BYTES)
+                val coroutine = currentCoroutineContext()
+                var count = input.read(buffer)
+                while (count >= 0) {
+                    coroutine.ensureActive()
+                    stream.write(buffer, 0, count)
+                    count = input.read(buffer)
+                }
+                coroutine.ensureActive()
+            }
+        }
     }
 
     /** Cancel an active export or discard its completed temporary file. */

@@ -10,7 +10,15 @@ import java.io.FileOutputStream
 import java.io.IOException
 import java.security.MessageDigest
 import java.util.UUID
+import org.json.JSONException
 import org.json.JSONObject
+
+private const val MAX_CLIP_SECONDS = 180L
+internal const val MAX_CLIP_PCM_BYTES = PCM_BYTES_PER_SECOND * MAX_CLIP_SECONDS
+private const val MAX_CLIP_MS = MAX_CLIP_SECONDS * 1000
+private val clipSizes = (WAV_HEADER_BYTES + Short.SIZE_BYTES)..(WAV_HEADER_BYTES + MAX_CLIP_PCM_BYTES)
+
+internal data class PlaybackChunk(val index: Int, val file: File, val durationMs: Long)
 
 /**
  * One bounded, private audio segment survives service/process death so a media-button cold start
@@ -19,16 +27,15 @@ import org.json.JSONObject
 class ResumeClipStore(context: Context) {
     private val dir = File(context.filesDir, "resume-audio-v1")
     private val meta = AtomicFile(File(dir, "clip.json"))
-    private val cap = 24_000L * 2 * 180 + 44
 
-    data class Clip(
+    private data class ClipKey(
         val article: String,
         val voice: String,
         val segment: Int,
         val digest: String,
-        val file: File,
-        val durationMs: Long,
     )
+
+    private data class Clip(val key: ClipKey, val file: File, val durationMs: Long)
 
     /** Hash the exact segment text to prevent stale cache reuse. */
     private fun digest(text: String) =
@@ -45,19 +52,21 @@ class ResumeClipStore(context: Context) {
             val obj = JSONObject(meta.readFully().toString(Charsets.UTF_8))
             val filename = obj.getString("file")
             val uuid = UUID.fromString(filename.removeSuffix(".wav"))
-            if (filename != "$uuid.wav") return null
+            require(filename == "$uuid.wav")
             val file = File(dir, filename)
             val duration = obj.getLong("durationMs")
-            if (!file.isFile || file.length() !in 46..cap || duration !in 1..180_000) return null
-            Clip(
+            val key = ClipKey(
                 obj.getString("article"),
                 obj.getString("voice"),
                 obj.getInt("segment"),
                 obj.getString("digest"),
-                file,
-                duration,
             )
-        } catch (_: Exception) {
+            Clip(key, file, duration).takeIf { file.isFile && file.length() in clipSizes && duration in 1..MAX_CLIP_MS }
+        } catch (_: IOException) {
+            null
+        } catch (_: JSONException) {
+            null
+        } catch (_: IllegalArgumentException) {
             null
         }
     }
@@ -67,50 +76,37 @@ class ResumeClipStore(context: Context) {
 
     /** Copy and sync a bounded audio clip before publishing its metadata atomically. */
     @Synchronized
-    fun pin(article: String, voice: Voice, index: Int, text: String, source: File, duration: Long) {
-        require(source.length() in 46..cap && duration in 1..180_000)
-        val hash = digest(text)
-        val old = metadata()
-        if (
-            old?.article == article &&
-                old.voice == voice.id &&
-                old.segment == index &&
-                old.digest == hash
-        )
-            return
+    internal fun pin(article: String, voice: Voice, text: String, chunk: PlaybackChunk) {
+        require(chunk.file.length() in clipSizes && chunk.durationMs in 1..MAX_CLIP_MS)
+        val key = ClipKey(article, voice.id, chunk.index, digest(text))
+        if (metadata()?.key == key) return
         if (!dir.exists() && !dir.mkdirs()) throw IOException("Unable to create resume cache")
         val target = File(dir, "${UUID.randomUUID()}.wav")
+        copyClip(chunk.file, target)
+        val record = JSONObject()
+            .put("article", key.article)
+            .put("voice", key.voice)
+            .put("segment", key.segment)
+            .put("digest", key.digest)
+            .put("file", target.name)
+            .put("durationMs", chunk.durationMs)
+        meta.writeAtomically { it.write(record.toString().toByteArray()) }
+        dir.listFiles()
+            ?.filter { it.isFile && it.name.endsWith(".wav") && it != target }
+            ?.forEach { it.delete() }
+    }
+
+    private fun copyClip(source: File, target: File) {
         val tmp = File(dir, target.name + ".part")
         try {
             source.inputStream().use { input ->
                 FileOutputStream(tmp).use { out ->
-                    input.copyTo(out, 65536)
+                    input.copyTo(out, FILE_BUFFER_BYTES)
                     out.fd.sync()
                 }
             }
             if (tmp.length() != source.length() || !tmp.renameTo(target))
                 throw IOException("Could not save resume segment")
-            val out = meta.startWrite()
-            try {
-                out.write(
-                    JSONObject()
-                        .put("article", article)
-                        .put("voice", voice.id)
-                        .put("segment", index)
-                        .put("digest", hash)
-                        .put("file", target.name)
-                        .put("durationMs", duration)
-                        .toString()
-                        .toByteArray()
-                )
-                meta.finishWrite(out)
-            } catch (e: Exception) {
-                meta.failWrite(out)
-                throw e
-            }
-            dir.listFiles()
-                ?.filter { it.isFile && it.name.endsWith(".wav") && it != target }
-                ?.forEach { it.delete() }
         } finally {
             tmp.delete()
         }
@@ -119,17 +115,11 @@ class ResumeClipStore(context: Context) {
     /** Restore audio only when article, voice, segment index and exact text hash match. */
     @Synchronized
     fun restore(article: String, voice: Voice, index: Int, text: String, destination: File): Long? {
-        val clip = metadata() ?: return null
-        if (
-            clip.article != article ||
-                clip.voice != voice.id ||
-                clip.segment != index ||
-                clip.digest != digest(text)
-        )
-            return null
+        val key = ClipKey(article, voice.id, index, digest(text))
+        val clip = metadata()?.takeIf { it.key == key } ?: return null
         return try {
             clip.file.inputStream().use { input ->
-                destination.outputStream().use { input.copyTo(it, 65536) }
+                destination.outputStream().use { input.copyTo(it, FILE_BUFFER_BYTES) }
             }
             clip.durationMs
         } catch (_: IOException) {
@@ -141,7 +131,7 @@ class ResumeClipStore(context: Context) {
     /** Remove the cached clip when its article is deleted or reset. */
     @Synchronized
     fun clearIf(article: String) {
-        if (metadata()?.article != article) return
+        if (metadata()?.key?.article != article) return
         meta.delete()
         dir.listFiles()
             ?.filter { it.isFile && (it.name.endsWith(".wav") || it.name.endsWith(".part")) }
