@@ -143,7 +143,10 @@ class SystemTtsTest {
         try {
             assertTrue("TTS initialization timed out", ready.await(TIMEOUT_SECONDS, TimeUnit.SECONDS))
             assertEquals(TextToSpeech.SUCCESS, status.get())
-            assertTrue("Lorevelin missing from platform engine list", engine.engines.any { it.name == context.packageName })
+            assertTrue(
+                "Lorevelin missing from platform engine list",
+                engine.engines.any { it.name == context.packageName },
+            )
             block(engine)
         } finally {
             engine.shutdown()
