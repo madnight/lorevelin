@@ -6,6 +6,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROCESSING"/>
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <queries><intent><action android:name="android.intent.action.TTS_SERVICE"/></intent></queries>
     <application android:name=".LorevelinApp" android:label="Lorevelin" android:allowBackup="false" android:fullBackupContent="false" android:dataExtractionRules="@xml/no_backup" android:usesCleartextTraffic="false" android:icon="@drawable/icon" android:theme="@android:style/Theme.Material.NoActionBar">
         <activity android:name=".ReaderActivity" android:exported="true">
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
@@ -15,7 +16,7 @@
         <!-- The Android TTS binder is intentionally discoverable by other apps.
              It accepts bounded synthesis input only, with no library or network access. -->
         <service android:name=".SystemTtsService" android:label="Lorevelin" android:exported="true" tools:ignore="ExportedService">
-            <intent-filter><action android:name="android.intent.action.TTS_SERVICE"/></intent-filter>
+            <intent-filter><action android:name="android.intent.action.TTS_SERVICE"/><category android:name="android.intent.category.DEFAULT"/></intent-filter>
             <meta-data android:name="android.speech.tts" android:resource="@xml/system_tts_engine"/>
         </service>
         <activity android:name=".SystemTtsSettingsActivity" android:exported="true" android:label="Lorevelin system voices"/>

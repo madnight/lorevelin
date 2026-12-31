@@ -1,6 +1,7 @@
 package org.beuke.localreader
 
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Bundle
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
@@ -26,7 +27,7 @@ class SystemTtsTest {
     @Test
     fun systemEngineAdvertisesAllOfflineVoices() {
         val intent = Intent(TextToSpeech.Engine.INTENT_ACTION_TTS_SERVICE).setPackage(context.packageName)
-        val service = context.packageManager.resolveService(intent, 0)
+        val service = context.packageManager.resolveService(intent, PackageManager.MATCH_DEFAULT_ONLY)
         assertNotNull("Lorevelin is not discoverable as a system TTS engine", service)
         assertTrue(checkNotNull(service).serviceInfo.exported)
         withEngine { engine ->
@@ -142,7 +143,7 @@ class SystemTtsTest {
         try {
             assertTrue("TTS initialization timed out", ready.await(TIMEOUT_SECONDS, TimeUnit.SECONDS))
             assertEquals(TextToSpeech.SUCCESS, status.get())
-            assertTrue(engine.engines.any { it.name == context.packageName })
+            assertTrue("Lorevelin missing from platform engine list", engine.engines.any { it.name == context.packageName })
             block(engine)
         } finally {
             engine.shutdown()
