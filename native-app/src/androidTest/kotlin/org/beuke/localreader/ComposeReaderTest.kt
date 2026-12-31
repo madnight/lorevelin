@@ -128,10 +128,41 @@ class ComposeReaderTest {
         compose.onNodeWithText("1:00 total", useUnmergedTree = true).assertIsDisplayed()
         capture("native-library.png")
         compose.onNodeWithText("Native UI fixture").performTouchInput { longClick() }
+        compose.onNodeWithText("Remove article", substring = false).performClick()
         compose.onNodeWithText("Delete article?").assertExists()
         compose.onAllNodesWithText("Delete", substring = false).onLast().performClick()
         compose.waitUntil(10000) {
             compose.onAllNodesWithText("Native UI fixture").fetchSemanticsNodes().isEmpty()
+        }
+    }
+
+    @Test
+    fun favoriteFromLibraryMenuAndFilter() {
+        val library = compose.activity.graph.library
+        val pinned = runBlocking {
+            library.add(ImportedArticle("Favorite UI fixture", "A favorite body.", VoiceLanguage.ENGLISH))
+        }
+        val regular = runBlocking {
+            library.add(ImportedArticle("Regular UI fixture", "Another body.", VoiceLanguage.ENGLISH))
+        }
+        try {
+            compose.onNodeWithTag("LibraryList").performScrollToNode(hasText(pinned.title))
+            compose.onNodeWithText(pinned.title).performTouchInput { longClick() }
+            compose.onNodeWithText("Add to favorites").performClick()
+            compose.waitUntil(15000) { library.state.value.articles.first { it.id == pinned.id }.favorite }
+            compose.onNodeWithTag("LibraryList").performScrollToIndex(0)
+            compose.onNodeWithText("Favorites", substring = false).performClick()
+            compose.onNodeWithTag("LibraryList").performScrollToNode(hasText(pinned.title))
+            compose.onNodeWithText(pinned.title).assertIsDisplayed()
+            compose.onNodeWithText(regular.title).assertDoesNotExist()
+            compose.onNodeWithText(pinned.title).performTouchInput { longClick() }
+            compose.onNodeWithText("Remove from favorites").performClick()
+            compose.waitUntil(15000) { compose.onAllNodesWithText(pinned.title).fetchSemanticsNodes().isEmpty() }
+            compose.onNodeWithText("All", substring = false).performClick()
+            compose.onNodeWithTag("LibraryList").performScrollToNode(hasText(pinned.title))
+            compose.onNodeWithText(pinned.title).assertIsDisplayed()
+        } finally {
+            runBlocking { library.delete(pinned.id); library.delete(regular.id) }
         }
     }
 

@@ -208,7 +208,8 @@ class SelectionActivity : ComponentActivity() {
             throw IOException("Audio focus unavailable")
         try {
             val voice = SystemTtsVoices.default(this, selectedLanguage)
-            SelectionAudio(graph.synthesis).play(text, voice) { index, total ->
+            val pacing = PausePreferences.get(this)
+            SelectionAudio(graph.synthesis).play(text, voice, pacing) { index, total ->
                 withContext(Dispatchers.Main.immediate) {
                     if (isAlive()) status = "Reading selection $index / $total"
                 }

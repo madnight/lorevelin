@@ -30,9 +30,11 @@ class ResumeClipStore(context: Context) {
         val durationMs: Long,
     )
 
-    /** Hash the exact segment text to prevent stale cache reuse. */
-    private fun digest(text: String) =
-        MessageDigest.getInstance("SHA-256").digest(("speech-plan-v2\u0000" + text).toByteArray()).joinToString("") {
+    /** Include all rendering inputs so a different pace or boundary cannot reuse old audio. */
+    private fun digest(text: String, pacing: PausePacing, pause: SpeechPause) =
+        MessageDigest.getInstance("SHA-256")
+            .digest(("speech-plan-v3\u0000${pacing.name}\u0000${pause.name}\u0000$text").toByteArray())
+            .joinToString("") {
             "%02x".format(it)
         }
 
@@ -67,29 +69,20 @@ class ResumeClipStore(context: Context) {
 
     /** Copy and sync a bounded audio clip before publishing its metadata atomically. */
     @Synchronized
-    fun pin(article: String, voice: Voice, index: Int, text: String, source: File, duration: Long) {
+    @Suppress("LongParameterList")
+    fun pin(
+        article: String, voice: Voice, index: Int, text: String, source: File, duration: Long,
+        pacing: PausePacing = PausePacing.NORMAL, pause: SpeechPause = SpeechPause.after(text),
+    ) {
         require(source.length() in 46..cap && duration in 1..180_000)
-        val hash = digest(text)
+        val hash = digest(text, pacing, pause)
         val old = metadata()
-        if (
-            old?.article == article &&
-                old.voice == voice.id &&
-                old.segment == index &&
-                old.digest == hash
-        )
-            return
+        if (old?.matches(article, voice, index, hash) == true) return
         if (!dir.exists() && !dir.mkdirs()) throw IOException("Unable to create resume cache")
         val target = File(dir, "${UUID.randomUUID()}.wav")
         val tmp = File(dir, target.name + ".part")
         try {
-            source.inputStream().use { input ->
-                FileOutputStream(tmp).use { out ->
-                    input.copyTo(out, 65536)
-                    out.fd.sync()
-                }
-            }
-            if (tmp.length() != source.length() || !tmp.renameTo(target))
-                throw IOException("Could not save resume segment")
+            publishAudio(source, tmp, target)
             val out = meta.startWrite()
             try {
                 out.write(
@@ -116,17 +109,31 @@ class ResumeClipStore(context: Context) {
         }
     }
 
+    /** Make the private file durable before publishing metadata. */
+    private fun publishAudio(source: File, tmp: File, target: File) {
+        source.inputStream().use { input ->
+            FileOutputStream(tmp).use { out ->
+                input.copyTo(out, 65536)
+                out.fd.sync()
+            }
+        }
+        if (tmp.length() != source.length() || !tmp.renameTo(target))
+            throw IOException("Could not save resume segment")
+    }
+
+    /** Match every semantic identity field; a differing digest never reuses audio. */
+    private fun Clip.matches(article: String, voice: Voice, index: Int, hash: String): Boolean =
+        this.article == article && this.voice == voice.id && segment == index && digest == hash
+
     /** Restore audio only when article, voice, segment index and exact text hash match. */
     @Synchronized
-    fun restore(article: String, voice: Voice, index: Int, text: String, destination: File): Long? {
-        val clip = metadata() ?: return null
-        if (
-            clip.article != article ||
-                clip.voice != voice.id ||
-                clip.segment != index ||
-                clip.digest != digest(text)
-        )
-            return null
+    @Suppress("LongParameterList")
+    fun restore(
+        article: String, voice: Voice, index: Int, text: String, destination: File,
+        pacing: PausePacing = PausePacing.NORMAL, pause: SpeechPause = SpeechPause.after(text),
+    ): Long? {
+        val clip = metadata()?.takeIf { it.matches(article, voice, index, digest(text, pacing, pause)) }
+            ?: return null
         return try {
             clip.file.inputStream().use { input ->
                 destination.outputStream().use { input.copyTo(it, 65536) }
