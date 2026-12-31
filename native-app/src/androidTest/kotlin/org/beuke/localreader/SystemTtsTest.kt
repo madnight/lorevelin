@@ -10,6 +10,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.nio.ShortBuffer
 import java.util.Locale
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -190,34 +191,43 @@ class SystemTtsTest {
         val samples = ByteBuffer.wrap(file.readBytes()).order(ByteOrder.LITTLE_ENDIAN).apply {
             position(44)
         }.slice().order(ByteOrder.LITTLE_ENDIAN).asShortBuffer()
-        val estimates = mutableListOf<Double>()
-        val window = 720
-        val minLag = 40
-        val maxLag = 320
-        for (start in 0 until samples.limit() - window - maxLag step window) {
-            val energy = (0 until window).sumOf { samples[start + it].toDouble().let { n -> n * n } }
-            if (energy / window < 200.0 * 200.0) continue
-            val scores = DoubleArray(maxLag + 1)
-            for (lag in minLag..maxLag) {
-                var dot = 0.0
-                var delayedEnergy = 0.0
-                for (i in 0 until window) {
-                    val a = samples[start + i].toDouble()
-                    val b = samples[start + i + lag].toDouble()
-                    dot += a * b
-                    delayedEnergy += b * b
-                }
-                if (delayedEnergy > 0) scores[lag] = dot / kotlin.math.sqrt(energy * delayedEnergy)
-            }
-            val strongest = scores.maxOrNull() ?: continue
-            if (strongest < 0.78) continue
-            val best = (minLag + 1 until maxLag).firstOrNull {
-                scores[it] >= strongest * 0.96 && scores[it] >= scores[it - 1] && scores[it] >= scores[it + 1]
-            } ?: continue
-            estimates.add(24_000.0 / best)
-        }
+        val estimates = (0 until samples.limit() - PITCH_WINDOW - PITCH_MAX_LAG step PITCH_WINDOW)
+            .mapNotNull { start -> voicedPitch(samples, start) }
         assertTrue("Not enough voiced speech windows", estimates.size >= 5)
         return estimates.sorted()[estimates.size / 2]
+    }
+
+    /** Reject silent and weakly periodic windows, retaining the first strong local peak. */
+    private fun voicedPitch(samples: ShortBuffer, start: Int): Double? {
+        val energy = (0 until PITCH_WINDOW).sumOf { samples[start + it].toDouble().let { n -> n * n } }
+        if (energy / PITCH_WINDOW < 200.0 * 200.0) return null
+        val scores = DoubleArray(PITCH_MAX_LAG + 1)
+        for (lag in PITCH_MIN_LAG..PITCH_MAX_LAG) {
+            scores[lag] = normalizedCorrelation(samples, start, lag, energy)
+        }
+        return firstStrongPeak(scores)?.let { 24_000.0 / it }
+    }
+
+    /** Choose the first strong local autocorrelation peak rather than a later harmonic. */
+    private fun firstStrongPeak(scores: DoubleArray): Int? {
+        val strongest = scores.max()
+        return if (strongest < 0.78) null else
+            (PITCH_MIN_LAG + 1 until PITCH_MAX_LAG).firstOrNull {
+                scores[it] >= strongest * 0.96 && scores[it] >= scores[it - 1] && scores[it] >= scores[it + 1]
+            }
+    }
+
+    /** Compare a voiced window with its delayed copy, normalized for amplitude differences. */
+    private fun normalizedCorrelation(samples: ShortBuffer, start: Int, lag: Int, energy: Double): Double {
+        var dot = 0.0
+        var delayedEnergy = 0.0
+        for (i in 0 until PITCH_WINDOW) {
+            val a = samples[start + i].toDouble()
+            val b = samples[start + i + lag].toDouble()
+            dot += a * b
+            delayedEnergy += b * b
+        }
+        return if (delayedEnergy > 0) dot / kotlin.math.sqrt(energy * delayedEnergy) else 0.0
     }
 
     /** The preference is used by clients that select only a language. */
@@ -327,6 +337,9 @@ class SystemTtsTest {
     }
 
     private companion object {
+        const val PITCH_WINDOW = 720
+        const val PITCH_MIN_LAG = 40
+        const val PITCH_MAX_LAG = 320
         const val TIMEOUT_SECONDS = 90L
         const val LONG_SENTENCES = 30
         const val MIN_WAV_BYTES = 2400

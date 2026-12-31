@@ -80,8 +80,15 @@ class SystemTtsService : TextToSpeechService() {
                 return
             runBlocking(job) {
                 SystemTtsAudio(graph.synthesis).stream(
-                    text, voice, request.speechRate, bufferSize, callback, speechPitch = request.pitch,
-                    pacing = PausePreferences.get(this@SystemTtsService),
+                    text,
+                    voice,
+                    SystemTtsSettings(
+                        speechRate = request.speechRate,
+                        speechPitch = request.pitch,
+                        pacing = PausePreferences.get(this@SystemTtsService),
+                    ),
+                    bufferSize,
+                    callback,
                 )
             }
         } catch (_: CancellationException) {

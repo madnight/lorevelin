@@ -51,7 +51,9 @@ internal class VoicePreviewAudio(private val app: LorevelinApp) {
             }
         }
         try {
-            SelectionAudio(app.synthesis).play(voiceSample(voice.language), voice, PausePreferences.get(app)) { _, _ -> }
+            SelectionAudio(app.synthesis).play(
+                voiceSample(voice.language), voice, PausePreferences.get(app),
+            ) { _, _ -> }
         } finally {
             watcher.cancel()
         }

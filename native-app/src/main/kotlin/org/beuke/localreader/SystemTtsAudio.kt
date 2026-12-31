@@ -11,6 +11,13 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 
+/** Immutable settings snapshot from one Android synthesis request. */
+internal data class SystemTtsSettings(
+    val speechRate: Int,
+    val speechPitch: Int = 100,
+    val pacing: PausePacing = PausePacing.NORMAL,
+)
+
 /** Bridge the shared model worker to Android's synchronous TTS callback. */
 @UnstableApi
 internal class SystemTtsAudio(private val engine: NanoEngine) {
@@ -24,28 +31,26 @@ internal class SystemTtsAudio(private val engine: NanoEngine) {
     suspend fun stream(
         text: String,
         voice: Voice,
-        speechRate: Int,
+        settings: SystemTtsSettings,
         bufferSize: Int,
         callback: SynthesisCallback,
-        speechPitch: Int = 100,
-        pacing: PausePacing = PausePacing.NORMAL,
     ) = engine.withVoiceActivity {
         coroutineScope {
             require(bufferSize >= Short.SIZE_BYTES && bufferSize % Short.SIZE_BYTES == 0)
             val audio = Channel<AudioChunk>(1)
-            val rate = (speechRate / RATE_PERCENT).coerceIn(MIN_RATE, MAX_RATE)
+            val rate = (settings.speechRate / RATE_PERCENT).coerceIn(MIN_RATE, MAX_RATE)
             launch {
                 try {
                     for (range in SystemTtsRanges.create(text, voice.language)) {
                         ensureActive()
                         var marker: TtsRange? = range
-                        SystemTtsPitch(speechPitch, bufferSize).use { pitch ->
+                        SystemTtsPitch(settings.speechPitch, bufferSize).use { pitch ->
                             val emit: suspend (ByteArray) -> Unit = { bytes ->
                                 audio.send(AudioChunk(bytes, marker))
                                 marker = null
                             }
                             engine.synthesizePcm(
-                                range.text, voice, rate, SynthesisPriority.SYSTEM_TTS, pacing = pacing,
+                                range.text, voice, rate, SynthesisPriority.SYSTEM_TTS, pacing = settings.pacing,
                             ) { pcm, start, end ->
                                 if (start < end) sendPcm(pitch, pcm, start until end, bufferSize, emit)
                             }

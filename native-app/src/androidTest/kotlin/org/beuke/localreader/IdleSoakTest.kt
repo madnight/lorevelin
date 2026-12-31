@@ -99,6 +99,11 @@ class IdleSoakTest {
             }
             val p = graph.library.state.value.articles.first { it.id == article.id }.progress
             assertTrue("Checkpoint must be mid-document: $p", p in 0.54..0.57)
+            // Exercise the new reclamation path before the actual elapsed-time sleep.
+            // A bounded prefetch can still be active just after pause; wait for its lease to end.
+            until("idle native model released", 30) {
+                runBlocking { graph.synthesis.releaseIdleModel() }
+            }
             activity.close()
             instrumentation.runOnMainSync { controller.release() }
             released = true
