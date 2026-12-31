@@ -12,6 +12,8 @@ A small native C++ adapter to eSpeak NG supplies phonemes to ONNX Runtime.
 **Download:** [latest published stable APK](https://github.com/madnight/lorevelin/releases/latest).
 Release APKs use the production package ID `org.beuke.localreader`. The development preview uses a separate package ID to coexist with existing installations. Version 0.0.4 adopts a new production signing certificate; older installations signed with a different certificate cannot be upgraded in place.
 
+Lorevelin can also act as an [Android system text-to-speech engine](docs/system-tts.md) for other applications, using its local voices.
+
 ## Features
 - Import public HTTPS webpages with article and Wikipedia backmatter cleanup.
 - Import pasted text and local EPUB/PDF books. PDF embedded text is preferred; local English/German OCR handles scanned pages.

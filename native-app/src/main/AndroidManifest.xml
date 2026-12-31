@@ -12,6 +12,16 @@
             <intent-filter><action android:name="android.intent.action.SEND"/><category android:name="android.intent.category.DEFAULT"/><data android:mimeType="text/plain"/></intent-filter>
         </activity>
         <!-- Android media controllers require discovery; ReadingService checks trusted controllers and own-package commands. -->
+        <!-- The Android TTS binder is intentionally discoverable by other apps.
+             It accepts bounded synthesis input only, with no library or network access. -->
+        <service android:name=".SystemTtsService" android:label="Lorevelin" android:exported="true" tools:ignore="ExportedService">
+            <intent-filter><action android:name="android.intent.action.TTS_SERVICE"/></intent-filter>
+            <meta-data android:name="android.speech.tts" android:resource="@xml/system_tts_engine"/>
+        </service>
+        <activity android:name=".SystemTtsSettingsActivity" android:exported="true" android:label="Lorevelin system voices"/>
+        <activity android:name=".SystemTtsDataActivity" android:exported="true">
+            <intent-filter><action android:name="android.speech.tts.engine.CHECK_TTS_DATA"/><category android:name="android.intent.category.DEFAULT"/></intent-filter>
+        </activity>
         <service android:name=".ReadingService" android:foregroundServiceType="mediaPlayback" android:exported="true" tools:ignore="ExportedService">
             <intent-filter><action android:name="androidx.media3.session.MediaSessionService"/></intent-filter>
         </service>

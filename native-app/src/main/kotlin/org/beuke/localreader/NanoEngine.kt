@@ -228,6 +228,13 @@ class NanoEngine(
     private val context: Context,
     private val cpu: CoroutineDispatcher = Dispatchers.Default,
 ) : SpeechSynthesizer {
+    private companion object {
+        const val PART_PADDING_SAMPLES = 3600
+        const val STYLE_DIMENSION = 256L
+        const val MIN_SYNTHESIS_RATE = 0.5f
+        const val MAX_SYNTHESIS_RATE = 2f
+    }
+
     private val mutex = Mutex()
     private val env by lazy { OrtEnvironment.getEnvironment() }
     private val phonemizer by lazy { EspeakPhonemizer(context) }
@@ -306,66 +313,85 @@ class NanoEngine(
      * writer.
      */
     override suspend fun synthesize(text: String, voice: Voice, output: WavWriter) =
-        withContext(cpu) {
-            mutex.withLock {
-                require(text.length in 1..ReadingPlan.MAX_SEGMENT_LENGTH)
-                val (model, style) = prepare(voice)
-                val phonemes = phonemizer.phonemize(text, voice.language)
-                var emitted = false
-                for ((i, part) in phonemes.withIndex()) {
-                    ensureActive()
-                    val ids = tokens(part)
-                    if (ids.size <= 3) continue
-                    appendPart(model, ids, style.row(ids.size - 1), i, output)
-                    emitted = true
-                }
-                // Unrepresentable punctuation must not abort a book.
-                if (!emitted) output.append(FloatArray(3600))
+        synthesizePcm(text, voice, 1f) { pcm, start, end -> output.append(pcm, start, end) }
+
+    /** Stream raw audio to a caller without retaining or saving the complete utterance. */
+    internal suspend fun synthesizePcm(
+        text: String,
+        voice: Voice,
+        rate: Float,
+        output: suspend (FloatArray, Int, Int) -> Unit,
+    ) = withContext(cpu) {
+        mutex.withLock {
+            require(text.length in 1..ReadingPlan.MAX_SEGMENT_LENGTH)
+            require(rate.isFinite() && rate in MIN_SYNTHESIS_RATE..MAX_SYNTHESIS_RATE)
+            val (model, style) = prepare(voice)
+            val phonemes = phonemizer.phonemize(text, voice.language)
+            var emitted = false
+            for ((i, part) in phonemes.withIndex()) {
+                ensureActive()
+                val ids = tokens(part)
+                if (ids.size <= 3) continue
+                appendPart(model, ModelPart(ids, style.row(ids.size - 1), i, rate), output)
+                emitted = true
             }
+            // Unrepresentable punctuation must not abort a book.
+            if (!emitted) output(FloatArray(PART_PADDING_SAMPLES), 0, PART_PADDING_SAMPLES)
         }
+    }
 
     /**
      * Owns all native tensors for one forward pass; close each even if decoding or writing PCM
      * fails.
      */
-    private fun appendPart(
+    private suspend fun appendPart(
         model: OrtSession,
-        ids: LongArray,
-        styleRow: FloatArray,
-        index: Int,
-        output: WavWriter,
+        part: ModelPart,
+        output: suspend (FloatArray, Int, Int) -> Unit,
     ) {
-        OnnxTensor.createTensor(env, LongBuffer.wrap(ids), longArrayOf(1, ids.size.toLong())).use {
-            input ->
-            OnnxTensor.createTensor(env, FloatBuffer.wrap(styleRow), longArrayOf(1, 256)).use {
-                voiceTensor ->
-                OnnxTensor.createTensor(env, FloatBuffer.wrap(floatArrayOf(1f)), longArrayOf(1))
-                    .use { speed ->
-                        model
-                            .run(
-                                mapOf(
-                                    "input_ids" to input,
-                                    "style" to voiceTensor,
-                                    "speed" to speed,
-                                )
-                            )
-                            .use { result ->
-                                val wave =
-                                    result.get(0) as? OnnxTensor ?: error("Expected PCM tensor")
-                                val durations =
-                                    result.get(1) as? OnnxTensor
-                                        ?: error("Expected token durations")
-                                appendPcm(wave.floatBuffer, durations.longBuffer, index, output)
+        OnnxTensor.createTensor(env, LongBuffer.wrap(part.ids), longArrayOf(1, part.ids.size.toLong()))
+            .use { input ->
+                OnnxTensor.createTensor(env, FloatBuffer.wrap(part.styleRow), longArrayOf(1, STYLE_DIMENSION))
+                    .use { style ->
+                        OnnxTensor.createTensor(env, FloatBuffer.wrap(floatArrayOf(part.rate)), longArrayOf(1))
+                            .use { speed ->
+                                runPart(model, mapOf("input_ids" to input, "style" to style, "speed" to speed),
+                                    part.index, output)
                             }
                     }
             }
+    }
+
+    /** Consume native output before closing the result and all its tensors. */
+    private suspend fun runPart(
+        model: OrtSession,
+        inputs: Map<String, OnnxTensor>,
+        index: Int,
+        output: suspend (FloatArray, Int, Int) -> Unit,
+    ) {
+        model.run(inputs).use { result ->
+            val wave = result.get(0) as? OnnxTensor ?: error("Expected PCM tensor")
+            val durations = result.get(1) as? OnnxTensor ?: error("Expected token durations")
+            appendPcm(wave.floatBuffer, durations.longBuffer, index, output)
         }
     }
+
+    private class ModelPart(
+        val ids: LongArray,
+        val styleRow: FloatArray,
+        val index: Int,
+        val rate: Float,
+    )
 
     /**
      * Copy validated native output before the inference result is closed. Only the copy is faded.
      */
-    private fun appendPcm(wave: FloatBuffer, durations: LongBuffer, index: Int, output: WavWriter) {
+    private suspend fun appendPcm(
+        wave: FloatBuffer,
+        durations: LongBuffer,
+        index: Int,
+        output: suspend (FloatArray, Int, Int) -> Unit,
+    ) {
         require(wave.remaining() in 1..(24_000 * 90)) { "Unexpected audio segment length" }
         require(durations.remaining() in 1..1024) { "Unexpected duration tensor length" }
         val frames = LongArray(durations.remaining()).also { durations.get(it) }
@@ -373,7 +399,7 @@ class NanoEngine(
         require(samples.all(Float::isFinite))
         val window = pcmWindow(samples.size, frames, firstPart = index == 0)
         window.fadeEdges(samples)
-        if (index > 0) output.append(FloatArray(3600))
-        output.append(samples, window.start, window.end)
+        if (index > 0) output(FloatArray(PART_PADDING_SAMPLES), 0, PART_PADDING_SAMPLES)
+        output(samples, window.start, window.end)
     }
 }
