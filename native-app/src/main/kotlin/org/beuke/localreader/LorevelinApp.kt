@@ -30,6 +30,13 @@ class LorevelinApp : Application() {
     val export by lazy { ExportManager(this, applicationScope) }
     private val playbackMutable = MutableStateFlow(PlaybackSnapshot())
     val playback = playbackMutable.asStateFlow()
+    private val preferencesMutable = MutableStateFlow(PlaybackPreferences())
+    val playbackPreferences = preferencesMutable.asStateFlow()
+
+    /** Publish the playback service's rate and current sleep countdown. */
+    internal fun updatePlaybackPreferences(value: PlaybackPreferences) {
+        preferencesMutable.value = value
+    }
 
     /** Publish the latest immutable playback snapshot for UI observers. */
     internal fun updatePlayback(value: PlaybackSnapshot) {

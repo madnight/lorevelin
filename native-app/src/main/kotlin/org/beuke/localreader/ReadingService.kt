@@ -42,7 +42,9 @@ internal object ReaderCommands {
     val MARK = SessionCommand("org.beuke.localreader.MARK", Bundle.EMPTY)
     val CLOSE = SessionCommand("org.beuke.localreader.CLOSE", Bundle.EMPTY)
     val STEP = SessionCommand("org.beuke.localreader.STEP", Bundle.EMPTY)
-    val ALL = listOf(OPEN, SEEK, VOICE, MARK, CLOSE, STEP)
+    val SPEED = SessionCommand("org.beuke.localreader.SPEED", Bundle.EMPTY)
+    val SLEEP = SessionCommand("org.beuke.localreader.SLEEP", Bundle.EMPTY)
+    val ALL = listOf(OPEN, SEEK, VOICE, MARK, CLOSE, STEP, SPEED, SLEEP)
 }
 
 /** Foreground Media3 playback service owning the player, prefetch queue and resume checkpoints. */
@@ -73,6 +75,9 @@ class ReadingService : MediaSessionService() {
     private var ticks = 0
     private var userWantsPlayback = false
     private var playbackError: String? = null
+    private var sleepAt = 0L
+    private var speed = 1f
+    private val preferences by lazy { getSharedPreferences("playback-settings", MODE_PRIVATE) }
     private val audioDir by lazy { File(cacheDir, "reader-playback-v1").apply { mkdirs() } }
 
     /** Create and configure the Media3 player, session, listeners and periodic checkpoint loop. */
@@ -92,6 +97,9 @@ class ReadingService : MediaSessionService() {
                 .setHandleAudioBecomingNoisy(true)
                 .setWakeMode(C.WAKE_MODE_LOCAL)
                 .build()
+        speed = preferences.getFloat("speed", 1f).takeIf(::validPlaybackSpeed) ?: 1f
+        player.setPlaybackSpeed(speed)
+        publishPreferences()
         player.addListener(
             object : Player.Listener {
                 /**
@@ -169,6 +177,7 @@ class ReadingService : MediaSessionService() {
         scope.launch {
             while (true) {
                 delay(1000)
+                updateSleepTimer()
                 if (!changing && active != null) {
                     publish()
                     if (++ticks >= 5) {
@@ -178,6 +187,43 @@ class ReadingService : MediaSessionService() {
                 }
             }
         }
+    }
+
+    /** Publish the current rate and monotonic sleep countdown to every attached reader screen. */
+    private fun publishPreferences() {
+        graph.updatePlaybackPreferences(
+            PlaybackPreferences(speed, sleepMinutesRemaining(sleepAt, android.os.SystemClock.elapsedRealtime()))
+        )
+    }
+
+    /** Serialize deadline expiry with playlist changes so a pending seek cannot restart playback. */
+    private suspend fun updateSleepTimer() {
+        if (sleepAt != 0L && android.os.SystemClock.elapsedRealtime() >= sleepAt) {
+            commands.withLock {
+                if (sleepAt != 0L && android.os.SystemClock.elapsedRealtime() >= sleepAt) {
+                    sleepAt = 0
+                    userWantsPlayback = false
+                    player.pause()
+                    save()
+                }
+            }
+        }
+        publishPreferences()
+    }
+
+    /** Change the speaker's speed without regenerating WAV chunks or changing progress. */
+    private fun setSpeed(requested: Float) {
+        require(validPlaybackSpeed(requested)) { "Invalid playback speed" }
+        player.setPlaybackSpeed(requested)
+        speed = requested
+        preferences.edit().putFloat("speed", requested).apply()
+        publishPreferences()
+    }
+
+    /** Set or cancel the sleep timer independently of the visible activity. */
+    private fun setSleepTimer(minutes: Int) {
+        sleepAt = sleepDeadline(android.os.SystemClock.elapsedRealtime(), minutes)
+        publishPreferences()
     }
 
     /** Derive and publish an immutable snapshot from the current media item and player state. */
@@ -459,6 +505,8 @@ class ReadingService : MediaSessionService() {
         when (command.customAction) {
             ReaderCommands.CLOSE.customAction -> reset()
             ReaderCommands.MARK.customAction -> markArticle(args)
+            ReaderCommands.SPEED.customAction -> setSpeed(args.getFloat("speed", Float.NaN))
+            ReaderCommands.SLEEP.customAction -> setSleepTimer(args.getInt("minutes", -1))
             else -> openPosition(command, args, wasPlaying)
         }
     }
@@ -527,6 +575,7 @@ class ReadingService : MediaSessionService() {
                     MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS.buildUpon()
                         .remove(Player.COMMAND_CHANGE_MEDIA_ITEMS)
                         .remove(Player.COMMAND_SET_MEDIA_ITEM)
+                        .remove(Player.COMMAND_SET_SPEED_AND_PITCH)
                         .build()
                 val builder =
                     MediaSession.ConnectionResult.AcceptedResultBuilder(session)
@@ -621,6 +670,8 @@ class ReadingService : MediaSessionService() {
             }
         }
         scope.cancel()
+        sleepAt = 0
+        publishPreferences()
         session?.release()
         session = null
         player.release()

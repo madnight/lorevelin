@@ -78,6 +78,7 @@ class ReaderActivity : ComponentActivity() {
         val app = context.graph
         val lib by app.library.state.collectAsStateWithLifecycle()
         val playback by app.playback.collectAsStateWithLifecycle()
+        val playbackPreferences by app.playbackPreferences.collectAsStateWithLifecycle()
         val startupError by app.startupError.collectAsStateWithLifecycle()
         val export by app.export.state.collectAsStateWithLifecycle()
         val scope = rememberCoroutineScope()
@@ -366,7 +367,7 @@ class ReaderActivity : ComponentActivity() {
                                 if (isCurrent && sliderPreview == null) playback.index
                                 else readerPlan?.seek(position.toDouble())?.index ?: 0
                             ReaderPlayerPanel(
-                                currentArticle.seconds,
+                                adjustedListeningSeconds(currentArticle.seconds, playbackPreferences.speed),
                                 position,
                                 playing,
                                 isCurrent,
@@ -374,6 +375,13 @@ class ReaderActivity : ComponentActivity() {
                                 status = if (isCurrent) playback.message else "Ready to listen.",
                                 segment = segment,
                                 totalSegments = readerText.size,
+                                preferences = playbackPreferences,
+                                onSpeed = { speed ->
+                                    command(ReaderCommands.SPEED, Bundle().apply { putFloat("speed", speed) })
+                                },
+                                onSleep = { minutes ->
+                                    command(ReaderCommands.SLEEP, Bundle().apply { putInt("minutes", minutes) })
+                                },
                                 onPosition = { sliderPreview = it },
                                 onPositionFinished = {
                                     val requested = sliderPreview

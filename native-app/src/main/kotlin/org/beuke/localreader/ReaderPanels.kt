@@ -17,6 +17,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -125,6 +127,7 @@ internal fun ColumnScope.LibraryPanel(
     onAdd: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
+    val playbackSettings by LocalContext.current.graph.playbackPreferences.collectAsStateWithLifecycle()
     val visible =
         lib.articles.filter {
             filter == 0 || filter == 1 && !it.complete || filter == 2 && it.complete
@@ -234,7 +237,7 @@ internal fun ColumnScope.LibraryPanel(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    "${clock(a.seconds)} total",
+                    "${clock(adjustedListeningSeconds(a.seconds, playbackSettings.speed))} total",
                     style = MaterialTheme.typography.labelMedium,
                     color = colors.onSurfaceVariant,
                 )
@@ -492,6 +495,9 @@ internal fun ReaderPlayerPanel(
     onPrevious: () -> Unit,
     onNext: () -> Unit,
     onToggle: () -> Unit,
+    preferences: PlaybackPreferences = PlaybackPreferences(),
+    onSpeed: (Float) -> Unit = {},
+    onSleep: (Int) -> Unit = {},
 ) {
     val colors = MaterialTheme.colorScheme
     OriginalCard(modifier = Modifier.testTag("ReaderPlayerCard")) {
@@ -529,45 +535,8 @@ internal fun ReaderPlayerPanel(
                 color = colors.onSurfaceVariant,
             )
         }
-        Row(
-            Modifier.fillMaxWidth().padding(top = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            FilledTonalButton(
-                onClick = onPrevious,
-                enabled = isCurrent,
-                shape = RoundedCornerShape(12.dp),
-                modifier =
-                    Modifier.size(48.dp).semantics { contentDescription = "Previous sentence" },
-                contentPadding = PaddingValues(0.dp),
-            ) {
-                Text("↶", fontSize = 23.sp)
-            }
-            Button(
-                enabled = enabled,
-                onClick = onToggle,
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
-            ) {
-                val label =
-                    if (playing) "Pause"
-                    else if (position > 0 && position < 1) "Resume" else "Listen"
-                Text(if (playing) "Ⅱ" else "▶", fontSize = 15.sp)
-                Spacer(Modifier.width(6.dp))
-                Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1)
-            }
-            FilledTonalButton(
-                onClick = onNext,
-                enabled = isCurrent,
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.size(48.dp).semantics { contentDescription = "Next sentence" },
-                contentPadding = PaddingValues(0.dp),
-            ) {
-                Text("↷", fontSize = 23.sp)
-            }
-        }
+        ReaderTransportRow(position, playing, isCurrent, enabled, onPrevious, onNext, onToggle)
+        PlaybackOptionRow(preferences, enabled, onSpeed, onSleep)
         Text(
             status,
             Modifier.fillMaxWidth().padding(top = 9.dp),
@@ -575,6 +544,99 @@ internal fun ReaderPlayerPanel(
             color = colors.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
+    }
+}
+
+/** Render the previous, play/pause and next controls. */
+@Composable
+private fun ReaderTransportRow(
+    position: Float,
+    playing: Boolean,
+    isCurrent: Boolean,
+    enabled: Boolean,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit,
+    onToggle: () -> Unit,
+) {
+    Row(
+        Modifier.fillMaxWidth().padding(top = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        FilledTonalButton(
+            onClick = onPrevious,
+            enabled = isCurrent,
+            shape = RoundedCornerShape(12.dp),
+            modifier =
+                Modifier.size(48.dp).semantics { contentDescription = "Previous sentence" },
+            contentPadding = PaddingValues(0.dp),
+        ) {
+            Text("↶", fontSize = 23.sp)
+        }
+        Button(
+            enabled = enabled,
+            onClick = onToggle,
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
+        ) {
+            val label =
+                if (playing) "Pause"
+                else if (position > 0 && position < 1) "Resume" else "Listen"
+            Text(if (playing) "Ⅱ" else "▶", fontSize = 15.sp)
+            Spacer(Modifier.width(6.dp))
+            Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+        }
+        FilledTonalButton(
+            onClick = onNext,
+            enabled = isCurrent,
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.size(48.dp).semantics { contentDescription = "Next sentence" },
+            contentPadding = PaddingValues(0.dp),
+        ) {
+            Text("↷", fontSize = 23.sp)
+        }
+    }
+
+}
+
+/** Compact menus keep playback settings accessible even in the pinned player. */
+@Composable
+private fun PlaybackOptionRow(
+    preferences: PlaybackPreferences,
+    enabled: Boolean,
+    onSpeed: (Float) -> Unit,
+    onSleep: (Int) -> Unit,
+) {
+    var speedExpanded by remember { mutableStateOf(false) }
+    var sleepExpanded by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+        Box {
+            TextButton(onClick = { speedExpanded = true }, enabled = enabled) {
+                Text("Speed ${preferences.speed}×")
+            }
+            DropdownMenu(expanded = speedExpanded, onDismissRequest = { speedExpanded = false }) {
+                playbackSpeeds.forEach { speed ->
+                    DropdownMenuItem(text = { Text("$speed×") }, onClick = {
+                        speedExpanded = false
+                        onSpeed(speed)
+                    })
+                }
+            }
+        }
+        Box {
+            TextButton(onClick = { sleepExpanded = true }, enabled = enabled) {
+                Text(if (preferences.sleepMinutes == 0) "Sleep timer" else "Sleep ${preferences.sleepMinutes} min")
+            }
+            DropdownMenu(expanded = sleepExpanded, onDismissRequest = { sleepExpanded = false }) {
+                sleepTimerOptions.forEach { minutes ->
+                    DropdownMenuItem(text = { Text(if (minutes == 0) "Off" else "$minutes min") }, onClick = {
+                        sleepExpanded = false
+                        onSleep(minutes)
+                    })
+                }
+            }
+        }
     }
 }
 
