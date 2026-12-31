@@ -55,7 +55,11 @@ if [[ -n "${BENCHMARK_REPETITIONS:-}" ]]; then
   exit 0
 fi
 if [[ -n "${RELEASE_SMOKE_APK:-}" ]]; then
-  adb install "$RELEASE_SMOKE_APK"
+  if [[ -n "${RELEASE_PREVIOUS_APK:-}" ]]; then
+    bash scripts/check-production-upgrade.sh "$RELEASE_PREVIOUS_APK" "$RELEASE_SMOKE_APK"
+  else
+    adb install "$RELEASE_SMOKE_APK"
+  fi
   adb shell svc wifi disable
   adb shell svc data disable
   adb shell am start -W -n org.beuke.localreader/org.beuke.localreader.ReaderActivity | tee native-release-launch.txt

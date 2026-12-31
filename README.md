@@ -109,6 +109,24 @@ Android 15 (API 35, x86_64), 2 virtual CPU cores, 3072 MiB configured RAM, accel
 **Interpretation:** real-time multiplier = actual generated PCM seconds / wall-clock synthesis seconds, including phonemization, WAV writing and finalization. Above 1× is faster than real time. Cold latency measures synthesis of the first playable segment after clearing app data, including model and frontend staging; it does not measure speaker output or UI delay. Peak PSS is the maximum sampled whole instrumented app-process proportional set size (including native allocations), not a guaranteed maximum. Emulator results are host-dependent, not physical Android phone performance.
 <!-- tts-benchmark:end -->
 
+### Idle model reclamation
+
+Measured on the Android 15 emulator at [PR #6 CI run 52970328502](https://github.com/madnight/lorevelin/actions/runs/52970328502) (source `df39cc6`). The benchmark renders a 4.55-second English voice sample and explicitly requests an idle model release, then renders the same sample again.
+
+| Measurement | Result |
+| :-- | --: |
+| Baseline app PSS | 113.7 MiB |
+| Warm model PSS | 232.8 MiB |
+| After idle release | 167.4 MiB |
+| Observed reduction | 65.4 MiB |
+| Cold first PCM | 1.46 s |
+| Warm first PCM | 0.39 s |
+| Reactivated first PCM | 1.44 s |
+| Peak sampled PSS during installed integration suite | 504.2 MiB |
+
+The release is opportunistic under memory pressure when the engine is idle, not a timed unload. PSS and model latency depend on the allocator, emulator host and physical hardware. First PCM is generation latency, not acoustic latency.
+
+
 ## License
 Original Lorevelin application code is MIT. Native eSpeak NG and its glue are distributed
 with the GPL-3.0-or-later component; the combined multilingual build is not MIT-only.
