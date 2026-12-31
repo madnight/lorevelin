@@ -1,6 +1,6 @@
 # Offline speech recognition
 
-Lorevelin uses the pinned Sherpa-ONNX 2.0.4 Kotlin API, its JNI bridge, multilingual Whisper Tiny INT8, and Silero VAD. Both speech directions share one official ONNX Runtime Android 1.32.0 artifact. Build-time staging checks SHA-256 for every external file; the APK check verifies one runtime per ABI, exact native hashes and 16 KiB ELF alignment. No new runtime or model is downloaded while using the app. The recognizer model is approximately 103 MB on disk, not its RAM consumption.
+Lorevelin uses the pinned Sherpa-ONNX 1.13.4 Kotlin API, its JNI bridge, multilingual Whisper Tiny INT8, and Silero VAD. Both speech directions share one official ONNX Runtime Android 1.27.0 artifact. Build-time staging checks SHA-256 for every external file; the APK check verifies one runtime per ABI, exact native hashes and 16 KiB ELF alignment. The paired versions must agree: Android failed to load Sherpa 2.0.4 (requires VERS_1.28.2) with ORT 1.32.0 (exports VERS_1.32.0). Both JNI bridges now require VERS_1.27.0, checked on each APK with readelf. Update both dependencies together. No new runtime or model is downloaded while using the app. The recognizer model is approximately 103 MB on disk, not its RAM consumption.
 
 ## Use
 

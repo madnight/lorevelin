@@ -39,17 +39,18 @@ def pinned(name, url, sha, size):
         temporary.unlink(missing_ok=True)
 
 
-SHERPA = pinned("sherpa-onnx-2.0.4.aar",
-    "https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/sherpa-onnx-2.0.4.aar",
-    "1a0408dd0b315e20c2f7a340476c56e5581e923f44e0dc38e9f7750640905efc", 58117176)
-ORT = pinned("onnxruntime-android-1.32.0.aar",
-    "https://repo.maven.apache.org/maven2/com/microsoft/onnxruntime/onnxruntime-android/1.32.0/onnxruntime-android-1.32.0.aar",
-    "8e8dbb412ed4939675a157702f0c1e3621b436a645af7f7244536ac20bfad628", 59335382)
+SHERPA = pinned("sherpa-onnx-1.13.4.aar",
+    "https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.13.4/sherpa-onnx-1.13.4.aar",
+    "03f9c4df965f21c71269365a7951a7f23b5696fddd093fa318c80d65550ab780", 48847529)
+ORT = pinned("onnxruntime-android-1.27.0.aar",
+    "https://repo.maven.apache.org/maven2/com/microsoft/onnxruntime/onnxruntime-android/1.27.0/onnxruntime-android-1.27.0.aar",
+    "077dec5e2d821234c7dc0aba584bec8f999854b546c754cab93a90741c56fbeb", 44532227)
 shutil.copyfile(ORT, LIB_DIR / ORT.name)
-# Sherpa's Kotlin API and JNI bridge need only OrtGetApiBase from the shared native runtime.
+# Both JNI bridges require the exact ELF symbol version VERS_1.27.0.
+# Keep this pair synchronized; a newer runtime does not retain that versioned symbol.
 # Intentionally omit its bundled libonnxruntime.so and unused C/C++ API libraries.
 with zipfile.ZipFile(SHERPA) as archive:
-    with archive.open("classes.jar") as src, (LIB_DIR / "sherpa-onnx-2.0.4.jar").open("wb") as dst:
+    with archive.open("classes.jar") as src, (LIB_DIR / "sherpa-onnx-1.13.4.jar").open("wb") as dst:
         shutil.copyfileobj(src, dst)
     for abi in ("arm64-v8a", "x86_64"):
         out = NATIVE_DIR / abi / "libsherpa-onnx-jni.so"

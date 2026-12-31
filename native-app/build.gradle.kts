@@ -49,8 +49,8 @@ dependencies {
     implementation("org.jsoup:jsoup:1.18.3")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     // prepare-stt-assets.py stages these checksum-pinned artifacts; no duplicate native runtime.
-    implementation(files(layout.buildDirectory.file("generated/stt-libs/onnxruntime-android-1.32.0.aar")))
-    implementation(files(layout.buildDirectory.file("generated/stt-libs/sherpa-onnx-2.0.4.jar")))
+    implementation(files(layout.buildDirectory.file("generated/stt-libs/onnxruntime-android-1.27.0.aar")))
+    implementation(files(layout.buildDirectory.file("generated/stt-libs/sherpa-onnx-1.13.4.jar")))
     implementation("com.tom-roush:pdfbox-android:2.0.27.0")
     // PDFBox brings an old crypto provider; keep the mutually compatible current security release.
     implementation("org.bouncycastle:bcprov-jdk15to18:1.87")
