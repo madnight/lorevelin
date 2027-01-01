@@ -95,6 +95,7 @@ class ReaderActivity : ComponentActivity() {
         val app = context.graph
         val lib by app.library.state.collectAsStateWithLifecycle()
         val playback by app.playback.collectAsStateWithLifecycle()
+        val preferredSegmentation by app.readerSegmentation.collectAsStateWithLifecycle()
         val playbackPreferences by app.playbackPreferences.collectAsStateWithLifecycle()
         val startupError by app.startupError.collectAsStateWithLifecycle()
         val export by app.export.state.collectAsStateWithLifecycle()
@@ -103,7 +104,9 @@ class ReaderActivity : ComponentActivity() {
         var error by remember { mutableStateOf<String?>(null) }
         var selected by rememberSaveable { mutableStateOf<String?>(null) }
         var loadedPlan by remember { mutableStateOf<LoadedPlan?>(null) }
-        val readerPlan = loadedPlan?.takeIf { it.articleId == selected }?.plan
+        val segmentation = if (selected != null && playback.articleId == selected) playback.segmentation
+            else preferredSegmentation
+        val readerPlan = loadedPlan?.takeIf { it.articleId == selected && it.plan.mode == segmentation }?.plan
         val readerText = readerPlan?.segments.orEmpty()
         DisposableEffect(loadedPlan) {
             val oldPlan = loadedPlan?.plan
@@ -244,14 +247,14 @@ class ReaderActivity : ComponentActivity() {
             }
             if (shared != null) consumed()
         }
-        LaunchedEffect(article?.id) {
+        LaunchedEffect(article?.id, segmentation) {
             loadedPlan = null
             chaptersOpen = false
             sliderPreview = null
             viewWindow = 0
             if (article != null) {
                 try {
-                    val plan = documentPlan(app.library, article, context.cacheDir)
+                    val plan = documentPlan(app.library, article, context.cacheDir, segmentation)
                     loadedPlan = LoadedPlan(article.id, plan)
                     val index =
                         plan

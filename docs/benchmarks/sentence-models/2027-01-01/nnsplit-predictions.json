@@ -1,0 +1,4000 @@
+[
+  {
+    "id": "synthetic-001",
+    "method": "nnsplit",
+    "offsets": [
+      34
+    ]
+  },
+  {
+    "id": "synthetic-001",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      34
+    ]
+  },
+  {
+    "id": "synthetic-002",
+    "method": "nnsplit",
+    "offsets": [
+      32
+    ]
+  },
+  {
+    "id": "synthetic-002",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      32
+    ]
+  },
+  {
+    "id": "synthetic-003",
+    "method": "nnsplit",
+    "offsets": [
+      35
+    ]
+  },
+  {
+    "id": "synthetic-003",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      35
+    ]
+  },
+  {
+    "id": "synthetic-004",
+    "method": "nnsplit",
+    "offsets": [
+      32
+    ]
+  },
+  {
+    "id": "synthetic-004",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      32
+    ]
+  },
+  {
+    "id": "synthetic-005",
+    "method": "nnsplit",
+    "offsets": [
+      47
+    ]
+  },
+  {
+    "id": "synthetic-005",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      47
+    ]
+  },
+  {
+    "id": "synthetic-006",
+    "method": "nnsplit",
+    "offsets": [
+      35
+    ]
+  },
+  {
+    "id": "synthetic-006",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      35
+    ]
+  },
+  {
+    "id": "synthetic-007",
+    "method": "nnsplit",
+    "offsets": [
+      32
+    ]
+  },
+  {
+    "id": "synthetic-007",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      32
+    ]
+  },
+  {
+    "id": "synthetic-008",
+    "method": "nnsplit",
+    "offsets": [
+      40
+    ]
+  },
+  {
+    "id": "synthetic-008",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      40
+    ]
+  },
+  {
+    "id": "synthetic-009",
+    "method": "nnsplit",
+    "offsets": [
+      31
+    ]
+  },
+  {
+    "id": "synthetic-009",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      31
+    ]
+  },
+  {
+    "id": "synthetic-010",
+    "method": "nnsplit",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-010",
+    "method": "nnsplit-candidates",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-011",
+    "method": "nnsplit",
+    "offsets": [
+      30
+    ]
+  },
+  {
+    "id": "synthetic-011",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      30
+    ]
+  },
+  {
+    "id": "synthetic-012",
+    "method": "nnsplit",
+    "offsets": [
+      35
+    ]
+  },
+  {
+    "id": "synthetic-012",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      35
+    ]
+  },
+  {
+    "id": "synthetic-013",
+    "method": "nnsplit",
+    "offsets": [
+      44
+    ]
+  },
+  {
+    "id": "synthetic-013",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      44
+    ]
+  },
+  {
+    "id": "synthetic-014",
+    "method": "nnsplit",
+    "offsets": [
+      27
+    ]
+  },
+  {
+    "id": "synthetic-014",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      27
+    ]
+  },
+  {
+    "id": "synthetic-015",
+    "method": "nnsplit",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-015",
+    "method": "nnsplit-candidates",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-016",
+    "method": "nnsplit",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-016",
+    "method": "nnsplit-candidates",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-017",
+    "method": "nnsplit",
+    "offsets": [
+      47
+    ]
+  },
+  {
+    "id": "synthetic-017",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      47
+    ]
+  },
+  {
+    "id": "synthetic-018",
+    "method": "nnsplit",
+    "offsets": [
+      35
+    ]
+  },
+  {
+    "id": "synthetic-018",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      35
+    ]
+  },
+  {
+    "id": "synthetic-019",
+    "method": "nnsplit",
+    "offsets": [
+      32
+    ]
+  },
+  {
+    "id": "synthetic-019",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      32
+    ]
+  },
+  {
+    "id": "synthetic-020",
+    "method": "nnsplit",
+    "offsets": [
+      38
+    ]
+  },
+  {
+    "id": "synthetic-020",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      38
+    ]
+  },
+  {
+    "id": "synthetic-021",
+    "method": "nnsplit",
+    "offsets": [
+      36
+    ]
+  },
+  {
+    "id": "synthetic-021",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      36
+    ]
+  },
+  {
+    "id": "synthetic-022",
+    "method": "nnsplit",
+    "offsets": [
+      39
+    ]
+  },
+  {
+    "id": "synthetic-022",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      39
+    ]
+  },
+  {
+    "id": "synthetic-023",
+    "method": "nnsplit",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-023",
+    "method": "nnsplit-candidates",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-024",
+    "method": "nnsplit",
+    "offsets": [
+      23
+    ]
+  },
+  {
+    "id": "synthetic-024",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      23
+    ]
+  },
+  {
+    "id": "synthetic-025",
+    "method": "nnsplit",
+    "offsets": [
+      27
+    ]
+  },
+  {
+    "id": "synthetic-025",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      27
+    ]
+  },
+  {
+    "id": "synthetic-026",
+    "method": "nnsplit",
+    "offsets": [
+      25
+    ]
+  },
+  {
+    "id": "synthetic-026",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      25
+    ]
+  },
+  {
+    "id": "synthetic-027",
+    "method": "nnsplit",
+    "offsets": [
+      33
+    ]
+  },
+  {
+    "id": "synthetic-027",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      33
+    ]
+  },
+  {
+    "id": "synthetic-028",
+    "method": "nnsplit",
+    "offsets": [
+      27
+    ]
+  },
+  {
+    "id": "synthetic-028",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      27
+    ]
+  },
+  {
+    "id": "synthetic-029",
+    "method": "nnsplit",
+    "offsets": [
+      27
+    ]
+  },
+  {
+    "id": "synthetic-029",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      27
+    ]
+  },
+  {
+    "id": "synthetic-030",
+    "method": "nnsplit",
+    "offsets": [
+      31
+    ]
+  },
+  {
+    "id": "synthetic-030",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      31
+    ]
+  },
+  {
+    "id": "synthetic-031",
+    "method": "nnsplit",
+    "offsets": [
+      36
+    ]
+  },
+  {
+    "id": "synthetic-031",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      36
+    ]
+  },
+  {
+    "id": "synthetic-032",
+    "method": "nnsplit",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-032",
+    "method": "nnsplit-candidates",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-033",
+    "method": "nnsplit",
+    "offsets": [
+      35
+    ]
+  },
+  {
+    "id": "synthetic-033",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      35
+    ]
+  },
+  {
+    "id": "synthetic-034",
+    "method": "nnsplit",
+    "offsets": [
+      33
+    ]
+  },
+  {
+    "id": "synthetic-034",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      33
+    ]
+  },
+  {
+    "id": "synthetic-035",
+    "method": "nnsplit",
+    "offsets": [
+      4,
+      39
+    ]
+  },
+  {
+    "id": "synthetic-035",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      4,
+      39
+    ]
+  },
+  {
+    "id": "synthetic-036",
+    "method": "nnsplit",
+    "offsets": [
+      23
+    ]
+  },
+  {
+    "id": "synthetic-036",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      23
+    ]
+  },
+  {
+    "id": "synthetic-037",
+    "method": "nnsplit",
+    "offsets": [
+      42
+    ]
+  },
+  {
+    "id": "synthetic-037",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      42
+    ]
+  },
+  {
+    "id": "synthetic-038",
+    "method": "nnsplit",
+    "offsets": [
+      30
+    ]
+  },
+  {
+    "id": "synthetic-038",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      30
+    ]
+  },
+  {
+    "id": "synthetic-039",
+    "method": "nnsplit",
+    "offsets": [
+      35
+    ]
+  },
+  {
+    "id": "synthetic-039",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      35
+    ]
+  },
+  {
+    "id": "synthetic-040",
+    "method": "nnsplit",
+    "offsets": [
+      30
+    ]
+  },
+  {
+    "id": "synthetic-040",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      30
+    ]
+  },
+  {
+    "id": "synthetic-041",
+    "method": "nnsplit",
+    "offsets": [
+      37
+    ]
+  },
+  {
+    "id": "synthetic-041",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      37
+    ]
+  },
+  {
+    "id": "synthetic-042",
+    "method": "nnsplit",
+    "offsets": [
+      41
+    ]
+  },
+  {
+    "id": "synthetic-042",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      41
+    ]
+  },
+  {
+    "id": "synthetic-043",
+    "method": "nnsplit",
+    "offsets": [
+      34
+    ]
+  },
+  {
+    "id": "synthetic-043",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      34
+    ]
+  },
+  {
+    "id": "synthetic-044",
+    "method": "nnsplit",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-044",
+    "method": "nnsplit-candidates",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-045",
+    "method": "nnsplit",
+    "offsets": [
+      37
+    ]
+  },
+  {
+    "id": "synthetic-045",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      37
+    ]
+  },
+  {
+    "id": "synthetic-046",
+    "method": "nnsplit",
+    "offsets": [
+      11,
+      25
+    ]
+  },
+  {
+    "id": "synthetic-046",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      11,
+      25
+    ]
+  },
+  {
+    "id": "synthetic-047",
+    "method": "nnsplit",
+    "offsets": [
+      31
+    ]
+  },
+  {
+    "id": "synthetic-047",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      31
+    ]
+  },
+  {
+    "id": "synthetic-048",
+    "method": "nnsplit",
+    "offsets": [
+      25
+    ]
+  },
+  {
+    "id": "synthetic-048",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      25
+    ]
+  },
+  {
+    "id": "synthetic-049",
+    "method": "nnsplit",
+    "offsets": [
+      23,
+      37
+    ]
+  },
+  {
+    "id": "synthetic-049",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      23,
+      37
+    ]
+  },
+  {
+    "id": "synthetic-050",
+    "method": "nnsplit",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-050",
+    "method": "nnsplit-candidates",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-051",
+    "method": "nnsplit",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-051",
+    "method": "nnsplit-candidates",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-052",
+    "method": "nnsplit",
+    "offsets": [
+      26
+    ]
+  },
+  {
+    "id": "synthetic-052",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      26
+    ]
+  },
+  {
+    "id": "synthetic-053",
+    "method": "nnsplit",
+    "offsets": [
+      26
+    ]
+  },
+  {
+    "id": "synthetic-053",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      26
+    ]
+  },
+  {
+    "id": "synthetic-054",
+    "method": "nnsplit",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-054",
+    "method": "nnsplit-candidates",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-055",
+    "method": "nnsplit",
+    "offsets": [
+      4,
+      26
+    ]
+  },
+  {
+    "id": "synthetic-055",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      4,
+      26
+    ]
+  },
+  {
+    "id": "synthetic-056",
+    "method": "nnsplit",
+    "offsets": [
+      26
+    ]
+  },
+  {
+    "id": "synthetic-056",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      26
+    ]
+  },
+  {
+    "id": "synthetic-057",
+    "method": "nnsplit",
+    "offsets": [
+      39
+    ]
+  },
+  {
+    "id": "synthetic-057",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      39
+    ]
+  },
+  {
+    "id": "synthetic-058",
+    "method": "nnsplit",
+    "offsets": [
+      32
+    ]
+  },
+  {
+    "id": "synthetic-058",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      32
+    ]
+  },
+  {
+    "id": "synthetic-059",
+    "method": "nnsplit",
+    "offsets": [
+      36
+    ]
+  },
+  {
+    "id": "synthetic-059",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      36
+    ]
+  },
+  {
+    "id": "synthetic-060",
+    "method": "nnsplit",
+    "offsets": [
+      35
+    ]
+  },
+  {
+    "id": "synthetic-060",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      35
+    ]
+  },
+  {
+    "id": "synthetic-061",
+    "method": "nnsplit",
+    "offsets": [
+      31
+    ]
+  },
+  {
+    "id": "synthetic-061",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      31
+    ]
+  },
+  {
+    "id": "synthetic-062",
+    "method": "nnsplit",
+    "offsets": [
+      33
+    ]
+  },
+  {
+    "id": "synthetic-062",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      33
+    ]
+  },
+  {
+    "id": "synthetic-063",
+    "method": "nnsplit",
+    "offsets": [
+      36
+    ]
+  },
+  {
+    "id": "synthetic-063",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      36
+    ]
+  },
+  {
+    "id": "synthetic-064",
+    "method": "nnsplit",
+    "offsets": [
+      34
+    ]
+  },
+  {
+    "id": "synthetic-064",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      34
+    ]
+  },
+  {
+    "id": "synthetic-065",
+    "method": "nnsplit",
+    "offsets": [
+      29
+    ]
+  },
+  {
+    "id": "synthetic-065",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      29
+    ]
+  },
+  {
+    "id": "synthetic-066",
+    "method": "nnsplit",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-066",
+    "method": "nnsplit-candidates",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-067",
+    "method": "nnsplit",
+    "offsets": [
+      32
+    ]
+  },
+  {
+    "id": "synthetic-067",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      32
+    ]
+  },
+  {
+    "id": "synthetic-068",
+    "method": "nnsplit",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-068",
+    "method": "nnsplit-candidates",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-069",
+    "method": "nnsplit",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-069",
+    "method": "nnsplit-candidates",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-070",
+    "method": "nnsplit",
+    "offsets": [
+      24
+    ]
+  },
+  {
+    "id": "synthetic-070",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      24
+    ]
+  },
+  {
+    "id": "synthetic-071",
+    "method": "nnsplit",
+    "offsets": [
+      31
+    ]
+  },
+  {
+    "id": "synthetic-071",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      31
+    ]
+  },
+  {
+    "id": "synthetic-072",
+    "method": "nnsplit",
+    "offsets": [
+      24
+    ]
+  },
+  {
+    "id": "synthetic-072",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      24
+    ]
+  },
+  {
+    "id": "synthetic-073",
+    "method": "nnsplit",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-073",
+    "method": "nnsplit-candidates",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-074",
+    "method": "nnsplit",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-074",
+    "method": "nnsplit-candidates",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-075",
+    "method": "nnsplit",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-075",
+    "method": "nnsplit-candidates",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-076",
+    "method": "nnsplit",
+    "offsets": [
+      26
+    ]
+  },
+  {
+    "id": "synthetic-076",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      26
+    ]
+  },
+  {
+    "id": "synthetic-077",
+    "method": "nnsplit",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-077",
+    "method": "nnsplit-candidates",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-078",
+    "method": "nnsplit",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-078",
+    "method": "nnsplit-candidates",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-079",
+    "method": "nnsplit",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-079",
+    "method": "nnsplit-candidates",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-080",
+    "method": "nnsplit",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-080",
+    "method": "nnsplit-candidates",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-081",
+    "method": "nnsplit",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-081",
+    "method": "nnsplit-candidates",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-082",
+    "method": "nnsplit",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-082",
+    "method": "nnsplit-candidates",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-083",
+    "method": "nnsplit",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-083",
+    "method": "nnsplit-candidates",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-084",
+    "method": "nnsplit",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-084",
+    "method": "nnsplit-candidates",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-085",
+    "method": "nnsplit",
+    "offsets": [
+      25
+    ]
+  },
+  {
+    "id": "synthetic-085",
+    "method": "nnsplit-candidates",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-086",
+    "method": "nnsplit",
+    "offsets": [
+      41
+    ]
+  },
+  {
+    "id": "synthetic-086",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      41
+    ]
+  },
+  {
+    "id": "synthetic-087",
+    "method": "nnsplit",
+    "offsets": [
+      21
+    ]
+  },
+  {
+    "id": "synthetic-087",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      21
+    ]
+  },
+  {
+    "id": "synthetic-088",
+    "method": "nnsplit",
+    "offsets": [
+      44
+    ]
+  },
+  {
+    "id": "synthetic-088",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      44
+    ]
+  },
+  {
+    "id": "synthetic-089",
+    "method": "nnsplit",
+    "offsets": [
+      28,
+      32
+    ]
+  },
+  {
+    "id": "synthetic-089",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      28,
+      32
+    ]
+  },
+  {
+    "id": "synthetic-090",
+    "method": "nnsplit",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-090",
+    "method": "nnsplit-candidates",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-091",
+    "method": "nnsplit",
+    "offsets": [
+      29,
+      35
+    ]
+  },
+  {
+    "id": "synthetic-091",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      29
+    ]
+  },
+  {
+    "id": "synthetic-092",
+    "method": "nnsplit",
+    "offsets": [
+      15
+    ]
+  },
+  {
+    "id": "synthetic-092",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      15
+    ]
+  },
+  {
+    "id": "synthetic-093",
+    "method": "nnsplit",
+    "offsets": [
+      19
+    ]
+  },
+  {
+    "id": "synthetic-093",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      19
+    ]
+  },
+  {
+    "id": "synthetic-094",
+    "method": "nnsplit",
+    "offsets": [
+      23
+    ]
+  },
+  {
+    "id": "synthetic-094",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      23
+    ]
+  },
+  {
+    "id": "synthetic-095",
+    "method": "nnsplit",
+    "offsets": [
+      13,
+      24
+    ]
+  },
+  {
+    "id": "synthetic-095",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      24
+    ]
+  },
+  {
+    "id": "synthetic-096",
+    "method": "nnsplit",
+    "offsets": [
+      26
+    ]
+  },
+  {
+    "id": "synthetic-096",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      26
+    ]
+  },
+  {
+    "id": "synthetic-097",
+    "method": "nnsplit",
+    "offsets": [
+      32
+    ]
+  },
+  {
+    "id": "synthetic-097",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      32
+    ]
+  },
+  {
+    "id": "synthetic-098",
+    "method": "nnsplit",
+    "offsets": [
+      16
+    ]
+  },
+  {
+    "id": "synthetic-098",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      16
+    ]
+  },
+  {
+    "id": "synthetic-099",
+    "method": "nnsplit",
+    "offsets": [
+      13
+    ]
+  },
+  {
+    "id": "synthetic-099",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      13
+    ]
+  },
+  {
+    "id": "synthetic-100",
+    "method": "nnsplit",
+    "offsets": [
+      35
+    ]
+  },
+  {
+    "id": "synthetic-100",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      35
+    ]
+  },
+  {
+    "id": "synthetic-101",
+    "method": "nnsplit",
+    "offsets": [
+      35
+    ]
+  },
+  {
+    "id": "synthetic-101",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      35
+    ]
+  },
+  {
+    "id": "synthetic-102",
+    "method": "nnsplit",
+    "offsets": [
+      27
+    ]
+  },
+  {
+    "id": "synthetic-102",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      27
+    ]
+  },
+  {
+    "id": "synthetic-103",
+    "method": "nnsplit",
+    "offsets": [
+      28
+    ]
+  },
+  {
+    "id": "synthetic-103",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      28
+    ]
+  },
+  {
+    "id": "synthetic-104",
+    "method": "nnsplit",
+    "offsets": [
+      31
+    ]
+  },
+  {
+    "id": "synthetic-104",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      31
+    ]
+  },
+  {
+    "id": "synthetic-105",
+    "method": "nnsplit",
+    "offsets": [
+      27
+    ]
+  },
+  {
+    "id": "synthetic-105",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      27
+    ]
+  },
+  {
+    "id": "synthetic-106",
+    "method": "nnsplit",
+    "offsets": [
+      13
+    ]
+  },
+  {
+    "id": "synthetic-106",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      13
+    ]
+  },
+  {
+    "id": "synthetic-107",
+    "method": "nnsplit",
+    "offsets": [
+      9
+    ]
+  },
+  {
+    "id": "synthetic-107",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      9
+    ]
+  },
+  {
+    "id": "synthetic-108",
+    "method": "nnsplit",
+    "offsets": [
+      13
+    ]
+  },
+  {
+    "id": "synthetic-108",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      13
+    ]
+  },
+  {
+    "id": "synthetic-109",
+    "method": "nnsplit",
+    "offsets": [
+      18
+    ]
+  },
+  {
+    "id": "synthetic-109",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      18
+    ]
+  },
+  {
+    "id": "synthetic-110",
+    "method": "nnsplit",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-110",
+    "method": "nnsplit-candidates",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-111",
+    "method": "nnsplit",
+    "offsets": [
+      16,
+      33
+    ]
+  },
+  {
+    "id": "synthetic-111",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      16,
+      33
+    ]
+  },
+  {
+    "id": "synthetic-112",
+    "method": "nnsplit",
+    "offsets": [
+      61
+    ]
+  },
+  {
+    "id": "synthetic-112",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      61
+    ]
+  },
+  {
+    "id": "synthetic-113",
+    "method": "nnsplit",
+    "offsets": [
+      5
+    ]
+  },
+  {
+    "id": "synthetic-113",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      5
+    ]
+  },
+  {
+    "id": "synthetic-114",
+    "method": "nnsplit",
+    "offsets": [
+      20
+    ]
+  },
+  {
+    "id": "synthetic-114",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      20
+    ]
+  },
+  {
+    "id": "synthetic-115",
+    "method": "nnsplit",
+    "offsets": [
+      35
+    ]
+  },
+  {
+    "id": "synthetic-115",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      35
+    ]
+  },
+  {
+    "id": "synthetic-116",
+    "method": "nnsplit",
+    "offsets": [
+      33
+    ]
+  },
+  {
+    "id": "synthetic-116",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      33
+    ]
+  },
+  {
+    "id": "synthetic-117",
+    "method": "nnsplit",
+    "offsets": [
+      23
+    ]
+  },
+  {
+    "id": "synthetic-117",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      23
+    ]
+  },
+  {
+    "id": "synthetic-118",
+    "method": "nnsplit",
+    "offsets": [
+      31
+    ]
+  },
+  {
+    "id": "synthetic-118",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      31
+    ]
+  },
+  {
+    "id": "synthetic-119",
+    "method": "nnsplit",
+    "offsets": [
+      24
+    ]
+  },
+  {
+    "id": "synthetic-119",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      24
+    ]
+  },
+  {
+    "id": "synthetic-120",
+    "method": "nnsplit",
+    "offsets": [
+      23
+    ]
+  },
+  {
+    "id": "synthetic-120",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      23
+    ]
+  },
+  {
+    "id": "synthetic-121",
+    "method": "nnsplit",
+    "offsets": [
+      28
+    ]
+  },
+  {
+    "id": "synthetic-121",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      28
+    ]
+  },
+  {
+    "id": "synthetic-122",
+    "method": "nnsplit",
+    "offsets": [
+      33
+    ]
+  },
+  {
+    "id": "synthetic-122",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      33
+    ]
+  },
+  {
+    "id": "synthetic-123",
+    "method": "nnsplit",
+    "offsets": [
+      25
+    ]
+  },
+  {
+    "id": "synthetic-123",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      25
+    ]
+  },
+  {
+    "id": "synthetic-124",
+    "method": "nnsplit",
+    "offsets": [
+      8,
+      25
+    ]
+  },
+  {
+    "id": "synthetic-124",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      8,
+      25
+    ]
+  },
+  {
+    "id": "synthetic-125",
+    "method": "nnsplit",
+    "offsets": [
+      20,
+      23
+    ]
+  },
+  {
+    "id": "synthetic-125",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      20,
+      23
+    ]
+  },
+  {
+    "id": "synthetic-126",
+    "method": "nnsplit",
+    "offsets": [
+      28
+    ]
+  },
+  {
+    "id": "synthetic-126",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      28
+    ]
+  },
+  {
+    "id": "synthetic-127",
+    "method": "nnsplit",
+    "offsets": [
+      37
+    ]
+  },
+  {
+    "id": "synthetic-127",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      37
+    ]
+  },
+  {
+    "id": "synthetic-128",
+    "method": "nnsplit",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-128",
+    "method": "nnsplit-candidates",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-129",
+    "method": "nnsplit",
+    "offsets": [
+      33
+    ]
+  },
+  {
+    "id": "synthetic-129",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      33
+    ]
+  },
+  {
+    "id": "synthetic-130",
+    "method": "nnsplit",
+    "offsets": [
+      30
+    ]
+  },
+  {
+    "id": "synthetic-130",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      30
+    ]
+  },
+  {
+    "id": "synthetic-131",
+    "method": "nnsplit",
+    "offsets": [
+      30
+    ]
+  },
+  {
+    "id": "synthetic-131",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      30
+    ]
+  },
+  {
+    "id": "synthetic-132",
+    "method": "nnsplit",
+    "offsets": [
+      30
+    ]
+  },
+  {
+    "id": "synthetic-132",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      30
+    ]
+  },
+  {
+    "id": "synthetic-133",
+    "method": "nnsplit",
+    "offsets": [
+      25
+    ]
+  },
+  {
+    "id": "synthetic-133",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      25
+    ]
+  },
+  {
+    "id": "synthetic-134",
+    "method": "nnsplit",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-134",
+    "method": "nnsplit-candidates",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-135",
+    "method": "nnsplit",
+    "offsets": [
+      18
+    ]
+  },
+  {
+    "id": "synthetic-135",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      18
+    ]
+  },
+  {
+    "id": "synthetic-136",
+    "method": "nnsplit",
+    "offsets": [
+      21
+    ]
+  },
+  {
+    "id": "synthetic-136",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      21
+    ]
+  },
+  {
+    "id": "synthetic-137",
+    "method": "nnsplit",
+    "offsets": [
+      26
+    ]
+  },
+  {
+    "id": "synthetic-137",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      26
+    ]
+  },
+  {
+    "id": "synthetic-138",
+    "method": "nnsplit",
+    "offsets": [
+      28
+    ]
+  },
+  {
+    "id": "synthetic-138",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      28
+    ]
+  },
+  {
+    "id": "synthetic-139",
+    "method": "nnsplit",
+    "offsets": [
+      17
+    ]
+  },
+  {
+    "id": "synthetic-139",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      17
+    ]
+  },
+  {
+    "id": "synthetic-140",
+    "method": "nnsplit",
+    "offsets": [
+      20
+    ]
+  },
+  {
+    "id": "synthetic-140",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      20
+    ]
+  },
+  {
+    "id": "synthetic-141",
+    "method": "nnsplit",
+    "offsets": [
+      18
+    ]
+  },
+  {
+    "id": "synthetic-141",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      18
+    ]
+  },
+  {
+    "id": "synthetic-142",
+    "method": "nnsplit",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-142",
+    "method": "nnsplit-candidates",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-143",
+    "method": "nnsplit",
+    "offsets": [
+      29
+    ]
+  },
+  {
+    "id": "synthetic-143",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      29
+    ]
+  },
+  {
+    "id": "synthetic-144",
+    "method": "nnsplit",
+    "offsets": [
+      26
+    ]
+  },
+  {
+    "id": "synthetic-144",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      26
+    ]
+  },
+  {
+    "id": "synthetic-145",
+    "method": "nnsplit",
+    "offsets": [
+      28
+    ]
+  },
+  {
+    "id": "synthetic-145",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      28
+    ]
+  },
+  {
+    "id": "synthetic-146",
+    "method": "nnsplit",
+    "offsets": [
+      29
+    ]
+  },
+  {
+    "id": "synthetic-146",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      29
+    ]
+  },
+  {
+    "id": "synthetic-147",
+    "method": "nnsplit",
+    "offsets": [
+      30,
+      36
+    ]
+  },
+  {
+    "id": "synthetic-147",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      30
+    ]
+  },
+  {
+    "id": "synthetic-148",
+    "method": "nnsplit",
+    "offsets": [
+      26
+    ]
+  },
+  {
+    "id": "synthetic-148",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      26
+    ]
+  },
+  {
+    "id": "synthetic-149",
+    "method": "nnsplit",
+    "offsets": [
+      25
+    ]
+  },
+  {
+    "id": "synthetic-149",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      25
+    ]
+  },
+  {
+    "id": "synthetic-150",
+    "method": "nnsplit",
+    "offsets": [
+      8
+    ]
+  },
+  {
+    "id": "synthetic-150",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      8
+    ]
+  },
+  {
+    "id": "synthetic-151",
+    "method": "nnsplit",
+    "offsets": [
+      17
+    ]
+  },
+  {
+    "id": "synthetic-151",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      17
+    ]
+  },
+  {
+    "id": "synthetic-152",
+    "method": "nnsplit",
+    "offsets": [
+      17,
+      28
+    ]
+  },
+  {
+    "id": "synthetic-152",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      17,
+      28
+    ]
+  },
+  {
+    "id": "synthetic-153",
+    "method": "nnsplit",
+    "offsets": [
+      22
+    ]
+  },
+  {
+    "id": "synthetic-153",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      22
+    ]
+  },
+  {
+    "id": "synthetic-154",
+    "method": "nnsplit",
+    "offsets": [
+      19
+    ]
+  },
+  {
+    "id": "synthetic-154",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      19
+    ]
+  },
+  {
+    "id": "synthetic-155",
+    "method": "nnsplit",
+    "offsets": [
+      34
+    ]
+  },
+  {
+    "id": "synthetic-155",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      34
+    ]
+  },
+  {
+    "id": "synthetic-156",
+    "method": "nnsplit",
+    "offsets": [
+      26
+    ]
+  },
+  {
+    "id": "synthetic-156",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      26
+    ]
+  },
+  {
+    "id": "synthetic-157",
+    "method": "nnsplit",
+    "offsets": [
+      14
+    ]
+  },
+  {
+    "id": "synthetic-157",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      14
+    ]
+  },
+  {
+    "id": "synthetic-158",
+    "method": "nnsplit",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-158",
+    "method": "nnsplit-candidates",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-159",
+    "method": "nnsplit",
+    "offsets": [
+      15
+    ]
+  },
+  {
+    "id": "synthetic-159",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      15
+    ]
+  },
+  {
+    "id": "synthetic-160",
+    "method": "nnsplit",
+    "offsets": [
+      6
+    ]
+  },
+  {
+    "id": "synthetic-160",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      6
+    ]
+  },
+  {
+    "id": "synthetic-161",
+    "method": "nnsplit",
+    "offsets": [
+      29
+    ]
+  },
+  {
+    "id": "synthetic-161",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      29
+    ]
+  },
+  {
+    "id": "synthetic-162",
+    "method": "nnsplit",
+    "offsets": [
+      8,
+      15,
+      18
+    ]
+  },
+  {
+    "id": "synthetic-162",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      15
+    ]
+  },
+  {
+    "id": "synthetic-163",
+    "method": "nnsplit",
+    "offsets": [
+      33
+    ]
+  },
+  {
+    "id": "synthetic-163",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      33
+    ]
+  },
+  {
+    "id": "synthetic-164",
+    "method": "nnsplit",
+    "offsets": [
+      33
+    ]
+  },
+  {
+    "id": "synthetic-164",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      33
+    ]
+  },
+  {
+    "id": "synthetic-165",
+    "method": "nnsplit",
+    "offsets": [
+      34
+    ]
+  },
+  {
+    "id": "synthetic-165",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      34
+    ]
+  },
+  {
+    "id": "synthetic-166",
+    "method": "nnsplit",
+    "offsets": [
+      34
+    ]
+  },
+  {
+    "id": "synthetic-166",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      34
+    ]
+  },
+  {
+    "id": "synthetic-167",
+    "method": "nnsplit",
+    "offsets": [
+      31
+    ]
+  },
+  {
+    "id": "synthetic-167",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      31
+    ]
+  },
+  {
+    "id": "synthetic-168",
+    "method": "nnsplit",
+    "offsets": [
+      31
+    ]
+  },
+  {
+    "id": "synthetic-168",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      31
+    ]
+  },
+  {
+    "id": "synthetic-169",
+    "method": "nnsplit",
+    "offsets": [
+      32
+    ]
+  },
+  {
+    "id": "synthetic-169",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      32
+    ]
+  },
+  {
+    "id": "synthetic-170",
+    "method": "nnsplit",
+    "offsets": [
+      32
+    ]
+  },
+  {
+    "id": "synthetic-170",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      32
+    ]
+  },
+  {
+    "id": "synthetic-171",
+    "method": "nnsplit",
+    "offsets": [
+      30
+    ]
+  },
+  {
+    "id": "synthetic-171",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      30
+    ]
+  },
+  {
+    "id": "synthetic-172",
+    "method": "nnsplit",
+    "offsets": [
+      30
+    ]
+  },
+  {
+    "id": "synthetic-172",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      30
+    ]
+  },
+  {
+    "id": "synthetic-173",
+    "method": "nnsplit",
+    "offsets": [
+      31
+    ]
+  },
+  {
+    "id": "synthetic-173",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      31
+    ]
+  },
+  {
+    "id": "synthetic-174",
+    "method": "nnsplit",
+    "offsets": [
+      31
+    ]
+  },
+  {
+    "id": "synthetic-174",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      31
+    ]
+  },
+  {
+    "id": "synthetic-175",
+    "method": "nnsplit",
+    "offsets": [
+      31
+    ]
+  },
+  {
+    "id": "synthetic-175",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      31
+    ]
+  },
+  {
+    "id": "synthetic-176",
+    "method": "nnsplit",
+    "offsets": [
+      31
+    ]
+  },
+  {
+    "id": "synthetic-176",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      31
+    ]
+  },
+  {
+    "id": "synthetic-177",
+    "method": "nnsplit",
+    "offsets": [
+      33
+    ]
+  },
+  {
+    "id": "synthetic-177",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      33
+    ]
+  },
+  {
+    "id": "synthetic-178",
+    "method": "nnsplit",
+    "offsets": [
+      33
+    ]
+  },
+  {
+    "id": "synthetic-178",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      33
+    ]
+  },
+  {
+    "id": "synthetic-179",
+    "method": "nnsplit",
+    "offsets": [
+      36
+    ]
+  },
+  {
+    "id": "synthetic-179",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      36
+    ]
+  },
+  {
+    "id": "synthetic-180",
+    "method": "nnsplit",
+    "offsets": [
+      36
+    ]
+  },
+  {
+    "id": "synthetic-180",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      36
+    ]
+  },
+  {
+    "id": "synthetic-181",
+    "method": "nnsplit",
+    "offsets": [
+      34
+    ]
+  },
+  {
+    "id": "synthetic-181",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      34
+    ]
+  },
+  {
+    "id": "synthetic-182",
+    "method": "nnsplit",
+    "offsets": [
+      34
+    ]
+  },
+  {
+    "id": "synthetic-182",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      34
+    ]
+  },
+  {
+    "id": "synthetic-183",
+    "method": "nnsplit",
+    "offsets": [
+      35
+    ]
+  },
+  {
+    "id": "synthetic-183",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      35
+    ]
+  },
+  {
+    "id": "synthetic-184",
+    "method": "nnsplit",
+    "offsets": [
+      35
+    ]
+  },
+  {
+    "id": "synthetic-184",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      35
+    ]
+  },
+  {
+    "id": "synthetic-185",
+    "method": "nnsplit",
+    "offsets": [
+      35
+    ]
+  },
+  {
+    "id": "synthetic-185",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      35
+    ]
+  },
+  {
+    "id": "synthetic-186",
+    "method": "nnsplit",
+    "offsets": [
+      35
+    ]
+  },
+  {
+    "id": "synthetic-186",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      35
+    ]
+  },
+  {
+    "id": "de-Angela_Merkel-1",
+    "method": "nnsplit",
+    "offsets": [
+      125,
+      261
+    ]
+  },
+  {
+    "id": "de-Angela_Merkel-1",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      125,
+      261
+    ]
+  },
+  {
+    "id": "de-Angela_Merkel-2",
+    "method": "nnsplit",
+    "offsets": [
+      245
+    ]
+  },
+  {
+    "id": "de-Angela_Merkel-2",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      245
+    ]
+  },
+  {
+    "id": "de-Angela_Merkel-3",
+    "method": "nnsplit",
+    "offsets": [
+      69,
+      366,
+      434,
+      574,
+      678,
+      915
+    ]
+  },
+  {
+    "id": "de-Angela_Merkel-3",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      69,
+      366,
+      434,
+      574,
+      678,
+      915
+    ]
+  },
+  {
+    "id": "de-Albert_Einstein-1",
+    "method": "nnsplit",
+    "offsets": [
+      115,
+      257,
+      410
+    ]
+  },
+  {
+    "id": "de-Albert_Einstein-1",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      115,
+      257,
+      410
+    ]
+  },
+  {
+    "id": "de-Albert_Einstein-2",
+    "method": "nnsplit",
+    "offsets": [
+      74,
+      229,
+      285,
+      344,
+      542
+    ]
+  },
+  {
+    "id": "de-Albert_Einstein-2",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      74,
+      229,
+      285,
+      542
+    ]
+  },
+  {
+    "id": "de-Albert_Einstein-3",
+    "method": "nnsplit",
+    "offsets": [
+      258,
+      464
+    ]
+  },
+  {
+    "id": "de-Albert_Einstein-3",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      258,
+      464
+    ]
+  },
+  {
+    "id": "de-Berliner_Mauer-1",
+    "method": "nnsplit",
+    "offsets": [
+      244,
+      539,
+      616
+    ]
+  },
+  {
+    "id": "de-Berliner_Mauer-1",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      244,
+      539,
+      616
+    ]
+  },
+  {
+    "id": "de-Berliner_Mauer-2",
+    "method": "nnsplit",
+    "offsets": [
+      323,
+      496
+    ]
+  },
+  {
+    "id": "de-Berliner_Mauer-2",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      323,
+      496
+    ]
+  },
+  {
+    "id": "de-Berliner_Mauer-3",
+    "method": "nnsplit",
+    "offsets": [
+      94,
+      180
+    ]
+  },
+  {
+    "id": "de-Berliner_Mauer-3",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      94,
+      180
+    ]
+  },
+  {
+    "id": "de-Bremen-1",
+    "method": "nnsplit",
+    "offsets": [
+      119,
+      139,
+      256
+    ]
+  },
+  {
+    "id": "de-Bremen-1",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      139,
+      256
+    ]
+  },
+  {
+    "id": "de-Bremen-2",
+    "method": "nnsplit",
+    "offsets": [
+      147,
+      265,
+      311
+    ]
+  },
+  {
+    "id": "de-Bremen-2",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      147,
+      311
+    ]
+  },
+  {
+    "id": "de-Bremen-3",
+    "method": "nnsplit",
+    "offsets": [
+      213,
+      703
+    ]
+  },
+  {
+    "id": "de-Bremen-3",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      213,
+      703
+    ]
+  },
+  {
+    "id": "de-Deutsche_Sprache-1",
+    "method": "nnsplit",
+    "offsets": [
+      113,
+      293,
+      458
+    ]
+  },
+  {
+    "id": "de-Deutsche_Sprache-1",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      113,
+      293,
+      458
+    ]
+  },
+  {
+    "id": "de-Deutsche_Sprache-2",
+    "method": "nnsplit",
+    "offsets": [
+      238,
+      488
+    ]
+  },
+  {
+    "id": "de-Deutsche_Sprache-2",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      238,
+      488
+    ]
+  },
+  {
+    "id": "de-Deutsche_Sprache-3",
+    "method": "nnsplit",
+    "offsets": [
+      332,
+      430
+    ]
+  },
+  {
+    "id": "de-Deutsche_Sprache-3",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      332,
+      430
+    ]
+  },
+  {
+    "id": "de-Quantenmechanik-1",
+    "method": "nnsplit",
+    "offsets": [
+      159,
+      382,
+      448
+    ]
+  },
+  {
+    "id": "de-Quantenmechanik-1",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      159,
+      382,
+      448
+    ]
+  },
+  {
+    "id": "de-Quantenmechanik-2",
+    "method": "nnsplit",
+    "offsets": [
+      118,
+      261,
+      477
+    ]
+  },
+  {
+    "id": "de-Quantenmechanik-2",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      118,
+      261,
+      477
+    ]
+  },
+  {
+    "id": "de-Quantenmechanik-3",
+    "method": "nnsplit",
+    "offsets": [
+      148
+    ]
+  },
+  {
+    "id": "de-Quantenmechanik-3",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      148
+    ]
+  },
+  {
+    "id": "de-Europ\u00e4ische_Union-1",
+    "method": "nnsplit",
+    "offsets": [
+      148,
+      230,
+      278
+    ]
+  },
+  {
+    "id": "de-Europ\u00e4ische_Union-1",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      148,
+      230,
+      278
+    ]
+  },
+  {
+    "id": "de-Europ\u00e4ische_Union-2",
+    "method": "nnsplit",
+    "offsets": [
+      161,
+      370,
+      441,
+      661
+    ]
+  },
+  {
+    "id": "de-Europ\u00e4ische_Union-2",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      161,
+      370,
+      441,
+      661
+    ]
+  },
+  {
+    "id": "de-Europ\u00e4ische_Union-3",
+    "method": "nnsplit",
+    "offsets": [
+      116,
+      362
+    ]
+  },
+  {
+    "id": "de-Europ\u00e4ische_Union-3",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      116,
+      362
+    ]
+  },
+  {
+    "id": "de-Zweiter_Weltkrieg-1",
+    "method": "nnsplit",
+    "offsets": [
+      152,
+      253
+    ]
+  },
+  {
+    "id": "de-Zweiter_Weltkrieg-1",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      152,
+      253
+    ]
+  },
+  {
+    "id": "de-Zweiter_Weltkrieg-2",
+    "method": "nnsplit",
+    "offsets": [
+      114,
+      331,
+      420,
+      503
+    ]
+  },
+  {
+    "id": "de-Zweiter_Weltkrieg-2",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      114,
+      331,
+      420,
+      503
+    ]
+  },
+  {
+    "id": "de-Zweiter_Weltkrieg-3",
+    "method": "nnsplit",
+    "offsets": [
+      137
+    ]
+  },
+  {
+    "id": "de-Zweiter_Weltkrieg-3",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      137
+    ]
+  },
+  {
+    "id": "de-Wikipedia-1",
+    "method": "nnsplit",
+    "offsets": [
+      134,
+      253,
+      305,
+      367,
+      514,
+      637
+    ]
+  },
+  {
+    "id": "de-Wikipedia-1",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      134,
+      253,
+      305,
+      367,
+      514,
+      637
+    ]
+  },
+  {
+    "id": "de-Wikipedia-2",
+    "method": "nnsplit",
+    "offsets": [
+      178,
+      219
+    ]
+  },
+  {
+    "id": "de-Wikipedia-2",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      178,
+      219
+    ]
+  },
+  {
+    "id": "de-Wikipedia-3",
+    "method": "nnsplit",
+    "offsets": [
+      49,
+      122,
+      232,
+      386
+    ]
+  },
+  {
+    "id": "de-Wikipedia-3",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      49,
+      122,
+      232,
+      386
+    ]
+  },
+  {
+    "id": "de-K\u00fcnstliche_Intelligenz-1",
+    "method": "nnsplit",
+    "offsets": [
+      132
+    ]
+  },
+  {
+    "id": "de-K\u00fcnstliche_Intelligenz-1",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      132
+    ]
+  },
+  {
+    "id": "de-K\u00fcnstliche_Intelligenz-2",
+    "method": "nnsplit",
+    "offsets": [
+      320,
+      493
+    ]
+  },
+  {
+    "id": "de-K\u00fcnstliche_Intelligenz-2",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      320,
+      493
+    ]
+  },
+  {
+    "id": "de-K\u00fcnstliche_Intelligenz-3",
+    "method": "nnsplit",
+    "offsets": []
+  },
+  {
+    "id": "de-K\u00fcnstliche_Intelligenz-3",
+    "method": "nnsplit-candidates",
+    "offsets": []
+  },
+  {
+    "id": "en-Albert_Einstein-1",
+    "method": "nnsplit",
+    "offsets": [
+      139,
+      201,
+      336
+    ]
+  },
+  {
+    "id": "en-Albert_Einstein-1",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      139,
+      201,
+      336
+    ]
+  },
+  {
+    "id": "en-Albert_Einstein-2",
+    "method": "nnsplit",
+    "offsets": [
+      201,
+      312
+    ]
+  },
+  {
+    "id": "en-Albert_Einstein-2",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      201,
+      312
+    ]
+  },
+  {
+    "id": "en-Albert_Einstein-3",
+    "method": "nnsplit",
+    "offsets": [
+      94,
+      226
+    ]
+  },
+  {
+    "id": "en-Albert_Einstein-3",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      94,
+      226
+    ]
+  },
+  {
+    "id": "en-Berlin_Wall-1",
+    "method": "nnsplit",
+    "offsets": [
+      236,
+      330,
+      524
+    ]
+  },
+  {
+    "id": "en-Berlin_Wall-1",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      236,
+      330,
+      524
+    ]
+  },
+  {
+    "id": "en-Berlin_Wall-2",
+    "method": "nnsplit",
+    "offsets": [
+      187,
+      354,
+      544
+    ]
+  },
+  {
+    "id": "en-Berlin_Wall-2",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      187,
+      354,
+      544
+    ]
+  },
+  {
+    "id": "en-Berlin_Wall-3",
+    "method": "nnsplit",
+    "offsets": [
+      131,
+      259,
+      421,
+      583
+    ]
+  },
+  {
+    "id": "en-Berlin_Wall-3",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      131,
+      259,
+      421,
+      583
+    ]
+  },
+  {
+    "id": "en-Quantum_mechanics-1",
+    "method": "nnsplit",
+    "offsets": [
+      260
+    ]
+  },
+  {
+    "id": "en-Quantum_mechanics-1",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      260
+    ]
+  },
+  {
+    "id": "en-Quantum_mechanics-2",
+    "method": "nnsplit",
+    "offsets": [
+      74,
+      298
+    ]
+  },
+  {
+    "id": "en-Quantum_mechanics-2",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      74,
+      298
+    ]
+  },
+  {
+    "id": "en-Quantum_mechanics-3",
+    "method": "nnsplit",
+    "offsets": [
+      308,
+      378,
+      547,
+      741
+    ]
+  },
+  {
+    "id": "en-Quantum_mechanics-3",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      308,
+      547
+    ]
+  },
+  {
+    "id": "en-Wikipedia-1",
+    "method": "nnsplit",
+    "offsets": [
+      181,
+      372
+    ]
+  },
+  {
+    "id": "en-Wikipedia-1",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      181,
+      372
+    ]
+  },
+  {
+    "id": "en-Wikipedia-2",
+    "method": "nnsplit",
+    "offsets": [
+      138,
+      428
+    ]
+  },
+  {
+    "id": "en-Wikipedia-2",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      138,
+      428
+    ]
+  },
+  {
+    "id": "en-Wikipedia-3",
+    "method": "nnsplit",
+    "offsets": [
+      244,
+      285,
+      546,
+      617,
+      717
+    ]
+  },
+  {
+    "id": "en-Wikipedia-3",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      244,
+      285,
+      546,
+      617,
+      717
+    ]
+  },
+  {
+    "id": "de-Bundestagswahl_2025-1",
+    "method": "nnsplit",
+    "offsets": [
+      110,
+      170,
+      400,
+      544
+    ]
+  },
+  {
+    "id": "de-Bundestagswahl_2025-1",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      110,
+      170,
+      400,
+      544
+    ]
+  },
+  {
+    "id": "de-Bundestagswahl_2025-2",
+    "method": "nnsplit",
+    "offsets": [
+      172,
+      433,
+      613,
+      788
+    ]
+  },
+  {
+    "id": "de-Bundestagswahl_2025-2",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      172,
+      433,
+      613,
+      788
+    ]
+  },
+  {
+    "id": "de-Bundestagswahl_2025-3",
+    "method": "nnsplit",
+    "offsets": [
+      175,
+      323,
+      612,
+      692
+    ]
+  },
+  {
+    "id": "de-Bundestagswahl_2025-3",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      175,
+      323,
+      612,
+      692
+    ]
+  },
+  {
+    "id": "de-Deutscher_Bundestag-1",
+    "method": "nnsplit",
+    "offsets": [
+      146,
+      196,
+      363,
+      549
+    ]
+  },
+  {
+    "id": "de-Deutscher_Bundestag-1",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      146,
+      196,
+      363,
+      549
+    ]
+  },
+  {
+    "id": "de-Deutscher_Bundestag-2",
+    "method": "nnsplit",
+    "offsets": []
+  },
+  {
+    "id": "de-Deutscher_Bundestag-2",
+    "method": "nnsplit-candidates",
+    "offsets": []
+  },
+  {
+    "id": "de-Deutscher_Bundestag-3",
+    "method": "nnsplit",
+    "offsets": [
+      103,
+      114,
+      231,
+      401,
+      576
+    ]
+  },
+  {
+    "id": "de-Deutscher_Bundestag-3",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      103,
+      114,
+      231,
+      401,
+      576
+    ]
+  },
+  {
+    "id": "de-Ludwig_van_Beethoven-1",
+    "method": "nnsplit",
+    "offsets": [
+      204,
+      309
+    ]
+  },
+  {
+    "id": "de-Ludwig_van_Beethoven-1",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      204,
+      309
+    ]
+  },
+  {
+    "id": "de-Ludwig_van_Beethoven-2",
+    "method": "nnsplit",
+    "offsets": [
+      103,
+      189,
+      323,
+      467,
+      580,
+      646
+    ]
+  },
+  {
+    "id": "de-Ludwig_van_Beethoven-2",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      103,
+      189,
+      323,
+      467,
+      580,
+      646
+    ]
+  },
+  {
+    "id": "de-Ludwig_van_Beethoven-3",
+    "method": "nnsplit",
+    "offsets": [
+      172
+    ]
+  },
+  {
+    "id": "de-Ludwig_van_Beethoven-3",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      172
+    ]
+  },
+  {
+    "id": "de-Johann_Wolfgang_von_Goethe-1",
+    "method": "nnsplit",
+    "offsets": [
+      167
+    ]
+  },
+  {
+    "id": "de-Johann_Wolfgang_von_Goethe-1",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      167
+    ]
+  },
+  {
+    "id": "de-Johann_Wolfgang_von_Goethe-2",
+    "method": "nnsplit",
+    "offsets": [
+      235,
+      321,
+      475,
+      529,
+      777
+    ]
+  },
+  {
+    "id": "de-Johann_Wolfgang_von_Goethe-2",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      235,
+      321,
+      475,
+      529,
+      777
+    ]
+  },
+  {
+    "id": "de-Johann_Wolfgang_von_Goethe-3",
+    "method": "nnsplit",
+    "offsets": [
+      232,
+      341,
+      488,
+      670,
+      721,
+      822
+    ]
+  },
+  {
+    "id": "de-Johann_Wolfgang_von_Goethe-3",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      232,
+      341,
+      488,
+      670,
+      721,
+      822
+    ]
+  },
+  {
+    "id": "de-Internationales_Einheitensystem-1",
+    "method": "nnsplit",
+    "offsets": [
+      157,
+      223
+    ]
+  },
+  {
+    "id": "de-Internationales_Einheitensystem-1",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      157,
+      223
+    ]
+  },
+  {
+    "id": "de-Internationales_Einheitensystem-2",
+    "method": "nnsplit",
+    "offsets": [
+      104,
+      179
+    ]
+  },
+  {
+    "id": "de-Internationales_Einheitensystem-2",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      104,
+      179
+    ]
+  },
+  {
+    "id": "de-Internationales_Einheitensystem-3",
+    "method": "nnsplit",
+    "offsets": [
+      371
+    ]
+  },
+  {
+    "id": "de-Internationales_Einheitensystem-3",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      371
+    ]
+  },
+  {
+    "id": "de-Euro-1",
+    "method": "nnsplit",
+    "offsets": [
+      83,
+      171,
+      240,
+      444
+    ]
+  },
+  {
+    "id": "de-Euro-1",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      83,
+      171,
+      240,
+      444
+    ]
+  },
+  {
+    "id": "de-Euro-2",
+    "method": "nnsplit",
+    "offsets": [
+      109,
+      172,
+      348,
+      583,
+      767,
+      878
+    ]
+  },
+  {
+    "id": "de-Euro-2",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      109,
+      172,
+      348,
+      583,
+      767
+    ]
+  },
+  {
+    "id": "de-Euro-3",
+    "method": "nnsplit",
+    "offsets": [
+      122,
+      235,
+      371
+    ]
+  },
+  {
+    "id": "de-Euro-3",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      122,
+      235,
+      371
+    ]
+  },
+  {
+    "id": "de-M\u00fcnchen-1",
+    "method": "nnsplit",
+    "offsets": [
+      72,
+      131,
+      349,
+      405,
+      550
+    ]
+  },
+  {
+    "id": "de-M\u00fcnchen-1",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      131,
+      349,
+      405,
+      550
+    ]
+  },
+  {
+    "id": "de-M\u00fcnchen-2",
+    "method": "nnsplit",
+    "offsets": [
+      239,
+      334,
+      461
+    ]
+  },
+  {
+    "id": "de-M\u00fcnchen-2",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      239,
+      334,
+      461
+    ]
+  },
+  {
+    "id": "de-M\u00fcnchen-3",
+    "method": "nnsplit",
+    "offsets": [
+      63,
+      139,
+      178
+    ]
+  },
+  {
+    "id": "de-M\u00fcnchen-3",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      63
+    ]
+  },
+  {
+    "id": "de-Europ\u00e4ische_Zentralbank-1",
+    "method": "nnsplit",
+    "offsets": [
+      183,
+      403
+    ]
+  },
+  {
+    "id": "de-Europ\u00e4ische_Zentralbank-1",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      183,
+      403
+    ]
+  },
+  {
+    "id": "de-Europ\u00e4ische_Zentralbank-2",
+    "method": "nnsplit",
+    "offsets": [
+      181,
+      197,
+      270,
+      278,
+      351,
+      513
+    ]
+  },
+  {
+    "id": "de-Europ\u00e4ische_Zentralbank-2",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      181,
+      197,
+      270,
+      278,
+      351,
+      513
+    ]
+  },
+  {
+    "id": "de-Europ\u00e4ische_Zentralbank-3",
+    "method": "nnsplit",
+    "offsets": [
+      82,
+      166
+    ]
+  },
+  {
+    "id": "de-Europ\u00e4ische_Zentralbank-3",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      82,
+      166
+    ]
+  },
+  {
+    "id": "de-Klimawandel-1",
+    "method": "nnsplit",
+    "offsets": [
+      204,
+      318
+    ]
+  },
+  {
+    "id": "de-Klimawandel-1",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      204,
+      318
+    ]
+  },
+  {
+    "id": "de-Klimawandel-2",
+    "method": "nnsplit",
+    "offsets": [
+      188,
+      319
+    ]
+  },
+  {
+    "id": "de-Klimawandel-2",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      188,
+      319
+    ]
+  },
+  {
+    "id": "de-Klimawandel-3",
+    "method": "nnsplit",
+    "offsets": [
+      116,
+      305,
+      534
+    ]
+  },
+  {
+    "id": "de-Klimawandel-3",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      116,
+      305,
+      534
+    ]
+  },
+  {
+    "id": "de-Robert_Koch-1",
+    "method": "nnsplit",
+    "offsets": []
+  },
+  {
+    "id": "de-Robert_Koch-1",
+    "method": "nnsplit-candidates",
+    "offsets": []
+  },
+  {
+    "id": "de-Robert_Koch-2",
+    "method": "nnsplit",
+    "offsets": [
+      134,
+      252,
+      399,
+      486,
+      547,
+      780
+    ]
+  },
+  {
+    "id": "de-Robert_Koch-2",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      134,
+      252,
+      399,
+      486,
+      547,
+      780
+    ]
+  },
+  {
+    "id": "de-Robert_Koch-3",
+    "method": "nnsplit",
+    "offsets": [
+      90,
+      247,
+      407,
+      589
+    ]
+  },
+  {
+    "id": "de-Robert_Koch-3",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      90,
+      247,
+      407,
+      589
+    ]
+  },
+  {
+    "id": "en-Ludwig_van_Beethoven-1",
+    "method": "nnsplit",
+    "offsets": [
+      99,
+      220,
+      315
+    ]
+  },
+  {
+    "id": "en-Ludwig_van_Beethoven-1",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      99,
+      220,
+      315
+    ]
+  },
+  {
+    "id": "en-Ludwig_van_Beethoven-2",
+    "method": "nnsplit",
+    "offsets": [
+      46,
+      157,
+      299,
+      396,
+      506,
+      569,
+      637
+    ]
+  },
+  {
+    "id": "en-Ludwig_van_Beethoven-2",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      46,
+      157,
+      299,
+      396,
+      569,
+      637
+    ]
+  },
+  {
+    "id": "en-Ludwig_van_Beethoven-3",
+    "method": "nnsplit",
+    "offsets": [
+      163,
+      373,
+      495,
+      522
+    ]
+  },
+  {
+    "id": "en-Ludwig_van_Beethoven-3",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      163,
+      373,
+      522
+    ]
+  },
+  {
+    "id": "en-International_System_of_Units-1",
+    "method": "nnsplit",
+    "offsets": [
+      240,
+      402,
+      493
+    ]
+  },
+  {
+    "id": "en-International_System_of_Units-1",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      240,
+      402
+    ]
+  },
+  {
+    "id": "en-International_System_of_Units-2",
+    "method": "nnsplit",
+    "offsets": [
+      322,
+      414,
+      528
+    ]
+  },
+  {
+    "id": "en-International_System_of_Units-2",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      322,
+      414,
+      528
+    ]
+  },
+  {
+    "id": "en-International_System_of_Units-3",
+    "method": "nnsplit",
+    "offsets": [
+      27,
+      149
+    ]
+  },
+  {
+    "id": "en-International_System_of_Units-3",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      149
+    ]
+  },
+  {
+    "id": "en-Euro-1",
+    "method": "nnsplit",
+    "offsets": [
+      118,
+      211
+    ]
+  },
+  {
+    "id": "en-Euro-1",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      118,
+      211
+    ]
+  },
+  {
+    "id": "en-Euro-2",
+    "method": "nnsplit",
+    "offsets": [
+      240
+    ]
+  },
+  {
+    "id": "en-Euro-2",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      240
+    ]
+  },
+  {
+    "id": "en-Euro-3",
+    "method": "nnsplit",
+    "offsets": [
+      67,
+      232
+    ]
+  },
+  {
+    "id": "en-Euro-3",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      67,
+      232
+    ]
+  },
+  {
+    "id": "en-Climate_change-1",
+    "method": "nnsplit",
+    "offsets": [
+      155,
+      251,
+      417,
+      529,
+      649
+    ]
+  },
+  {
+    "id": "en-Climate_change-1",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      155,
+      251,
+      417,
+      529,
+      649
+    ]
+  },
+  {
+    "id": "en-Climate_change-2",
+    "method": "nnsplit",
+    "offsets": [
+      67,
+      118,
+      230,
+      326,
+      450,
+      551
+    ]
+  },
+  {
+    "id": "en-Climate_change-2",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      67,
+      118,
+      230,
+      326,
+      450,
+      551
+    ]
+  },
+  {
+    "id": "en-Climate_change-3",
+    "method": "nnsplit",
+    "offsets": [
+      157,
+      213
+    ]
+  },
+  {
+    "id": "en-Climate_change-3",
+    "method": "nnsplit-candidates",
+    "offsets": [
+      157,
+      213
+    ]
+  }
+]

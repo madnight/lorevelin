@@ -1,0 +1,1803 @@
+[
+  {
+    "id": "synthetic-001",
+    "method": "decima",
+    "offsets": [
+      5,
+      34
+    ]
+  },
+  {
+    "id": "synthetic-002",
+    "method": "decima",
+    "offsets": [
+      6,
+      32
+    ]
+  },
+  {
+    "id": "synthetic-003",
+    "method": "decima",
+    "offsets": [
+      16,
+      35
+    ]
+  },
+  {
+    "id": "synthetic-004",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-005",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-006",
+    "method": "decima",
+    "offsets": [
+      22,
+      25,
+      35
+    ]
+  },
+  {
+    "id": "synthetic-007",
+    "method": "decima",
+    "offsets": [
+      5,
+      12,
+      32
+    ]
+  },
+  {
+    "id": "synthetic-008",
+    "method": "decima",
+    "offsets": [
+      6
+    ]
+  },
+  {
+    "id": "synthetic-009",
+    "method": "decima",
+    "offsets": [
+      6,
+      10,
+      31
+    ]
+  },
+  {
+    "id": "synthetic-010",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-011",
+    "method": "decima",
+    "offsets": [
+      7,
+      12,
+      30
+    ]
+  },
+  {
+    "id": "synthetic-012",
+    "method": "decima",
+    "offsets": [
+      5,
+      11
+    ]
+  },
+  {
+    "id": "synthetic-013",
+    "method": "decima",
+    "offsets": [
+      6,
+      44
+    ]
+  },
+  {
+    "id": "synthetic-014",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-015",
+    "method": "decima",
+    "offsets": [
+      26,
+      29,
+      34
+    ]
+  },
+  {
+    "id": "synthetic-016",
+    "method": "decima",
+    "offsets": [
+      20,
+      23,
+      26
+    ]
+  },
+  {
+    "id": "synthetic-017",
+    "method": "decima",
+    "offsets": [
+      6,
+      37,
+      47
+    ]
+  },
+  {
+    "id": "synthetic-018",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-019",
+    "method": "decima",
+    "offsets": [
+      22,
+      32
+    ]
+  },
+  {
+    "id": "synthetic-020",
+    "method": "decima",
+    "offsets": [
+      38
+    ]
+  },
+  {
+    "id": "synthetic-021",
+    "method": "decima",
+    "offsets": [
+      36
+    ]
+  },
+  {
+    "id": "synthetic-022",
+    "method": "decima",
+    "offsets": [
+      6
+    ]
+  },
+  {
+    "id": "synthetic-023",
+    "method": "decima",
+    "offsets": [
+      6,
+      29
+    ]
+  },
+  {
+    "id": "synthetic-024",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-025",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-026",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-027",
+    "method": "decima",
+    "offsets": [
+      7,
+      33
+    ]
+  },
+  {
+    "id": "synthetic-028",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-029",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-030",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-031",
+    "method": "decima",
+    "offsets": [
+      36
+    ]
+  },
+  {
+    "id": "synthetic-032",
+    "method": "decima",
+    "offsets": [
+      6,
+      29
+    ]
+  },
+  {
+    "id": "synthetic-033",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-034",
+    "method": "decima",
+    "offsets": [
+      13,
+      33
+    ]
+  },
+  {
+    "id": "synthetic-035",
+    "method": "decima",
+    "offsets": [
+      4,
+      39
+    ]
+  },
+  {
+    "id": "synthetic-036",
+    "method": "decima",
+    "offsets": [
+      32,
+      36
+    ]
+  },
+  {
+    "id": "synthetic-037",
+    "method": "decima",
+    "offsets": [
+      14,
+      42
+    ]
+  },
+  {
+    "id": "synthetic-038",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-039",
+    "method": "decima",
+    "offsets": [
+      5
+    ]
+  },
+  {
+    "id": "synthetic-040",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-041",
+    "method": "decima",
+    "offsets": [
+      11,
+      14,
+      37
+    ]
+  },
+  {
+    "id": "synthetic-042",
+    "method": "decima",
+    "offsets": [
+      20,
+      23,
+      41
+    ]
+  },
+  {
+    "id": "synthetic-043",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-044",
+    "method": "decima",
+    "offsets": [
+      10,
+      20,
+      24
+    ]
+  },
+  {
+    "id": "synthetic-045",
+    "method": "decima",
+    "offsets": [
+      21
+    ]
+  },
+  {
+    "id": "synthetic-046",
+    "method": "decima",
+    "offsets": [
+      11,
+      13,
+      25
+    ]
+  },
+  {
+    "id": "synthetic-047",
+    "method": "decima",
+    "offsets": [
+      13
+    ]
+  },
+  {
+    "id": "synthetic-048",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-049",
+    "method": "decima",
+    "offsets": [
+      23,
+      37
+    ]
+  },
+  {
+    "id": "synthetic-050",
+    "method": "decima",
+    "offsets": [
+      46
+    ]
+  },
+  {
+    "id": "synthetic-051",
+    "method": "decima",
+    "offsets": [
+      28
+    ]
+  },
+  {
+    "id": "synthetic-052",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-053",
+    "method": "decima",
+    "offsets": [
+      22,
+      26
+    ]
+  },
+  {
+    "id": "synthetic-054",
+    "method": "decima",
+    "offsets": [
+      13,
+      16,
+      35
+    ]
+  },
+  {
+    "id": "synthetic-055",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-056",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-057",
+    "method": "decima",
+    "offsets": [
+      32,
+      39
+    ]
+  },
+  {
+    "id": "synthetic-058",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-059",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-060",
+    "method": "decima",
+    "offsets": [
+      2,
+      5,
+      35
+    ]
+  },
+  {
+    "id": "synthetic-061",
+    "method": "decima",
+    "offsets": [
+      2,
+      5,
+      31
+    ]
+  },
+  {
+    "id": "synthetic-062",
+    "method": "decima",
+    "offsets": [
+      2,
+      5,
+      33
+    ]
+  },
+  {
+    "id": "synthetic-063",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-064",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-065",
+    "method": "decima",
+    "offsets": [
+      17,
+      20,
+      29
+    ]
+  },
+  {
+    "id": "synthetic-066",
+    "method": "decima",
+    "offsets": [
+      18
+    ]
+  },
+  {
+    "id": "synthetic-067",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-068",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-069",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-070",
+    "method": "decima",
+    "offsets": [
+      24
+    ]
+  },
+  {
+    "id": "synthetic-071",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-072",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-073",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-074",
+    "method": "decima",
+    "offsets": [
+      24,
+      26,
+      29
+    ]
+  },
+  {
+    "id": "synthetic-075",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-076",
+    "method": "decima",
+    "offsets": [
+      26
+    ]
+  },
+  {
+    "id": "synthetic-077",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-078",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-079",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-080",
+    "method": "decima",
+    "offsets": [
+      13
+    ]
+  },
+  {
+    "id": "synthetic-081",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-082",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-083",
+    "method": "decima",
+    "offsets": [
+      23
+    ]
+  },
+  {
+    "id": "synthetic-084",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-085",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-086",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-087",
+    "method": "decima",
+    "offsets": [
+      10,
+      18,
+      21
+    ]
+  },
+  {
+    "id": "synthetic-088",
+    "method": "decima",
+    "offsets": [
+      24,
+      40,
+      44
+    ]
+  },
+  {
+    "id": "synthetic-089",
+    "method": "decima",
+    "offsets": [
+      20,
+      28,
+      32
+    ]
+  },
+  {
+    "id": "synthetic-090",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-091",
+    "method": "decima",
+    "offsets": [
+      25,
+      29
+    ]
+  },
+  {
+    "id": "synthetic-092",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-093",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-094",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-095",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-096",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-097",
+    "method": "decima",
+    "offsets": [
+      32
+    ]
+  },
+  {
+    "id": "synthetic-098",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-099",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-100",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-101",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-102",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-103",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-104",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-105",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-106",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-107",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-108",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-109",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-110",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-111",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-112",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-113",
+    "method": "decima",
+    "offsets": [
+      5
+    ]
+  },
+  {
+    "id": "synthetic-114",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-115",
+    "method": "decima",
+    "offsets": [
+      7,
+      35
+    ]
+  },
+  {
+    "id": "synthetic-116",
+    "method": "decima",
+    "offsets": [
+      7,
+      33
+    ]
+  },
+  {
+    "id": "synthetic-117",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-118",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-119",
+    "method": "decima",
+    "offsets": [
+      3
+    ]
+  },
+  {
+    "id": "synthetic-120",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-121",
+    "method": "decima",
+    "offsets": [
+      5,
+      28
+    ]
+  },
+  {
+    "id": "synthetic-122",
+    "method": "decima",
+    "offsets": [
+      15
+    ]
+  },
+  {
+    "id": "synthetic-123",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-124",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-125",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-126",
+    "method": "decima",
+    "offsets": [
+      28
+    ]
+  },
+  {
+    "id": "synthetic-127",
+    "method": "decima",
+    "offsets": [
+      20,
+      37
+    ]
+  },
+  {
+    "id": "synthetic-128",
+    "method": "decima",
+    "offsets": [
+      24
+    ]
+  },
+  {
+    "id": "synthetic-129",
+    "method": "decima",
+    "offsets": [
+      6,
+      8,
+      33
+    ]
+  },
+  {
+    "id": "synthetic-130",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-131",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-132",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-133",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-134",
+    "method": "decima",
+    "offsets": [
+      21
+    ]
+  },
+  {
+    "id": "synthetic-135",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-136",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-137",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-138",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-139",
+    "method": "decima",
+    "offsets": [
+      17
+    ]
+  },
+  {
+    "id": "synthetic-140",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-141",
+    "method": "decima",
+    "offsets": [
+      18
+    ]
+  },
+  {
+    "id": "synthetic-142",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-143",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-144",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-145",
+    "method": "decima",
+    "offsets": [
+      22,
+      28
+    ]
+  },
+  {
+    "id": "synthetic-146",
+    "method": "decima",
+    "offsets": [
+      12,
+      25,
+      29
+    ]
+  },
+  {
+    "id": "synthetic-147",
+    "method": "decima",
+    "offsets": [
+      18,
+      26,
+      30
+    ]
+  },
+  {
+    "id": "synthetic-148",
+    "method": "decima",
+    "offsets": [
+      24
+    ]
+  },
+  {
+    "id": "synthetic-149",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-150",
+    "method": "decima",
+    "offsets": [
+      8
+    ]
+  },
+  {
+    "id": "synthetic-151",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-152",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-153",
+    "method": "decima",
+    "offsets": [
+      22
+    ]
+  },
+  {
+    "id": "synthetic-154",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-155",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-156",
+    "method": "decima",
+    "offsets": [
+      14,
+      26
+    ]
+  },
+  {
+    "id": "synthetic-157",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-158",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-159",
+    "method": "decima",
+    "offsets": [
+      15
+    ]
+  },
+  {
+    "id": "synthetic-160",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-161",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-162",
+    "method": "decima",
+    "offsets": [
+      15
+    ]
+  },
+  {
+    "id": "synthetic-163",
+    "method": "decima",
+    "offsets": [
+      5
+    ]
+  },
+  {
+    "id": "synthetic-164",
+    "method": "decima",
+    "offsets": [
+      7,
+      33
+    ]
+  },
+  {
+    "id": "synthetic-165",
+    "method": "decima",
+    "offsets": [
+      5,
+      34
+    ]
+  },
+  {
+    "id": "synthetic-166",
+    "method": "decima",
+    "offsets": [
+      7,
+      34
+    ]
+  },
+  {
+    "id": "synthetic-167",
+    "method": "decima",
+    "offsets": [
+      5
+    ]
+  },
+  {
+    "id": "synthetic-168",
+    "method": "decima",
+    "offsets": [
+      31
+    ]
+  },
+  {
+    "id": "synthetic-169",
+    "method": "decima",
+    "offsets": [
+      5
+    ]
+  },
+  {
+    "id": "synthetic-170",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-171",
+    "method": "decima",
+    "offsets": [
+      5
+    ]
+  },
+  {
+    "id": "synthetic-172",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-173",
+    "method": "decima",
+    "offsets": [
+      5
+    ]
+  },
+  {
+    "id": "synthetic-174",
+    "method": "decima",
+    "offsets": [
+      7,
+      31
+    ]
+  },
+  {
+    "id": "synthetic-175",
+    "method": "decima",
+    "offsets": [
+      5
+    ]
+  },
+  {
+    "id": "synthetic-176",
+    "method": "decima",
+    "offsets": [
+      7,
+      31
+    ]
+  },
+  {
+    "id": "synthetic-177",
+    "method": "decima",
+    "offsets": [
+      5
+    ]
+  },
+  {
+    "id": "synthetic-178",
+    "method": "decima",
+    "offsets": [
+      7,
+      33
+    ]
+  },
+  {
+    "id": "synthetic-179",
+    "method": "decima",
+    "offsets": [
+      5
+    ]
+  },
+  {
+    "id": "synthetic-180",
+    "method": "decima",
+    "offsets": [
+      7,
+      36
+    ]
+  },
+  {
+    "id": "synthetic-181",
+    "method": "decima",
+    "offsets": [
+      5
+    ]
+  },
+  {
+    "id": "synthetic-182",
+    "method": "decima",
+    "offsets": [
+      7,
+      34
+    ]
+  },
+  {
+    "id": "synthetic-183",
+    "method": "decima",
+    "offsets": [
+      5,
+      35
+    ]
+  },
+  {
+    "id": "synthetic-184",
+    "method": "decima",
+    "offsets": [
+      7,
+      35
+    ]
+  },
+  {
+    "id": "synthetic-185",
+    "method": "decima",
+    "offsets": [
+      5,
+      35
+    ]
+  },
+  {
+    "id": "synthetic-186",
+    "method": "decima",
+    "offsets": [
+      7,
+      35
+    ]
+  },
+  {
+    "id": "de-Angela_Merkel-1",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "de-Angela_Merkel-2",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "de-Angela_Merkel-3",
+    "method": "decima",
+    "offsets": [
+      574,
+      678,
+      915
+    ]
+  },
+  {
+    "id": "de-Albert_Einstein-1",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "de-Albert_Einstein-2",
+    "method": "decima",
+    "offsets": [
+      229,
+      285,
+      342,
+      542
+    ]
+  },
+  {
+    "id": "de-Albert_Einstein-3",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "de-Berliner_Mauer-1",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "de-Berliner_Mauer-2",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "de-Berliner_Mauer-3",
+    "method": "decima",
+    "offsets": [
+      180
+    ]
+  },
+  {
+    "id": "de-Bremen-1",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "de-Bremen-2",
+    "method": "decima",
+    "offsets": [
+      147,
+      311
+    ]
+  },
+  {
+    "id": "de-Bremen-3",
+    "method": "decima",
+    "offsets": [
+      447,
+      555
+    ]
+  },
+  {
+    "id": "de-Deutsche_Sprache-1",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "de-Deutsche_Sprache-2",
+    "method": "decima",
+    "offsets": [
+      238,
+      488
+    ]
+  },
+  {
+    "id": "de-Deutsche_Sprache-3",
+    "method": "decima",
+    "offsets": [
+      255,
+      332,
+      430,
+      452,
+      455
+    ]
+  },
+  {
+    "id": "de-Quantenmechanik-1",
+    "method": "decima",
+    "offsets": [
+      159,
+      448
+    ]
+  },
+  {
+    "id": "de-Quantenmechanik-2",
+    "method": "decima",
+    "offsets": [
+      118,
+      261,
+      477
+    ]
+  },
+  {
+    "id": "de-Quantenmechanik-3",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "de-Europ\u00e4ische_Union-1",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "de-Europ\u00e4ische_Union-2",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "de-Europ\u00e4ische_Union-3",
+    "method": "decima",
+    "offsets": [
+      92,
+      116,
+      162
+    ]
+  },
+  {
+    "id": "de-Zweiter_Weltkrieg-1",
+    "method": "decima",
+    "offsets": [
+      25,
+      45,
+      128
+    ]
+  },
+  {
+    "id": "de-Zweiter_Weltkrieg-2",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "de-Zweiter_Weltkrieg-3",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "de-Wikipedia-1",
+    "method": "decima",
+    "offsets": [
+      134,
+      253,
+      305,
+      367,
+      637
+    ]
+  },
+  {
+    "id": "de-Wikipedia-2",
+    "method": "decima",
+    "offsets": [
+      178
+    ]
+  },
+  {
+    "id": "de-Wikipedia-3",
+    "method": "decima",
+    "offsets": [
+      26,
+      49,
+      122
+    ]
+  },
+  {
+    "id": "de-K\u00fcnstliche_Intelligenz-1",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "de-K\u00fcnstliche_Intelligenz-2",
+    "method": "decima",
+    "offsets": [
+      320,
+      493
+    ]
+  },
+  {
+    "id": "de-K\u00fcnstliche_Intelligenz-3",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "en-Albert_Einstein-1",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "en-Albert_Einstein-2",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "en-Albert_Einstein-3",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "en-Berlin_Wall-1",
+    "method": "decima",
+    "offsets": [
+      236,
+      330
+    ]
+  },
+  {
+    "id": "en-Berlin_Wall-2",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "en-Berlin_Wall-3",
+    "method": "decima",
+    "offsets": [
+      583
+    ]
+  },
+  {
+    "id": "en-Quantum_mechanics-1",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "en-Quantum_mechanics-2",
+    "method": "decima",
+    "offsets": [
+      74
+    ]
+  },
+  {
+    "id": "en-Quantum_mechanics-3",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "en-Wikipedia-1",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "en-Wikipedia-2",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "en-Wikipedia-3",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "de-Bundestagswahl_2025-1",
+    "method": "decima",
+    "offsets": [
+      110,
+      150,
+      170,
+      283,
+      342,
+      400,
+      407,
+      544,
+      590
+    ]
+  },
+  {
+    "id": "de-Bundestagswahl_2025-2",
+    "method": "decima",
+    "offsets": [
+      532,
+      757,
+      788
+    ]
+  },
+  {
+    "id": "de-Bundestagswahl_2025-3",
+    "method": "decima",
+    "offsets": [
+      175,
+      323,
+      362,
+      391,
+      612,
+      619,
+      665,
+      692,
+      757
+    ]
+  },
+  {
+    "id": "de-Deutscher_Bundestag-1",
+    "method": "decima",
+    "offsets": [
+      549
+    ]
+  },
+  {
+    "id": "de-Deutscher_Bundestag-2",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "de-Deutscher_Bundestag-3",
+    "method": "decima",
+    "offsets": [
+      98,
+      103,
+      114,
+      198,
+      207,
+      212,
+      231,
+      371,
+      401,
+      576
+    ]
+  },
+  {
+    "id": "de-Ludwig_van_Beethoven-1",
+    "method": "decima",
+    "offsets": [
+      309
+    ]
+  },
+  {
+    "id": "de-Ludwig_van_Beethoven-2",
+    "method": "decima",
+    "offsets": [
+      103,
+      467,
+      580,
+      646
+    ]
+  },
+  {
+    "id": "de-Ludwig_van_Beethoven-3",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "de-Johann_Wolfgang_von_Goethe-1",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "de-Johann_Wolfgang_von_Goethe-2",
+    "method": "decima",
+    "offsets": [
+      777
+    ]
+  },
+  {
+    "id": "de-Johann_Wolfgang_von_Goethe-3",
+    "method": "decima",
+    "offsets": [
+      822
+    ]
+  },
+  {
+    "id": "de-Internationales_Einheitensystem-1",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "de-Internationales_Einheitensystem-2",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "de-Internationales_Einheitensystem-3",
+    "method": "decima",
+    "offsets": [
+      34,
+      110,
+      371
+    ]
+  },
+  {
+    "id": "de-Euro-1",
+    "method": "decima",
+    "offsets": [
+      83,
+      90,
+      171,
+      444
+    ]
+  },
+  {
+    "id": "de-Euro-2",
+    "method": "decima",
+    "offsets": [
+      20,
+      73,
+      109,
+      172,
+      348,
+      583,
+      767
+    ]
+  },
+  {
+    "id": "de-Euro-3",
+    "method": "decima",
+    "offsets": [
+      5,
+      371
+    ]
+  },
+  {
+    "id": "de-M\u00fcnchen-1",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "de-M\u00fcnchen-2",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "de-M\u00fcnchen-3",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "de-Europ\u00e4ische_Zentralbank-1",
+    "method": "decima",
+    "offsets": [
+      183,
+      403
+    ]
+  },
+  {
+    "id": "de-Europ\u00e4ische_Zentralbank-2",
+    "method": "decima",
+    "offsets": [
+      197,
+      270,
+      278,
+      338,
+      351
+    ]
+  },
+  {
+    "id": "de-Europ\u00e4ische_Zentralbank-3",
+    "method": "decima",
+    "offsets": [
+      166,
+      186
+    ]
+  },
+  {
+    "id": "de-Klimawandel-1",
+    "method": "decima",
+    "offsets": [
+      204,
+      318
+    ]
+  },
+  {
+    "id": "de-Klimawandel-2",
+    "method": "decima",
+    "offsets": [
+      188,
+      319
+    ]
+  },
+  {
+    "id": "de-Klimawandel-3",
+    "method": "decima",
+    "offsets": [
+      116,
+      305,
+      534,
+      698
+    ]
+  },
+  {
+    "id": "de-Robert_Koch-1",
+    "method": "decima",
+    "offsets": [
+      35,
+      69,
+      227
+    ]
+  },
+  {
+    "id": "de-Robert_Koch-2",
+    "method": "decima",
+    "offsets": [
+      134,
+      252,
+      399,
+      486,
+      547,
+      780
+    ]
+  },
+  {
+    "id": "de-Robert_Koch-3",
+    "method": "decima",
+    "offsets": [
+      90,
+      231,
+      247
+    ]
+  },
+  {
+    "id": "en-Ludwig_van_Beethoven-1",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "en-Ludwig_van_Beethoven-2",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "en-Ludwig_van_Beethoven-3",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "en-International_System_of_Units-1",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "en-International_System_of_Units-2",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "en-International_System_of_Units-3",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "en-Euro-1",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "en-Euro-2",
+    "method": "decima",
+    "offsets": []
+  },
+  {
+    "id": "en-Euro-3",
+    "method": "decima",
+    "offsets": [
+      232
+    ]
+  },
+  {
+    "id": "en-Climate_change-1",
+    "method": "decima",
+    "offsets": [
+      649
+    ]
+  },
+  {
+    "id": "en-Climate_change-2",
+    "method": "decima",
+    "offsets": [
+      118,
+      326
+    ]
+  },
+  {
+    "id": "en-Climate_change-3",
+    "method": "decima",
+    "offsets": []
+  }
+]

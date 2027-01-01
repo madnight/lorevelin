@@ -1,0 +1,9 @@
+numpy==2.6.0
+onnxruntime==1.27.0
+onnx==1.24.0
+ml-dtypes==0.7.0
+wtpsplit-lite==0.2.0
+decima-ai==2.5.1
+transformers==5.27.1
+tokenizers==0.23.3
+huggingface-hub==2.9.0

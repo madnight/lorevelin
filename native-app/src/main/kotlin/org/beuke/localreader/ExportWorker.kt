@@ -108,7 +108,8 @@ class ExportWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                 val article =
                     store.state.value.articles.firstOrNull { it.id == articleId }
                         ?: throw IOException("Export article was deleted")
-                documentPlan(store, article, app.cacheDir).use { plan ->
+                val mode = ReaderSegmentation.decode(inputData.getString("segmentation"))
+                documentPlan(store, article, app.cacheDir, mode).use { plan ->
                     val voice = Voice.resolve(inputData.getString("voice"), article.language)
                     val pacing = PausePacing.decode(inputData.getString("pacing"))
                     val saved = readCheckpoint()
@@ -119,9 +120,7 @@ class ExportWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                     WavWriter(file, resumeBytes = bytes).use { writer ->
                         for (index in start until total) {
                             ensureActive()
-                            app.graph.synthesis.synthesize(
-                                plan.segments[index].text, voice, writer, plan.pauseAfter(index), pacing,
-                            )
+                            renderReaderAudio(app.graph.synthesis, plan, index, voice, writer, pacing)
                             val written = writer.checkpointBytes()
                             persist(index + 1, written)
                             setProgress(

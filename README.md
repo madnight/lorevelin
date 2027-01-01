@@ -14,6 +14,12 @@ Release APKs use the production package ID `org.beuke.localreader`. The developm
 
 Lorevelin can also act as an [Android system text-to-speech engine](docs/system-tts.md) for other applications, using its local voices.
 
+### Optional neural sentence detection
+
+Settings → **Neural sentence detection (optional)** enables a local SaT-3L-SM model with packed 4-bit embeddings. It classifies punctuation boundaries within overlapping, bounded text windows before speaking each reading block. One block is prepared at a time; the existing synthesis queue controls prefetch. The old ICU plan is the default, and ICU also serves as a fallback if the model cannot load or memory is insufficient. New reader sessions and exports use the setting; Android system TTS is unchanged. Normalized saved progress remains compatible because both modes share canonical character weights. The optional model is bundled offline, increasing APK size but requiring no model downloads or network access at runtime.
+
+[Host model comparison, measurements and reproduction](docs/sentence-model-benchmark.md).
+
 ## Features
 - Import public HTTPS webpages with article and Wikipedia backmatter cleanup.
 - Search Wikipedia directly from the library or Add menu: select a language edition, type at least

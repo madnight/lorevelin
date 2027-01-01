@@ -1,0 +1,348 @@
+{
+  "all": {
+    "sat-3l-sm": {
+      "cases": 270,
+      "gold": 423,
+      "tp": 411,
+      "fp": 16,
+      "fn": 12,
+      "exact": 247,
+      "precision": 0.9625292740046838,
+      "recall": 0.9716312056737588,
+      "f1": 0.9670588235294117
+    },
+    "sat-3l-sm-candidates": {
+      "cases": 270,
+      "gold": 423,
+      "tp": 411,
+      "fp": 2,
+      "fn": 12,
+      "exact": 256,
+      "precision": 0.9951573849878934,
+      "recall": 0.9716312056737588,
+      "f1": 0.9832535885167464
+    },
+    "sat-3l-sm-candidate-max": {
+      "cases": 270,
+      "gold": 423,
+      "tp": 411,
+      "fp": 2,
+      "fn": 12,
+      "exact": 256,
+      "precision": 0.9951573849878934,
+      "recall": 0.9716312056737588,
+      "f1": 0.9832535885167464
+    }
+  },
+  "de-all": {
+    "sat-3l-sm": {
+      "cases": 198,
+      "gold": 307,
+      "tp": 304,
+      "fp": 13,
+      "fn": 3,
+      "exact": 185,
+      "precision": 0.9589905362776026,
+      "recall": 0.990228013029316,
+      "f1": 0.9743589743589743
+    },
+    "sat-3l-sm-candidates": {
+      "cases": 198,
+      "gold": 307,
+      "tp": 304,
+      "fp": 2,
+      "fn": 3,
+      "exact": 193,
+      "precision": 0.9934640522875817,
+      "recall": 0.990228013029316,
+      "f1": 0.9918433931484503
+    },
+    "sat-3l-sm-candidate-max": {
+      "cases": 198,
+      "gold": 307,
+      "tp": 304,
+      "fp": 2,
+      "fn": 3,
+      "exact": 193,
+      "precision": 0.9934640522875817,
+      "recall": 0.990228013029316,
+      "f1": 0.9918433931484503
+    }
+  },
+  "de-wikipedia": {
+    "sat-3l-sm": {
+      "cases": 60,
+      "gold": 169,
+      "tp": 169,
+      "fp": 7,
+      "fn": 0,
+      "exact": 54,
+      "precision": 0.9602272727272727,
+      "recall": 1.0,
+      "f1": 0.9797101449275363
+    },
+    "sat-3l-sm-candidates": {
+      "cases": 60,
+      "gold": 169,
+      "tp": 169,
+      "fp": 0,
+      "fn": 0,
+      "exact": 60,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "sat-3l-sm-candidate-max": {
+      "cases": 60,
+      "gold": 169,
+      "tp": 169,
+      "fp": 0,
+      "fn": 0,
+      "exact": 60,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    }
+  },
+  "de-synthetic": {
+    "sat-3l-sm": {
+      "cases": 138,
+      "gold": 138,
+      "tp": 135,
+      "fp": 6,
+      "fn": 3,
+      "exact": 131,
+      "precision": 0.9574468085106383,
+      "recall": 0.9782608695652174,
+      "f1": 0.967741935483871
+    },
+    "sat-3l-sm-candidates": {
+      "cases": 138,
+      "gold": 138,
+      "tp": 135,
+      "fp": 2,
+      "fn": 3,
+      "exact": 133,
+      "precision": 0.9854014598540146,
+      "recall": 0.9782608695652174,
+      "f1": 0.9818181818181818
+    },
+    "sat-3l-sm-candidate-max": {
+      "cases": 138,
+      "gold": 138,
+      "tp": 135,
+      "fp": 2,
+      "fn": 3,
+      "exact": 133,
+      "precision": 0.9854014598540146,
+      "recall": 0.9782608695652174,
+      "f1": 0.9818181818181818
+    }
+  },
+  "en-all": {
+    "sat-3l-sm": {
+      "cases": 72,
+      "gold": 116,
+      "tp": 107,
+      "fp": 3,
+      "fn": 9,
+      "exact": 62,
+      "precision": 0.9727272727272728,
+      "recall": 0.9224137931034483,
+      "f1": 0.9469026548672567
+    },
+    "sat-3l-sm-candidates": {
+      "cases": 72,
+      "gold": 116,
+      "tp": 107,
+      "fp": 0,
+      "fn": 9,
+      "exact": 63,
+      "precision": 1.0,
+      "recall": 0.9224137931034483,
+      "f1": 0.9596412556053812
+    },
+    "sat-3l-sm-candidate-max": {
+      "cases": 72,
+      "gold": 116,
+      "tp": 107,
+      "fp": 0,
+      "fn": 9,
+      "exact": 63,
+      "precision": 1.0,
+      "recall": 0.9224137931034483,
+      "f1": 0.9596412556053812
+    }
+  },
+  "en-wikipedia": {
+    "sat-3l-sm": {
+      "cases": 24,
+      "gold": 69,
+      "tp": 69,
+      "fp": 1,
+      "fn": 0,
+      "exact": 23,
+      "precision": 0.9857142857142858,
+      "recall": 1.0,
+      "f1": 0.9928057553956835
+    },
+    "sat-3l-sm-candidates": {
+      "cases": 24,
+      "gold": 69,
+      "tp": 69,
+      "fp": 0,
+      "fn": 0,
+      "exact": 24,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "sat-3l-sm-candidate-max": {
+      "cases": 24,
+      "gold": 69,
+      "tp": 69,
+      "fp": 0,
+      "fn": 0,
+      "exact": 24,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    }
+  },
+  "en-synthetic": {
+    "sat-3l-sm": {
+      "cases": 48,
+      "gold": 47,
+      "tp": 38,
+      "fp": 2,
+      "fn": 9,
+      "exact": 39,
+      "precision": 0.95,
+      "recall": 0.8085106382978723,
+      "f1": 0.8735632183908046
+    },
+    "sat-3l-sm-candidates": {
+      "cases": 48,
+      "gold": 47,
+      "tp": 38,
+      "fp": 0,
+      "fn": 9,
+      "exact": 39,
+      "precision": 1.0,
+      "recall": 0.8085106382978723,
+      "f1": 0.8941176470588236
+    },
+    "sat-3l-sm-candidate-max": {
+      "cases": 48,
+      "gold": 47,
+      "tp": 38,
+      "fp": 0,
+      "fn": 9,
+      "exact": 39,
+      "precision": 1.0,
+      "recall": 0.8085106382978723,
+      "f1": 0.8941176470588236
+    }
+  },
+  "de-date": {
+    "sat-3l-sm": {
+      "cases": 19,
+      "gold": 19,
+      "tp": 19,
+      "fp": 0,
+      "fn": 0,
+      "exact": 19,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "sat-3l-sm-candidates": {
+      "cases": 19,
+      "gold": 19,
+      "tp": 19,
+      "fp": 0,
+      "fn": 0,
+      "exact": 19,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "sat-3l-sm-candidate-max": {
+      "cases": 19,
+      "gold": 19,
+      "tp": 19,
+      "fp": 0,
+      "fn": 0,
+      "exact": 19,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    }
+  },
+  "runtime": {
+    "engine": "sat-3l-sm",
+    "load_ms": 1121.810814998753,
+    "corpus_ms_runs": [
+      6946.81647499965,
+      6961.998874001438,
+      7039.904334000312
+    ],
+    "corpus_ms_median": 6961.998874001438,
+    "latency_unit": "passage",
+    "latency_ms_median": 9.227669497704483,
+    "latency_ms_p95": 85.93957595130631,
+    "candidates": 692,
+    "passages": 270,
+    "text_chars": 58077,
+    "peak_rss_kib": 1149692,
+    "model_bytes": 436853872,
+    "model_files": {
+      "sat/model_optimized.onnx": {
+        "bytes": 427756189,
+        "sha256": "8573277b4dbea9c5fb1b4cfd8c21e5aa628069ac8258d1342ba664e1b64ada6d"
+      },
+      "sat/config.json": {
+        "bytes": 965,
+        "sha256": "d61498bc239f773126ee794446cdcad88822967e0b02ae7bd070f725c98be791"
+      },
+      "xlmr/tokenizer.json": {
+        "bytes": 9096718,
+        "sha256": "a898ea75433890f6610f4e470b8ebeb0c21dce5c8dd61f892eb09eb5919d2e2c"
+      }
+    },
+    "threads": 1,
+    "ort": "1.27.0",
+    "onnx_inputs": [
+      [
+        "input_ids",
+        [
+          "batch",
+          "sequence"
+        ],
+        "tensor(int64)"
+      ],
+      [
+        "attention_mask",
+        [
+          "batch",
+          "sequence"
+        ],
+        "tensor(float16)"
+      ]
+    ],
+    "onnx_outputs": [
+      [
+        "logits",
+        [
+          "batch",
+          "sequence",
+          1
+        ],
+        "tensor(float16)"
+      ]
+    ],
+    "threshold": 0.25,
+    "native_stride_tokens": 256,
+    "native_block_tokens": 512
+  }
+}

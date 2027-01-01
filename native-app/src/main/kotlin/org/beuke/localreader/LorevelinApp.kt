@@ -19,6 +19,7 @@ data class PlaybackSnapshot(
     val playing: Boolean = false,
     val loading: Boolean = false,
     val message: String = "Ready",
+    val segmentation: ReaderSegmentation = ReaderSegmentation.ICU,
 )
 
 /** Composition root for long-lived native services and observable application state. */
@@ -45,6 +46,14 @@ class LorevelinApp : Application() {
     val playback = playbackMutable.asStateFlow()
     private val preferencesMutable = MutableStateFlow(PlaybackPreferences())
     val playbackPreferences = preferencesMutable.asStateFlow()
+    private val segmentationMutable by lazy { MutableStateFlow(SegmentationPreferences.get(this)) }
+    val readerSegmentation by lazy { segmentationMutable.asStateFlow() }
+
+    /** New reader sessions adopt this setting; an already playing plan remains stable. */
+    internal fun setReaderSegmentation(mode: ReaderSegmentation) {
+        SegmentationPreferences.set(this, mode)
+        segmentationMutable.value = mode
+    }
 
     /** Publish the playback service's rate and current sleep countdown. */
     internal fun updatePlaybackPreferences(value: PlaybackPreferences) {
@@ -94,6 +103,7 @@ class LorevelinApp : Application() {
     /** Playback/export can be active even in a gap between native calls. Keep that session warm. */
     private fun reclaimIdleVoice() {
         if (!synthesisDelegate.isInitialized()) return
+        synthesis.releaseSentenceMemory()
         val playing = playback.value
         val exporting = exportDelegate.isInitialized() &&
             export.state.value.let { it is ExportState.Running || it is ExportState.Saving }

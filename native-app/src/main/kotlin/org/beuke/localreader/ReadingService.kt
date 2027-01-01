@@ -261,6 +261,7 @@ class ReadingService : MediaSessionService() {
                 player.isPlaying,
                 loading ?: (player.playbackState == Player.STATE_BUFFERING),
                 status,
+                a.plan.mode,
             )
         graph.updatePlayback(snapshot)
     }
@@ -294,11 +295,12 @@ class ReadingService : MediaSessionService() {
 
     /** Pin a bounded resume clip on IO without failing playback if the cache cannot be written. */
     private suspend fun pinClip(a: Active, chunk: PlaybackChunk) {
+        if (!chunk.cacheable) return
         try {
             withContext(Dispatchers.IO) {
                 graph.clips.pin(
                     a.article.id, a.voice,
-                    ResumeSpeech(a.plan.segments[chunk.index].text, a.pacing, a.plan.pauseAfter(chunk.index)),
+                    resumeSpeech(a.plan, chunk.index, a.pacing),
                     chunk,
                 )
             }
@@ -334,6 +336,7 @@ class ReadingService : MediaSessionService() {
     ): Pair<MediaItem, PlaybackChunk> {
         val file = File.createTempFile("g${a.generation}-s${index}-", ".wav", audioDir)
         try {
+            var cacheable = true
             val duration =
                 withContext(Dispatchers.IO) {
                     val cached =
@@ -342,20 +345,18 @@ class ReadingService : MediaSessionService() {
                                 a.article.id,
                                 a.voice,
                                 index,
-                                ResumeSpeech(a.plan.segments[index].text, a.pacing, a.plan.pauseAfter(index)),
+                                resumeSpeech(a.plan, index, a.pacing),
                                 file,
                             )
                         else null
                     if (cached != null) cached
                     else
                         WavWriter(file, MAX_CLIP_PCM_BYTES).use { writer ->
-                            graph.synthesis.synthesize(
-                                a.plan.segments[index].text, a.voice, writer, a.plan.pauseAfter(index), a.pacing,
-                            )
+                            cacheable = renderReaderAudio(graph.synthesis, a.plan, index, a.voice, writer, a.pacing)
                             writer.durationMs.also { require(it > 0) { "Empty synthesized audio" } }
                         }
                 }
-            val chunk = PlaybackChunk(index, file, duration)
+            val chunk = PlaybackChunk(index, file, duration, cacheable)
             val item =
                 MediaItem.Builder()
                     .setMediaId("${a.generation}:$index")
@@ -413,11 +414,12 @@ class ReadingService : MediaSessionService() {
             "Finish or cancel document import first"
         }
         graph.library.initialize()
+        val mode = active?.takeIf { it.article.id == id }?.plan?.mode ?: graph.readerSegmentation.value
         reset()
         val article =
             graph.library.state.value.articles.firstOrNull { it.id == id }
                 ?: error("Article not found")
-        val plan = documentPlan(graph.library, article, cacheDir)
+        val plan = documentPlan(graph.library, article, cacheDir, mode)
         if (plan.segments.isEmpty()) {
             plan.close()
             error("No readable segments")
@@ -435,6 +437,7 @@ class ReadingService : MediaSessionService() {
                 false,
                 true,
                 "Preparing offline voice…",
+                plan.mode,
             )
         graph.updatePlayback(snapshot)
         graph.library.checkpoint(id, snapshot.progress, false, voice.id)

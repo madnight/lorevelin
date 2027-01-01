@@ -152,6 +152,8 @@ class ReadingPlan private constructor(
     val segments: List<Segment>,
     private val offsets: LongArray,
     internal val chapters: List<PlanChapter> = emptyList(),
+    val mode: ReaderSegmentation = ReaderSegmentation.ICU,
+    internal val language: VoiceLanguage = VoiceLanguage.ENGLISH,
 ) : Closeable {
     /** Release the optional temporary disk-backed text index. */
     override fun close() { (segments as? Closeable)?.close() }
@@ -159,6 +161,9 @@ class ReadingPlan private constructor(
 
     val totalCharacters
         get() = offsets.last()
+
+    /** The canonical ICU weight, not the coalesced block text length. */
+    internal fun characters(index: Int): Int = (offsets[index + 1] - offsets[index]).toInt()
 
     /**
      * Converts a segment position to persisted document progress in constant time; empty plans
@@ -207,7 +212,9 @@ class ReadingPlan private constructor(
          *
          * @throws IllegalArgumentException if [text] exceeds [MAX_TEXT].
          */
-        fun create(text: String, language: VoiceLanguage): ReadingPlan {
+        fun create(
+            text: String, language: VoiceLanguage, mode: ReaderSegmentation = ReaderSegmentation.ICU,
+        ): ReadingPlan {
             require(text.length <= MAX_TEXT) { "Document exceeds the text limit" }
             val result = mutableListOf<Segment>()
             val iterator = BreakIterator.getSentenceInstance(Locale.forLanguageTag(language.tag))
@@ -219,9 +226,18 @@ class ReadingPlan private constructor(
                     }
                 }
             }
+            if (mode == ReaderSegmentation.SAT) return neuralPlan(result, language)
             val offsets = LongArray(result.size + 1)
             result.forEachIndexed { index, segment -> offsets[index + 1] = offsets[index] + segment.text.length }
-            return ReadingPlan(result.toList(), offsets)
+            return ReadingPlan(result.toList(), offsets, language = language)
+        }
+
+        /** Keep exact canonical progress weights while grouping old chunks for bounded neural analysis. */
+        private fun neuralPlan(segments: List<Segment>, language: VoiceLanguage): ReadingPlan {
+            val blocks = readerBlocks(segments)
+            val offsets = LongArray(blocks.size + 1)
+            blocks.forEachIndexed { index, block -> offsets[index + 1] = offsets[index] + block.characters }
+            return ReadingPlan(blocks.map { it.segment }, offsets, mode = ReaderSegmentation.SAT, language = language)
         }
 
         /** Create a plan with precomputed offsets, avoiding eager loading of disk-backed text. */
@@ -229,10 +245,12 @@ class ReadingPlan private constructor(
             segments: DiskSegments,
             records: List<SegmentRecord>,
             chapters: List<PlanChapter>,
+            mode: ReaderSegmentation = ReaderSegmentation.ICU,
+            language: VoiceLanguage = VoiceLanguage.ENGLISH,
         ): ReadingPlan {
             val offsets = LongArray(records.size + 1)
             records.forEachIndexed { index, record -> offsets[index + 1] = offsets[index] + record.chars }
-            return ReadingPlan(segments, offsets, chapters.toList())
+            return ReadingPlan(segments, offsets, chapters.toList(), mode, language)
         }
     }
 }
