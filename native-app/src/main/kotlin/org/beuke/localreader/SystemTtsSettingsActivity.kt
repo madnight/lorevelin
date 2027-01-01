@@ -8,8 +8,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -22,6 +25,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.unit.dp
 
@@ -34,13 +39,23 @@ class SystemTtsSettingsActivity : ComponentActivity() {
             LorevelinTheme(isSystemInDarkTheme()) {
                 val preview = rememberVoicePreview()
                 val previewState by preview.state.collectAsStateWithLifecycle()
-                Column(Modifier.fillMaxSize().padding(20.dp)) {
-                    Text("Lorevelin system voices", style = MaterialTheme.typography.headlineSmall)
-                    Text("Choose the default voice for each language. All voices work offline.")
+                var preferred by remember {
+                    mutableStateOf(ReaderVoicePreferences.preferredLanguages(this@SystemTtsSettingsActivity))
+                }
+                Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(20.dp)) {
+                    Text("Voice settings", style = MaterialTheme.typography.headlineSmall)
+                    Text("Choose default voices for new articles and Android system text-to-speech. " +
+                        "Existing articles keep their voices.")
+                    Text("Check the languages you want in the reader voice menu. All languages remain available.")
                     PausePacingSelector()
                     VoiceSampleError(previewState)
                     LazyColumn(Modifier.weight(1f).testTag("SystemVoiceList")) {
-                        items(VoiceLanguage.entries) { language -> VoicePreference(language, preview, previewState) }
+                        items(VoiceLanguage.entries) { language ->
+                            VoicePreference(language, preview, previewState, language in preferred) { checked ->
+                                preferred = if (checked) preferred + language else preferred - language
+                                ReaderVoicePreferences.setPreferredLanguages(this@SystemTtsSettingsActivity, preferred)
+                            }
+                        }
                     }
                     TextButton(onClick = ::finish) { Text("Done") }
                 }
@@ -51,15 +66,30 @@ class SystemTtsSettingsActivity : ComponentActivity() {
 
 /** Cycle the default speaker through a visible list without changing individual article voices. */
 @Composable
-private fun VoicePreference(language: VoiceLanguage, preview: VoicePreviewController, state: VoicePreviewState) {
+private fun VoicePreference(
+    language: VoiceLanguage,
+    preview: VoicePreviewController,
+    state: VoicePreviewState,
+    preferred: Boolean,
+    onPreferred: (Boolean) -> Unit,
+) {
     val context = LocalContext.current
     var voice by remember { mutableStateOf(SystemTtsVoices.default(context, language)) }
     var expanded by remember { mutableStateOf(false) }
-    TextButton(onClick = {
-        preview.stop()
-        expanded = !expanded
-    }) {
-        Text("${language.title}: ${voice.name}")
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        TextButton(onClick = {
+            preview.stop()
+            expanded = !expanded
+        }, modifier = Modifier.weight(1f)) {
+            Text("${language.title}: ${voice.name}")
+        }
+        Checkbox(
+            checked = preferred,
+            onCheckedChange = onPreferred,
+            modifier = Modifier.testTag("PreferredLanguage:${language.tag}").semantics {
+                contentDescription = "Show ${language.title} in reader voice menu"
+            },
+        )
     }
     if (expanded) {
         language.voices.forEach { name ->

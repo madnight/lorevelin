@@ -332,6 +332,9 @@ class ReaderActivity : ComponentActivity() {
                             }
                         },
                         onAdd = { addMode = "choose" },
+                        onVoiceSettings = {
+                            context.startActivity(Intent(context, SystemTtsSettingsActivity::class.java))
+                        },
                     )
                 } else {
                     val isCurrent = playback.articleId == currentArticle.id

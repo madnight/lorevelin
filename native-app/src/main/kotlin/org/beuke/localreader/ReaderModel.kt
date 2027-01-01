@@ -97,6 +97,16 @@ enum class VoiceLanguage(
     }
 }
 
+/** Keep the detected and currently selected languages available even when not preferred. */
+internal fun readerVoiceLanguages(
+    detected: VoiceLanguage,
+    current: VoiceLanguage,
+    preferred: Set<VoiceLanguage>,
+    showAll: Boolean,
+): List<VoiceLanguage> = (listOf(detected, current) + VoiceLanguage.entries.filter {
+    showAll || it in preferred
+}).distinct()
+
 /** A speaker known to the selected model; lookup is case insensitive. */
 data class Voice(val language: VoiceLanguage, val name: String) {
     init {

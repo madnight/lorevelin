@@ -147,6 +147,7 @@ internal fun ColumnScope.LibraryPanel(
     onToggle: () -> Unit,
     onBatterySettings: () -> Unit,
     onAdd: () -> Unit,
+    onVoiceSettings: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     val playbackSettings by LocalContext.current.graph.playbackPreferences.collectAsStateWithLifecycle()
@@ -156,7 +157,7 @@ internal fun ColumnScope.LibraryPanel(
         contentPadding = PaddingValues(top = 18.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item { LibraryHeading(lib.articles.size) }
+        item { LibraryHeading(lib.articles.size, onVoiceSettings) }
         item { LibraryFilters(filter, onFilter) }
         if (!lib.ready && startupError == null) item { CircularProgressIndicator() }
         else if (lib.ready && lib.articles.isEmpty())
@@ -200,19 +201,24 @@ internal fun ColumnScope.LibraryPanel(
 
 /** Display the number of stored articles independently of the current filter. */
 @Composable
-private fun LibraryHeading(count: Int) {
+private fun LibraryHeading(count: Int, onVoiceSettings: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Row(
         Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Text("Your library", style = MaterialTheme.typography.headlineSmall)
-        Text(
-            "${count} ${if(count==1)"article" else "articles"}",
-            color = colors.onSurfaceVariant,
-            style = MaterialTheme.typography.bodySmall,
-        )
+        Column(Modifier.weight(1f)) {
+            Text("Your library", style = MaterialTheme.typography.headlineSmall)
+            Text(
+                "${count} ${if(count==1)"article" else "articles"}",
+                color = colors.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        TextButton(onClick = onVoiceSettings, modifier = Modifier.testTag("VoiceSettings")) {
+            Text("Settings")
+        }
     }
 }
 
@@ -576,14 +582,19 @@ internal fun VoiceSelector(
 ) {
     val preview = rememberVoicePreview()
     val previewState by preview.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val current = Voice.resolve(article.voice, article.language)
+    var showAll by remember(expanded) { mutableStateOf(false) }
+    val languages = readerVoiceLanguages(
+        article.language, current.language, ReaderVoicePreferences.preferredLanguages(context), showAll,
+    )
     Box {
         OutlinedButton(
             onClick = { onExpanded(true) },
             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
         ) {
-            val voice = Voice.resolve(article.voice, article.language)
             Text(
-                "${voice.name} · ${voice.language.title}",
+                "${current.name} · ${current.language.title}",
                 style = MaterialTheme.typography.labelLarge,
             )
         }
@@ -592,7 +603,10 @@ internal fun VoiceSelector(
             onExpanded(false)
         }) {
             VoiceSampleError(previewState)
-            VoiceLanguage.entries.forEach { lang ->
+            if (languages.size < VoiceLanguage.entries.size) {
+                DropdownMenuItem(text = { Text("Show all languages") }, onClick = { showAll = true })
+            }
+            languages.forEach { lang ->
                 lang.voices.forEach { name ->
                     val voice = Voice(lang, name)
                     Row(Modifier.widthIn(max = 320.dp).padding(horizontal = 8.dp),

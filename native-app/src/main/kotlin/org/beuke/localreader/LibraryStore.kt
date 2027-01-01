@@ -57,6 +57,7 @@ class LibraryStore(
     private val io: CoroutineDispatcher = Dispatchers.IO,
     private val resumeClips: ResumeClipStore? = null,
 ) {
+    private val voiceContext = context.applicationContext
     private val dir = File(context.filesDir, "library-v2")
     private val index = AtomicFile(File(dir, "index.json"))
     private val legacy = AtomicFile(File(context.filesDir, "library.json"))
@@ -261,6 +262,7 @@ class LibraryStore(
                         data.language,
                         data.url,
                         data.estimatedDuration ?: estimatedSeconds(data.text, data.language),
+                        voice = SystemTtsVoices.default(voiceContext, data.language).id,
                         sections = data.sections,
                     )
                 val body = AtomicFile(bodyFile(article.id))

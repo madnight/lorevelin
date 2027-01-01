@@ -52,7 +52,7 @@ internal object SystemTtsVoices {
         language.voices.firstOrNull { language.voice(it) == id }?.let { Voice(language, it) }
     }
 
-    /** Read the user's per-language system default while preserving explicit client selections. */
+    /** Read the user's shared per-language default while preserving explicit client selections. */
     fun default(context: Context, language: VoiceLanguage): Voice {
         val preferred = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
             .getString(language.tag, null)
