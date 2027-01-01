@@ -3,10 +3,10 @@
 Run from the repository root:
 
 ```bash
-python3 scripts/sbd-benchmark/run.py
+python3 bench/sentence-segmentation/run.py
 ```
 
-Requirements: Python 3, Java 21 (Java 17 may also work), network access on the first run to fetch the checksum-pinned Maven artifacts. Subsequent runs with the same cache do not fetch dependencies or Wikipedia. Override `--cache` and `--out` if desired. The manual GitHub Actions workflow runs the same suite.
+Requirements: Python 3, Java 21 (Java 17 may also work), network access on the first run to fetch the checksum-pinned Maven artifacts. Subsequent runs with the same cache do not fetch dependencies or Wikipedia. Override `--cache` and `--out` if desired. The manual [GitHub Actions workflow](https://github.com/madnight/lorevelin/actions/workflows/sentence-segmentation-benchmark.yml) runs the same suite only when explicitly dispatched. Normal Android builds, unit tests and CI do not invoke this benchmark.
 
 The benchmark does not add any dependency to the Android application. It compiles the *existing production Kotlin sentence filter* and its model types against a thin adapter around ICU4J 75.1. Google's [Android internationalization table](https://developer.android.com/guide/topics/resources/internationalization) lists ICU 75.1 for Android 15 (API 35). The host library is the same upstream version, but this is not execution in Android ART or a physical-device speed/memory test. OpenNLP 2.5.14 loads the official German GSD and English EWT 1.3.0 models, trained with OpenNLP 2.5.4. No model is downloaded at runtime by the benchmark itself.
 

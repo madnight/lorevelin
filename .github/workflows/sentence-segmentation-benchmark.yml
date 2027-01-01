@@ -12,12 +12,13 @@ jobs:
         with:
           persist-credentials: false
       - name: Compare ICU and OpenNLP
+        shell: bash
         run: |
           if [[ -x "${JAVA_HOME_21_X64:-}/bin/java" ]]; then
             export PATH="$JAVA_HOME_21_X64/bin:$PATH"
           fi
-          python3 -m unittest discover -s scripts/sbd-benchmark -p test_metrics.py
-          python3 scripts/sbd-benchmark/run.py | tee sbd-benchmark-summary.txt
+          python3 -m unittest discover -s bench/sentence-segmentation -p test_metrics.py
+          python3 bench/sentence-segmentation/run.py | tee sbd-benchmark-summary.txt
       - name: Upload benchmark results
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()

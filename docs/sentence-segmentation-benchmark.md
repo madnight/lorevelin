@@ -4,7 +4,7 @@ Compared ICU4J 75.1 (the upstream ICU version used on Android 15/API 35), Apache
 
 ## Corpus
 
-270 manually labeled passages, 693 sentences and 423 interior sentence boundaries; 186 synthetic stress cases and 84 cleaned Wikipedia paragraphs from 28 articles. German Wikipedia contributed 60 paragraphs from 20 articles, with 169 interior boundaries; English Wikipedia contributed 24 paragraphs from 8 articles, with 69 boundaries. The [suite README](../scripts/sbd-benchmark/README.md) describes selection, labeling, revision attribution, licensing, and reproduction.
+270 manually labeled passages, 693 sentences and 423 interior sentence boundaries; 186 synthetic stress cases and 84 cleaned Wikipedia paragraphs from 28 articles. German Wikipedia contributed 60 paragraphs from 20 articles, with 169 interior boundaries; English Wikipedia contributed 24 paragraphs from 8 articles, with 69 boundaries. The [suite README](../bench/sentence-segmentation/README.md) describes selection, labeling, revision attribution, licensing, and reproduction.
 
 ## German Wikipedia results
 
@@ -52,4 +52,4 @@ Keep the existing ICU + rules implementation as the default. Consider OpenNLP + 
 
 ## Reproduce
 
-Run `python3 scripts/sbd-benchmark/run.py` from the repository root, or dispatch the Sentence segmentation benchmark workflow in GitHub Actions. [Frozen measured results](../scripts/sbd-benchmark/results/2027-01-01/) include metrics, per-case predictions, errors and host timings.
+Run `python3 bench/sentence-segmentation/run.py` from the repository root, or dispatch the Sentence segmentation benchmark workflow in GitHub Actions. [Frozen measured results](benchmarks/sentence-segmentation/2027-01-01/) include metrics, per-case predictions, errors and host timings.
