@@ -1,0 +1,8 @@
+# SHA-256	Maven path
+543e43a91d1499e331c711a756f833d6fb8cc019f9c9913c0bdf4d53009932d5	com/ibm/icu/icu4j/75.1/icu4j-75.1.jar
+3d61d6a4746d2813718fd38a1a555fe51f3332f6357eeebc207e6541493bf792	org/apache/opennlp/opennlp-tools/2.5.14/opennlp-tools-2.5.14.jar
+c945c56c1a0640fa4f0d13d1ee4dadf5191cf2b16ec58d4532817fe7d83742b7	org/apache/opennlp/opennlp-models-sentdetect-de/1.3.0/opennlp-models-sentdetect-de-1.3.0.jar
+df415d97fc05b67e60c153fd401d6e9241d59674318a13a71453bc10d7824aa6	org/apache/opennlp/opennlp-models-sentdetect-en/1.3.0/opennlp-models-sentdetect-en-1.3.0.jar
+7b751d952061954d5abfed7181c1f645d336091b679891591d63329c622eb832	org/slf4j/slf4j-api/2.0.17/slf4j-api-2.0.17.jar
+3716f83649ec66161a2edefd4f49df34d1dd1c51cdcf941996c6987260f0a829	org/slf4j/slf4j-nop/2.0.17/slf4j-nop-2.0.17.jar
+3afe89a11120303c73c9bdda3d8fe558dd9070a6937d27819ddc04b275381245	io/gitlab/arturbosch/detekt/detekt-cli/1.23.8/detekt-cli-1.23.8-all.jar

@@ -77,6 +77,8 @@ tests for actual Nano PCM, import/OCR, storage migration, Compose UI, media cont
 The system TTS engine prioritizes interactive platform requests at native part boundaries,
 without loading a second resident model, and reports original UTF-16 text ranges to clients. System speech-rate and pitch requests are independent; Media3 Sonic processes non-neutral pitch in bounded PCM buffers.
 The [real-document regression suite](docs/document-test-fixtures.md) exercises three EPUBs and three PDFs (including full Moby-Dick editions and a versioned arXiv paper) in regular Android CI.
+
+The [sentence segmentation benchmark](docs/sentence-segmentation-benchmark.md) compares ICU, OpenNLP, and Lorevelin’s existing rules on manually labeled German and English Wikipedia text and punctuation stress cases. It can be run on demand in GitHub Actions.
 CI also exercises local voice previews, favorites persistence, pause pacing, pitch and model reactivation. It records idle/released/reactivated PSS and first-PCM latency. A 10-minute idle soak can be requested with workflow dispatch or a pull request title containing [idle-soak]. Select 60 minutes in workflow dispatch for a longer manual soak. Physical Bluetooth output and OEM battery policies remain target-device checks.
 The [pre-migration source and CI](https://github.com/madnight/lorevelin/tree/a25b71e52e10167a31d3f94c0329330354a581fd)
 remain available in Git history.

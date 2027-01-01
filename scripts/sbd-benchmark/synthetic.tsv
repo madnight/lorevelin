@@ -1,0 +1,187 @@
+# language	category	gold sentences separated by |||
+de	date	Am 6. Dezember kommt der Nikolaus.|||Am nächsten Tag beginnt die Schule.
+de	date	Der 3. Oktober ist ein Feiertag.|||Viele Geschäfte bleiben geschlossen.
+de	date	Sie wurde am 17. Juli 1954 geboren.|||Später zog sie nach Berlin.
+de	date	Am 29. Februar 2024 schneite es.|||Dann kam der Frühling.
+de	date	Vom 6. bis 8. Dezember findet die Tagung statt.|||Am Montag fahren wir zurück.
+de	date	Der Kurs dauert vom 6.–8. Dezember.|||Er ist ausgebucht.
+de	date	Am 6. und 7. Dezember lesen wir.|||Danach machen wir Pause.
+de	date	Am 06.12.2026 beginnt die Veranstaltung.|||Bitte komm pünktlich.
+de	date	Am 06. 12. 2026 trafen wir uns.|||Später fuhren wir heim.
+de	date	Der Termin ist der 1.1.2027.|||Er steht im Kalender.
+de	date	Der 20. Jan. ist ein Mittwoch.|||Das Büro öffnet um neun.
+de	date	Am 4. Sept. 2025 begann die Schule.|||Die Klasse war groß.
+de	date	Am 12. März 2020 wurde die Sitzung abgesagt.|||Ein neuer Termin folgte.
+de	date	Am 1. Jänner wird gefeiert.|||Danach ist Ruhe.
+de	date	Die Anmeldung endet am 31.12.2026.|||Danach ist sie geschlossen.
+de	date	Wir sehen uns am 15.08.24.|||Bitte bring das Buch mit.
+de	date	Der 6. Dezember war kälter als der 7. Dezember.|||Am achten Tag schneite es.
+de	date	Am 9. November 1989 fiel die Mauer.|||Die Stadt veränderte sich.
+de	date	Die Sitzung ist am 06. Dezember.|||Sie beginnt um zehn.
+de	ordinal	Das 2. Kapitel beschreibt den Versuch.|||Das nächste Kapitel enthält Ergebnisse.
+de	ordinal	Der 21. Sieger erhielt eine Urkunde.|||Die anderen wurden ebenfalls geehrt.
+de	ordinal	Im 19. Jahrhundert änderte sich vieles.|||Das war bemerkenswert.
+de	ordinal	Der 1. Weltkrieg begann 1914.|||Der zweite endete 1945.
+de	ordinal	Er kam als 3. ins Ziel.|||Seine Schwester wurde Zweite.
+de	ordinal	Im 2. Stock liegt das Büro.|||Der Aufzug ist kaputt.
+de	ordinal	Sie belegte den 4. Platz.|||Das war ihr bestes Ergebnis.
+de	ordinal	Die 99. Ausgabe erschien gestern.|||Die nächste folgt im März.
+de	ordinal	Der 1. FC gewann das Spiel.|||Die Fans jubelten.
+de	ordinal	Er lebt im 21. Jahrhundert.|||Das ist offensichtlich.
+de	ordinal	Die 3. Bundesliga spielt heute.|||Morgen ist frei.
+de	ordinal	Der 5. Abschnitt enthält die Zahlen.|||Bitte lesen Sie weiter.
+de	ordinal	Die 2. Auflage erschien 2026.|||Sie enthält neue Kapitel.
+de	ordinal	Der 100. Geburtstag wurde gefeiert.|||Die Gäste blieben lange.
+de	legal	Nach § 6 Abs. 2 gilt diese Regel.|||Ausnahmen sind möglich.
+de	legal	Art. 5 GG schützt die Meinungsfreiheit.|||Der Absatz ist wichtig.
+de	legal	Die Regel steht in Kap. 4 und S. 12.|||Lies auch den Anhang.
+de	legal	Gemäß § 1 Abs. 1 Satz 2 ist dies zulässig.|||Das Verfahren beginnt morgen.
+de	abbreviation	Dr. Müller hält einen Vortrag.|||Die Zuhörer warten.
+de	abbreviation	Prof. Dr. Meier arbeitet in Bremen.|||Morgen reist er ab.
+de	abbreviation	Sie studiert z. B. Mathematik.|||Physik interessiert sie auch.
+de	abbreviation	Das gilt d. h. nur unter Bedingungen.|||Später wird es erklärt.
+de	abbreviation	Die Liste enthält u. a. Bücher und Hefte.|||Alles ist neu.
+de	abbreviation	Die Sitzung dauert ca. 30 Minuten.|||Danach gibt es Kaffee.
+de	abbreviation	Siehe Abb. 3 und Nr. 12.|||Die Übersicht folgt.
+de	abbreviation	Das Ergebnis ist ggf. zu korrigieren.|||Bitte kontrollieren Sie es.
+de	abbreviation	Das gilt z.B. für Berlin.|||Bremen ist anders.
+de	abbreviation	Das ist inkl. MwSt. erhältlich.|||Der Versand kostet extra.
+de	abbreviation	Er wohnt in der Hauptstr. 15.|||Das Haus ist alt.
+de	abbreviation	Die Prüfung findet vsl. im Mai statt.|||Der Termin ist vorläufig.
+de	abbreviation	Die Mitglieder kommen aus den USA, Kanada usw.|||Viele sprechen Englisch.
+de	abbreviation	Wir haben Äpfel, Birnen etc.|||Der Rest ist Gemüse.
+de	abbreviation	Sie heißt Frau Dr. Sommer.|||Herr Klein kennt sie.
+de	abbreviation	Das ist die GmbH & Co. KG.|||Das Unternehmen wächst.
+de	abbreviation	Der Verein e. V. besteht seit 1990.|||Er hat viele Mitglieder.
+de	abbreviation	Vgl. hierzu die Literatur.|||Die Quellen stehen unten.
+de	abbreviation	Die Abk. steht im Glossar.|||Dort findet man die Bedeutung.
+de	abbreviation	Die Abfahrt ist gegen 8 Uhr bzw. 9 Uhr.|||Der Fahrplan ist flexibel.
+de	initial	J. R. R. Tolkien schrieb Romane.|||Viele wurden verfilmt.
+de	initial	Franklin D. Roosevelt war Präsident.|||Er lebte in den USA.
+de	initial	H. G. Wells veröffentlichte Romane.|||Sie waren erfolgreich.
+de	initial	W. A. Mozart komponierte Musik.|||Viele Werke sind bekannt.
+de	initial	A. B. Müller schrieb einen Brief.|||Er verschickte ihn morgen.
+de	initial	Dr. A. Müller beantwortet die Frage.|||Sein Kollege hilft.
+de	initial	Wir trafen R. Schneider in Berlin.|||Er kam aus Bremen.
+de	initial	Der Text nennt J. K. Rowling.|||Der Titel folgt.
+de	initial	Wir wählen Plan A.|||Danach beginnen wir.
+de	number	Die Stadt hat 580.000 Einwohner.|||Sie wächst langsam.
+de	number	Der Messwert beträgt 12,5.|||Der nächste Wert ist kleiner.
+de	number	Die Zahl lautet 1.234.567.|||Sie steht auch im Bericht.
+de	number	Das Buch kostet 25,50 €.|||Der Versand ist kostenlos.
+de	number	Die Temperatur beträgt −3,5 °C.|||Es ist kalt.
+de	number	Die Uhr zeigt 10:30 Uhr.|||Der Zug fährt gleich.
+de	number	Das Ergebnis lautet 3:2.|||Die Mannschaft gewann.
+de	number	Wir verwenden Version 1.2.34.|||Die nächste Version folgt.
+de	number	Das Verhältnis ist 1:10.|||Das entspricht einem Zehntel.
+de	number	Die Länge wächst um 2,5 %.|||Der Wert wurde gemessen.
+de	number	Die Nummer ist 0421 123456.|||Ruf bitte an.
+de	number	Wir zählen 6.|||Danach zählen wir weiter.
+de	number	Es waren 15.|||Der Rest fehlt.
+de	number	Das war 2026.|||Heute ist es anders.
+de	number	Ich kaufe das iPhone 15.|||Am Montag kommt es.
+de	number	Die Antwort ist 42.|||Sie ist eindeutig.
+de	number	Der Punkt steht nach 6.|||Danach folgt ein neuer Satz.
+de	number	Die Zahl ist 6.|||Dezember ist ein Monat.
+de	number	Es waren genau 2.|||Kapitel drei folgt jetzt.
+de	url	Die Adresse lautet https://example.org/a.|||Dort steht mehr.
+de	url	Öffne www.example.de.|||Dort ist die Anleitung.
+de	url	Sende eine Mail an anna.mueller@example.org.|||Sie antwortet später.
+de	url	Das Paket heißt org.example.app.|||Es ist installiert.
+de	url	Die IP lautet 192.168.0.1.|||Der Server läuft.
+de	url	Die Datei heißt dokument.pdf.|||Öffne sie bitte.
+de	quote	„Guten Morgen!“|||Sie setzte sich.
+de	quote	„Kommst du morgen?“|||Er antwortete nicht.
+de	quote	Er fragte: „Kommst du?“|||Sie nickte.
+de	quote	„Kommst du?“, fragte er.|||Sie antwortete sofort.
+de	quote	„Ich bin hier“, sagte sie.|||Dann ging sie.
+de	quote	Wir lasen „Ende gut, alles gut“.|||Danach legten wir das Buch weg.
+de	quote	Sie rief: „Los!“|||Alle rannten.
+de	quote	« Bonjour ! »|||Dann lachten sie.
+de	quote	Er sagte (wie schon zuvor): „Nein.“|||Danach schwieg er.
+de	paren	Wir gingen nach Hause (es regnete).|||Dort warteten wir.
+de	paren	Er dachte nach (wirklich?).|||Dann sprach er weiter.
+de	paren	Das Ergebnis (Nr. 2) stimmt.|||Die Tabelle folgt.
+de	ellipsis	Ich weiß nicht … ob das stimmt.|||Wir prüfen es.
+de	ellipsis	Sie wartete... und wartete.|||Dann kam der Bus.
+de	ellipsis	Er schwieg. …|||Dann ging er fort.
+de	terminal	Geht das?|||Ja, natürlich!
+de	terminal	Das ist wahr!|||Morgen prüfen wir es erneut.
+de	terminal	Die Sitzung endet.|||morgen geht es weiter.
+de	terminal	Das ist ein einzelner Satz.
+de	terminal	Wie geht es dir?|||Mir geht es gut.|||Danke!
+de	terminal	Die Tür ist offen; das Fenster geschlossen: alles ist bereit.|||Wir gehen.
+de	terminal	Was?!|||Das ist überraschend.
+de	terminal	🎉 Das Fest beginnt.|||🙂 Wir freuen uns.
+en	date	On Dec. 6, 2026, the meeting began.|||It ended at noon.
+en	date	On Jan. 1, 2027, the shop closed.|||It reopened later.
+en	date	The date is 12/06/2026.|||Please confirm it.
+en	date	He was born on 6 December 1954.|||He grew up in London.
+en	abbreviation	Dr. Smith arrived early.|||The class began.
+en	abbreviation	Mr. Jones lives nearby.|||He visits often.
+en	abbreviation	Prof. Smith wrote the paper.|||It was published later.
+en	abbreviation	We studied e.g. physics and math.|||We liked both.
+en	abbreviation	It is i.e. a simple case.|||The next is harder.
+en	abbreviation	See Fig. 2 in the report.|||The caption explains it.
+en	abbreviation	The result is in Eq. 5.|||It is correct.
+en	abbreviation	We bought fruit, bread, etc.|||The store was quiet.
+en	abbreviation	He lives on Main St. near the school.|||The road is closed.
+en	abbreviation	The company is Acme Inc.|||It opened yesterday.
+en	abbreviation	The U.S. Army issued a statement.|||The report followed.
+en	abbreviation	The U.K. government responded.|||It was a short note.
+en	initial	J. R. R. Tolkien wrote novels.|||They were popular.
+en	initial	John F. Kennedy gave a speech.|||The audience listened.
+en	initial	H. G. Wells wrote a book.|||It sold well.
+en	initial	We selected option A.|||The next step begins.
+en	number	The value is 3.14.|||It is an approximation.
+en	number	The balance is $5.25.|||Please pay today.
+en	number	The app is version 1.2.34.|||The update is small.
+en	number	The population is 1,000,000.|||It is growing.
+en	number	The answer was 6.|||Then we continued.
+en	number	It happened in 2026.|||Now things are different.
+en	number	The score was 3:2.|||The team won.
+en	number	We met at 10:30 a.m.|||We had coffee.
+en	number	At 10:30 a.m. we met in town.|||We talked.
+en	number	The temperature is 2.5 °C.|||It is cold.
+en	url	Visit https://example.org/a.|||It has more information.
+en	url	Email first.last@example.org.|||She will respond.
+en	url	The domain is www.example.com.|||Check it later.
+en	url	The server is 192.168.0.1.|||It works.
+en	url	The file is document.pdf.|||Open it.
+en	quote	“Hello!”|||She sat down.
+en	quote	“Are you coming?”|||He nodded.
+en	quote	“Are you coming?” she asked.|||He nodded.
+en	quote	He said, “I am ready.”|||We left.
+en	quote	He asked (really?).|||Then he smiled.
+en	ellipsis	I don't know ... whether it works.|||We can test it.
+en	ellipsis	She stopped... and waited.|||Then she left.
+en	terminal	Are you ready?|||Yes!
+en	terminal	This is one sentence.
+en	terminal	We tried again.|||then we stopped.
+en	terminal	What?!|||I cannot believe it.
+en	terminal	We have a plan; it is simple.|||We can start.
+en	terminal	🙂 Hello world.|||🎉 We are ready!
+de	month-coverage	Am 6. Januar beginnt das Treffen.|||Danach ist frei.
+de	month-coverage	Der 21. Januar steht im Kalender.|||Der Termin ist bestätigt.
+de	month-coverage	Am 6. Februar beginnt das Treffen.|||Danach ist frei.
+de	month-coverage	Der 21. Februar steht im Kalender.|||Der Termin ist bestätigt.
+de	month-coverage	Am 6. März beginnt das Treffen.|||Danach ist frei.
+de	month-coverage	Der 21. März steht im Kalender.|||Der Termin ist bestätigt.
+de	month-coverage	Am 6. April beginnt das Treffen.|||Danach ist frei.
+de	month-coverage	Der 21. April steht im Kalender.|||Der Termin ist bestätigt.
+de	month-coverage	Am 6. Mai beginnt das Treffen.|||Danach ist frei.
+de	month-coverage	Der 21. Mai steht im Kalender.|||Der Termin ist bestätigt.
+de	month-coverage	Am 6. Juni beginnt das Treffen.|||Danach ist frei.
+de	month-coverage	Der 21. Juni steht im Kalender.|||Der Termin ist bestätigt.
+de	month-coverage	Am 6. Juli beginnt das Treffen.|||Danach ist frei.
+de	month-coverage	Der 21. Juli steht im Kalender.|||Der Termin ist bestätigt.
+de	month-coverage	Am 6. August beginnt das Treffen.|||Danach ist frei.
+de	month-coverage	Der 21. August steht im Kalender.|||Der Termin ist bestätigt.
+de	month-coverage	Am 6. September beginnt das Treffen.|||Danach ist frei.
+de	month-coverage	Der 21. September steht im Kalender.|||Der Termin ist bestätigt.
+de	month-coverage	Am 6. Oktober beginnt das Treffen.|||Danach ist frei.
+de	month-coverage	Der 21. Oktober steht im Kalender.|||Der Termin ist bestätigt.
+de	month-coverage	Am 6. November beginnt das Treffen.|||Danach ist frei.
+de	month-coverage	Der 21. November steht im Kalender.|||Der Termin ist bestätigt.
+de	month-coverage	Am 6. Dezember beginnt das Treffen.|||Danach ist frei.
+de	month-coverage	Der 21. Dezember steht im Kalender.|||Der Termin ist bestätigt.
