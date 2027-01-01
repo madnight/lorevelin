@@ -26,6 +26,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -515,7 +516,7 @@ class ReaderActivity : ComponentActivity() {
         else emptySet()
         if (addMode == "wikipedia") {
             WikipediaSearchDialog(
-                initialLanguage = defaultWikipediaLanguage(context.resources.configuration.locales[0], preferred),
+                initialLanguage = defaultWikipediaLanguage(LocalConfiguration.current.locales[0], preferred),
                 preferred = preferred,
                 onDismiss = { addMode = null },
                 onSelect = { url ->
