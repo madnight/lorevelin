@@ -17,3 +17,4 @@ assert len(rows) == len(expected) == 270
 target = ROOT / 'native-app/build/generated/document-test-assets/sat'
 target.mkdir(parents=True, exist_ok=True)
 (target / 'corpus.json').write_text(json.dumps(rows, ensure_ascii=False))
+(target / 'holdout.json').write_text((ROOT / 'bench/sentence-models/holdout.json').read_text())

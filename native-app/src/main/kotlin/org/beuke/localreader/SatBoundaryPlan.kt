@@ -46,7 +46,7 @@ private const val SAT_BLOCK_TOKENS = 510
 private const val SAT_STRIDE_TOKENS = 256
 private const val MAX_CONTEXT_CHARS = ReadingPlan.MAX_SEGMENT_LENGTH * 3 + 2
 private const val MAX_VOCABULARY = 250002
-private val punctuation = Regex("""[.!?…]+(?:[ ]?["“”«»‘’'›‹)\]}])*""")
+private val punctuation = Regex("""[.!?…।॥]+(?:[ ]?["“”«»‘’'›‹)\]}])*""")
 
 /** One block and at most its immediate same-paragraph neighbors; no whole-book neural pass. */
 internal data class SatBlock(val text: String, val before: String, val after: String, val paragraphNext: Boolean) {
@@ -79,9 +79,14 @@ internal fun satCandidates(text: String): Set<Int> = satCandidateRanges(text).ma
 /** ICU fallback uses the same context and project punctuation veto, without changing block indices. */
 private fun fallbackBoundaries(text: String, language: VoiceLanguage): Set<Int> = buildSet {
     val cursor = BreakIterator.getSentenceInstance(Locale.forLanguageTag(language.tag))
+    val punctuationRuns = satCandidateRanges(text).toList()
     var start = 0
     forEachSentence(text, cursor, language) { sentence ->
-        add(start + sentence.trimEnd().length)
+        // forEachSentence emits the unmodified substring, including trailing whitespace.
+        val rawEnd = start + sentence.trimEnd().length
+        // JVM/Android rules may split before a German closing quote. Keep its punctuation run intact.
+        val aligned = punctuationRuns.firstOrNull { rawEnd > it.first && rawEnd <= it.last + 1 }
+        add(aligned?.let { it.last + 1 } ?: rawEnd)
         start += sentence.length
     }
 }

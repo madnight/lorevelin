@@ -53,6 +53,21 @@ class SatPlanTest {
     }
 
     @Test
+    fun fallbackOffsetsRespectWhitespaceQuotesAndAdjacentBlocks() {
+        val block = SatBlock("Am 6. Dezember kommt er.  Er sagt: „Hallo!“", "Vorher. ", "Danach.", false)
+        val parts = renderSatBlock(block, null, VoiceLanguage.GERMAN)
+        assertEquals(listOf("Am 6. Dezember kommt er.", "Er sagt: „Hallo!“"), parts.map { it.text })
+        assertEquals(SpeechPause.SENTENCE, parts.last().pause)
+        val plan = ReadingPlan.create(
+            "Erster Absatz.\n" + "Wort ".repeat(48) + "6. Dezember endet.\nNeuer Absatz.",
+            VoiceLanguage.GERMAN, ReaderSegmentation.SAT,
+        )
+        assertTrue(plan.satBlock(0).after.isEmpty())
+        assertTrue(plan.satBlock(0).paragraphNext)
+        assertEquals("", plan.satBlock(plan.segments.lastIndex).before)
+    }
+
+    @Test
     fun convertsNativeUtf8OffsetsIntoUtf16WithoutSplittingSurrogates() {
         val tokens = satTokens("A🙂é.", intArrayOf(42, 1, 83, 5, 23, 7, 5, 8))
         assertEquals(listOf(42L,83L,23L,5L), tokens.map { it.id })

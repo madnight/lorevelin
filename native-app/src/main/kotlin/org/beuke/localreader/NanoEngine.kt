@@ -276,6 +276,11 @@ class NanoEngine(
         if (satDelegate.isInitialized()) sat.requestMemoryRelease()
     }
 
+    /** Recognition uses another model; safely close the optional classifier before it starts. */
+    internal suspend fun releaseSentenceForRecognition() = withContext(cpu) {
+        if (satDelegate.isInitialized()) scheduler.withPermit(SynthesisPriority.NORMAL) { sat.close() }
+    }
+
     /** Infer only the requested block, leaving prefetch and system TTS on the same native scheduler. */
     internal suspend fun readerSpeech(block: SatBlock, language: VoiceLanguage): ReaderSpeech = withContext(cpu) {
         val boundaries = sat.boundaries(block.context, scheduler)

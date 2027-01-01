@@ -81,3 +81,9 @@ python3 -m venv /tmp/sbd-tiny-env
 /tmp/sbd-tiny-env/bin/python bench_tiny_classifier.py --bench "$BENCH" --models "$MODELS" --out "$OUT"
 ```
 Model-file SHA-256 and exact sizes, corpus timing runs, cold-load time, precision, recall, F1, false splits and missed boundaries and per-passage predicted UTF-16 offsets are stored in `docs/benchmarks/sentence-models/2027-01-01/`. `frozen-jvm-baseline-metrics.json` is copied from the repository's existing January 1 benchmark and not rerun as part of this comparison.
+
+### Native tokenizer projection check
+
+The Android implementation uses the upstream native SentencePiece model (4.83 MiB), not the faster-tokenizer JSON (roughly 16 MiB). A raw desktop CPU ONNX/SentencePiece replay of the exact native token-ID mapping and punctuation projection matched all 270 frozen candidate-max predictions (410 true positives, 3 false positives, 13 false negatives; 98.086% F1) in 6.97 seconds with 343,112 KiB peak process RSS. On ten independently authored German/English examples in `bench/sentence-models/holdout.json`, nine were exact. The known miss is a sentence immediately after 3.14159. These are desktop checks, not Android device timings.
+
+The app's Android instrumentation checks frozen corpus and holdout parity, first-pass latency, warm inference time, measured PSS sampling overhead and sampled peak memory, actual TTS combined with neural segmentation, and seek/reopen on a book-sized plan. CPU results are device-dependent; default ICU remains unchanged.

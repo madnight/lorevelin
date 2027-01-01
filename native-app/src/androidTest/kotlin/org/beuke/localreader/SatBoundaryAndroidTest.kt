@@ -39,33 +39,57 @@ class SatBoundaryAndroidTest {
                 var falsePositive = 0
                 var falseNegative = 0
                 var firstMs = 0L
+                var warmNanos = 0L
+                var sampleNanos = 0L
                 var peak = baseline
                 for (index in 0 until fixture.length()) {
                     val row = fixture.getJSONObject(index)
                     val text = row.getString("text")
+                    val inferenceStarted = SystemClock.elapsedRealtimeNanos()
                     val found = requireNotNull(engine.boundaries(text, scheduler)) {
                         "Native model unexpectedly fell back for " + row.getString("id")
                     }.filter { it < text.length }.toSet()
                     if (index == 0) firstMs = SystemClock.elapsedRealtime() - started
+                    else warmNanos += SystemClock.elapsedRealtimeNanos() - inferenceStarted
                     if (found == row.offsets("expected")) matched++
                     val gold = row.offsets("gold")
                     truePositive += found.intersect(gold).size
                     falsePositive += (found - gold).size
                     falseNegative += (gold - found).size
+                    val sampleStarted = SystemClock.elapsedRealtimeNanos()
                     peak = maxOf(peak, Debug.getPss())
+                    sampleNanos += SystemClock.elapsedRealtimeNanos() - sampleStarted
                 }
                 val f1 = 2.0 * truePositive / (2 * truePositive + falsePositive + falseNegative)
                 Log.i("LorevelinBenchmark", "SAT_RESULT " + JSONObject()
                     .put("first_ms", firstMs)
                     .put("corpus_ms", SystemClock.elapsedRealtime() - started)
+                    .put("warm_mean_ms", warmNanos / 1_000_000.0 / (fixture.length() - 1))
+                    .put("pss_mean_ms", sampleNanos / 1_000_000.0 / fixture.length())
                     .put("rows", fixture.length()).put("exact_host_matches", matched)
                     .put("tp", truePositive).put("fp", falsePositive).put("fn", falseNegative)
                     .put("f1", f1).put("baseline_pss_kib", baseline).put("peak_pss_kib", peak))
                 assertTrue("Host/native parity: $matched of ${fixture.length()}", matched >= 267)
                 assertTrue("Neural accuracy: $f1", f1 >= 0.97)
                 assertTrue("Sampled memory exceeded 2 GiB: $peak KiB", peak < 2 * 1024 * 1024)
+                validateHoldout(engine)
             }
         }
+    }
+
+    /** Independently authored examples preserve the known model limitation rather than tune on it. */
+    private suspend fun validateHoldout(engine: SatBoundaryEngine) {
+        val rows = instrumentation.context.assets.open("sat/holdout.json")
+            .bufferedReader().use { JSONArray(it.readText()) }
+        var exact = 0
+        for (index in 0 until rows.length()) {
+            val row = rows.getJSONObject(index)
+            val text = row.getString("text")
+            val found = requireNotNull(engine.boundaries(text, scheduler)).filter { it < text.length }.toSet()
+            assertEquals(row.getString("id"), row.offsets("expected"), found)
+            if (found == row.offsets("gold")) exact++
+        }
+        assertTrue("Independent holdout: $exact", exact >= 9)
     }
 
     /** Exercise real synthesis and bounded seek on a book-sized plan without whole-book inference. */

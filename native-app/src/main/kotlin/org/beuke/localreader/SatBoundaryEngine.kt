@@ -7,6 +7,7 @@ import ai.onnxruntime.OrtSession
 import android.app.ActivityManager
 import android.content.Context
 import android.os.Debug
+import android.os.SystemClock
 import java.io.Closeable
 import java.io.File
 import java.io.IOException
@@ -54,6 +55,8 @@ internal class SatBoundaryEngine(private val context: Context, private val env: 
     private var session: OrtSession? = null
     private var tokenizer: SatTokenizer? = null
     private var disabled = false
+    private var lastMemoryCheck = -MEMORY_CHECK_MS
+    private var memoryAllowed = false
 
     @Volatile private var pressureRequested = false
 
@@ -121,10 +124,18 @@ internal class SatBoundaryEngine(private val context: Context, private val env: 
         return allowed
     }
 
+    /** Full process PSS sampling is deliberately amortized while the model is warm. */
     private fun enoughMemory(): Boolean {
-        val info = ActivityManager.MemoryInfo()
-        context.getSystemService(ActivityManager::class.java).getMemoryInfo(info)
-        return !info.lowMemory && info.availMem >= MIN_AVAILABLE_BYTES && Debug.getPss() < MAX_BEFORE_LOAD_PSS_KIB
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastMemoryCheck >= MEMORY_CHECK_MS) {
+            val info = ActivityManager.MemoryInfo()
+            val manager = context.getSystemService(ActivityManager::class.java)
+            manager?.getMemoryInfo(info)
+            memoryAllowed = manager != null && !info.lowMemory &&
+                info.availMem >= MIN_AVAILABLE_BYTES && Debug.getPss() < MAX_BEFORE_LOAD_PSS_KIB
+            lastMemoryCheck = now
+        }
+        return memoryAllowed
     }
 
     /** Pin application assets by digest before the native library reads them. */
@@ -206,6 +217,8 @@ internal class SatBoundaryEngine(private val context: Context, private val env: 
         val oldTokenizer = tokenizer
         session = null
         tokenizer = null
+        lastMemoryCheck = -MEMORY_CHECK_MS
+        pressureRequested = false
         try { oldSession?.close() } finally { oldTokenizer?.close() }
     }
 
@@ -218,6 +231,6 @@ internal class SatBoundaryEngine(private val context: Context, private val env: 
         const val MAX_BEFORE_LOAD_PSS_KIB = 1250000
         const val MAX_AFTER_LOAD_PSS_KIB = 1800000
         const val FP16_ONE: Short = 0x3c00
+        const val MEMORY_CHECK_MS = 5000L
     }
 }
-
