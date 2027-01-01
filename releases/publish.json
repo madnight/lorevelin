@@ -1,1 +1,8 @@
-{"releases":[{"tag":"v0.0.12","previous_tag":"v0.0.11"}]}
+{
+  "releases": [
+    {
+      "tag": "v0.0.13",
+      "previous_tag": "v0.0.12"
+    }
+  ]
+}
