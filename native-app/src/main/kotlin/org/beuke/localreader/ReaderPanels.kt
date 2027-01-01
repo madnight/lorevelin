@@ -143,6 +143,7 @@ internal fun ColumnScope.LibraryPanel(
     onChoose: (Article) -> Unit,
     onDelete: (Article) -> Unit,
     onFavorite: (Article) -> Unit,
+    onMarkComplete: (Article) -> Unit,
     onBlocked: () -> Unit,
     onToggle: () -> Unit,
     onBatterySettings: () -> Unit,
@@ -186,6 +187,7 @@ internal fun ColumnScope.LibraryPanel(
                 playbackSettings.speed,
                 onChoose,
                 onFavorite,
+                onMarkComplete,
                 onDelete = { if (!blockingExport) onDelete(it) else onBlocked() },
             )
         }
@@ -240,7 +242,8 @@ private fun LibraryFilters(filter: Int, onFilter: (Int) -> Unit) {
         listOf("All", "In progress", "Completed", "Favorites").forEachIndexed { index, name ->
             val selected = filter == index
             Box(
-                Modifier.clip(RoundedCornerShape(12.dp))
+                Modifier.testTag("LibraryFilter:$index")
+                    .clip(RoundedCornerShape(12.dp))
                     .background(
                         if (selected) colors.secondaryContainer
                         else androidx.compose.ui.graphics.Color.Transparent
@@ -300,6 +303,7 @@ private fun LibraryArticleCard(
     speed: Float,
     onChoose: (Article) -> Unit,
     onFavorite: (Article) -> Unit,
+    onMarkComplete: (Article) -> Unit,
     onDelete: (Article) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -307,14 +311,14 @@ private fun LibraryArticleCard(
     var menuOpen by remember { mutableStateOf(false) }
     OriginalCard(
         modifier =
-            Modifier.combinedClickable(
+            Modifier.testTag("LibraryCard:${a.id}").combinedClickable(
                 onClick = { onChoose(a) },
                 onLongClickLabel = "Article actions",
                 onLongClick = { menuOpen = true },
             )
     ) {
         LibraryCardTitle(
-            a, menuOpen, { menuOpen = it }, onFavorite, onDelete,
+            a, menuOpen, { menuOpen = it }, onFavorite, onMarkComplete, onDelete,
         )
         Text(
             "${articleSource(a)} · ${a.language.title}",
@@ -366,6 +370,7 @@ private fun LibraryCardTitle(
     menuOpen: Boolean,
     onMenuOpen: (Boolean) -> Unit,
     onFavorite: (Article) -> Unit,
+    onMarkComplete: (Article) -> Unit,
     onDelete: (Article) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -385,11 +390,16 @@ private fun LibraryCardTitle(
         Box {
             IconButton(
                 onClick = { onMenuOpen(true) },
-                modifier = Modifier.semantics { contentDescription = "Article actions" },
+                modifier = Modifier.testTag("ArticleActions:${a.id}")
+                    .semantics { contentDescription = "Article actions" },
             ) {
                 Text("⋮", fontSize = 24.sp)
             }
             DropdownMenu(expanded = menuOpen, onDismissRequest = { onMenuOpen(false) }) {
+                if (!a.complete) DropdownMenuItem(
+                    text = { Text("Mark as completed") },
+                    onClick = { onMenuOpen(false); onMarkComplete(a) },
+                )
                 DropdownMenuItem(
                     text = { Text(if (a.favorite) "Remove from favorites" else "Add to favorites") },
                     onClick = { onMenuOpen(false); onFavorite(a) },
