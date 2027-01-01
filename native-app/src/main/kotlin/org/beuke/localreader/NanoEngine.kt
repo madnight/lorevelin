@@ -13,6 +13,7 @@ import java.util.zip.ZipFile
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
@@ -163,6 +164,7 @@ interface SpeechSynthesizer {
  * Serializes playback and export inference around one cached language session and one speaker
  * embedding.
  */
+@Suppress("TooManyFunctions") // The shared model owner serializes all native inference paths.
 class NanoEngine(
     private val context: Context,
     private val cpu: CoroutineDispatcher = Dispatchers.Default,
@@ -181,6 +183,8 @@ class NanoEngine(
     private val firstPartPolicy = FirstPartPolicy()
     private val env by lazy { OrtEnvironment.getEnvironment() }
     private val inference by lazy { NanoInference(env) }
+    private val satDelegate = lazy { SatBoundaryEngine(context, env) }
+    private val sat by satDelegate
     private val phonemizer by lazy { EspeakPhonemizer(context) }
     private var session: OrtSession? = null
     private var lang: VoiceLanguage? = null
@@ -253,6 +257,7 @@ class NanoEngine(
     internal suspend fun releaseIdleModel(): Boolean = withContext(cpu) {
         var released = false
         scheduler.tryWithIdlePermit {
+            if (satDelegate.isInitialized()) sat.close()
             val old = session
             if (old != null) {
                 session = null
@@ -264,6 +269,34 @@ class NanoEngine(
             }
         }
         released
+    }
+
+    /** Request idle neural resources be reclaimed safely before another native model pass. */
+    internal fun releaseSentenceMemory() {
+        if (satDelegate.isInitialized()) sat.requestMemoryRelease()
+    }
+
+    /** Recognition uses another model; safely close the optional classifier before it starts. */
+    internal suspend fun releaseSentenceForRecognition() = withContext(cpu) {
+        if (satDelegate.isInitialized()) scheduler.withPermit(SynthesisPriority.NORMAL) { sat.close() }
+    }
+
+    /** Infer only the requested block, leaving prefetch and system TTS on the same native scheduler. */
+    internal suspend fun readerSpeech(block: SatBlock, language: VoiceLanguage): ReaderSpeech = withContext(cpu) {
+        val boundaries = sat.boundaries(block.context, scheduler)
+        ReaderSpeech(renderSatBlock(block, boundaries, language), boundaries != null)
+    }
+
+    /** Synthesize the actual sentences inside one stable bounded storage/playback block. */
+    internal suspend fun synthesizeReaderBlock(
+        block: SatBlock, voice: Voice, output: WavWriter, pacing: PausePacing, language: VoiceLanguage,
+    ): Boolean {
+        val speech = readerSpeech(block, language)
+        for (part in speech.parts) {
+            currentCoroutineContext().ensureActive()
+            synthesize(part.text, voice, output, part.pause, pacing)
+        }
+        return speech.cacheable
     }
 
     /** Map phonemes to model tokens, preserving the required boundary tokens. */

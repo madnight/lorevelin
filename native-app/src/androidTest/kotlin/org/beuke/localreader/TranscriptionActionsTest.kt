@@ -1,8 +1,9 @@
 package org.beuke.localreader
 
 import android.content.ClipboardManager
+import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.platform.LocalContext
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -13,7 +14,7 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class TranscriptionActionsTest {
-    @get:Rule val compose = createComposeRule()
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
     /** The input indicator tracks actual level history and distinguishes silence. */
     @Test
@@ -49,7 +50,10 @@ class TranscriptionActionsTest {
                 )
             }
         }
+        // Android blocks clipboard reads from activities without window focus.
+        compose.waitUntil(5_000) { compose.activity.hasWindowFocus() }
         compose.onNodeWithText("Copy to clipboard").performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.activity.hasWindowFocus() }
         compose.runOnIdle {
             assertTrue(copied)
             assertEquals(full, clipboard.primaryClip?.getItemAt(0)?.text?.toString())

@@ -42,6 +42,7 @@ internal fun VoiceSettingsScreen(onDone: () -> Unit) {
         ) {
             item { SettingsIntroduction() }
             item { PacingSettingsCard() }
+            item { ReaderSegmentationCard() }
             item { LanguagesHeading(preferred.size) }
             item { VoiceSampleError(previewState) }
             items(VoiceLanguage.entries, key = { it.tag }) { language ->

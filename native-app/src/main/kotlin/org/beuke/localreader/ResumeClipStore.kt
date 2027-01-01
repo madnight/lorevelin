@@ -18,13 +18,16 @@ internal const val MAX_CLIP_PCM_BYTES = PCM_BYTES_PER_SECOND * MAX_CLIP_SECONDS
 private const val MAX_CLIP_MS = MAX_CLIP_SECONDS * 1000
 private val clipSizes = (WAV_HEADER_BYTES + Short.SIZE_BYTES)..(WAV_HEADER_BYTES + MAX_CLIP_PCM_BYTES)
 
-internal data class PlaybackChunk(val index: Int, val file: File, val durationMs: Long)
+internal data class PlaybackChunk(
+    val index: Int, val file: File, val durationMs: Long, val cacheable: Boolean = true,
+)
 
 /** All semantic inputs that determine audio for a cached segment. */
 internal data class ResumeSpeech(
     val text: String,
     val pacing: PausePacing = PausePacing.NORMAL,
     val pause: SpeechPause = SpeechPause.after(text),
+    val neuralContext: String? = null,
 )
 
 /**
@@ -46,8 +49,8 @@ class ResumeClipStore(context: Context) {
 
     /** Include every semantic rendering input to prevent stale audio reuse. */
     private fun digest(speech: ResumeSpeech): String {
-        val renderingKey = listOf("speech-plan-v4", speech.pacing.name, speech.pause.name, speech.text)
-            .joinToString("\u0000")
+        val fields = listOf("speech-plan-v4", speech.pacing.name, speech.pause.name, speech.text)
+        val renderingKey = (fields + listOfNotNull(speech.neuralContext)).joinToString("\u0000")
         return MessageDigest.getInstance("SHA-256").digest(renderingKey.toByteArray())
             .joinToString("") { "%02x".format(it) }
     }

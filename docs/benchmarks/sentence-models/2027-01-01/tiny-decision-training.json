@@ -1,0 +1,26 @@
+{
+  "training": {
+    "de": {
+      "training_sentences": 13813,
+      "excluded_exact_test_sentence_overlaps": 0,
+      "docs": 1,
+      "positive_candidates": 13510,
+      "negative_candidates": 963,
+      "sha256": "6cb1b600029292fb7bf60531a1d6d7824544791d732c0f7abae8102a2ac337bf"
+    },
+    "en": {
+      "training_sentences": 12542,
+      "excluded_exact_test_sentence_overlaps": 2,
+      "docs": 540,
+      "positive_candidates": 9637,
+      "negative_candidates": 1871,
+      "sha256": "fa6b2c9fc048273ee52f9609bcdc5880df366b6b72847e01a353259ea78c2a37"
+    }
+  },
+  "features": 32768,
+  "solver": "liblinear",
+  "C": 1.0,
+  "sklearn": "1.8.0",
+  "train_time_s": 0.7532272930002364,
+  "threshold": 0.5
+}

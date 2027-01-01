@@ -25,3 +25,5 @@ fetch moby-dick.pdf https://upload.wikimedia.org/wikipedia/commons/6/6e/Moby_Dic
 fetch quantum-interferometry.pdf https://arxiv.org/pdf/2507.21808v3 90611c75d3488d39be5736cf8cca873d36c0ebe4acfe5d6b6f4b915b97ca3d1e
 fetch gettysburg.pdf https://upload.wikimedia.org/wikipedia/commons/d/d5/Gettysburg_address_%28IA_gettysburgaddreslinc%29.pdf 3fbb008c4b840b1f4668adec52f7d1e4ede2e621737ae2f013be3fbedd8f4f55
 (cd "$dest" && sha256sum *.epub *.pdf | tee SHA256SUMS)
+
+python3 scripts/prepare-sat-test-fixtures.py

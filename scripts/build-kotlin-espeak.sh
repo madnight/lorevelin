@@ -10,7 +10,7 @@ for abi in arm64-v8a x86_64; do
   dest="native-app/build/generated/native-libs/$abi"
   cmake -S native-app/src/main/cpp -B "$out" -G Ninja -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_TOOLCHAIN_FILE="$ndk/build/cmake/android.toolchain.cmake" -DANDROID_ABI="$abi" -DANDROID_PLATFORM=android-26 -DANDROID_STL=c++_static
-  cmake --build "$out" --target lorevelin_espeak -j 4
+  cmake --build "$out" --target lorevelin_espeak lorevelin_sentencepiece -j 4
   mkdir -p "$dest"
-  cp "$out/liblorevelin_espeak.so" "$dest/"
+  cp "$out/liblorevelin_espeak.so" "$out/liblorevelin_sentencepiece.so" "$dest/"
 done

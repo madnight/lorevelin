@@ -10,7 +10,7 @@ tmp="$(mktemp -d)"
 pid=""
 cleanup() {
   set +e
-  adb logcat -d -s LorevelinKotlinTest AndroidRuntime MediaSessionService > native-logcat.txt 2>&1 || true
+  adb logcat -d -s LorevelinKotlinTest AndroidRuntime MediaSessionService LorevelinSaT LorevelinBenchmark > native-logcat.txt 2>&1 || true
   if [[ -n "$pid" ]]; then adb emu kill >/dev/null 2>&1 || kill "$pid" >/dev/null 2>&1 || true; fi
   rm -rf "$tmp"
 }
@@ -110,6 +110,10 @@ if [[ -s native-memory-pss-kib.txt ]];then
     ((peak<=2097152))
 fi
 if [[ "${SOAK_MINUTES:-0}" == "0" ]]; then
+    # Retain actual neural model metrics before the cold-resume phases clear logcat.
+    adb logcat -d -s LorevelinBenchmark | grep -E 'SAT_RESULT|SAT_BOOK_RESULT' | tee native-sat-metrics.txt
+    grep -q 'SAT_RESULT' native-sat-metrics.txt
+    grep -q 'SAT_BOOK_RESULT' native-sat-metrics.txt
     adb exec-out run-as org.beuke.localreader.preview cat cache/native-reader.png > native-reader.png
     adb exec-out run-as org.beuke.localreader.preview cat cache/native-library.png > native-library.png
     adb exec-out run-as org.beuke.localreader.preview cat cache/native-settings.png > native-settings.png

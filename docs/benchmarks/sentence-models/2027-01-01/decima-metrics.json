@@ -1,0 +1,146 @@
+{
+  "all": {
+    "decima": {
+      "cases": 270,
+      "gold": 423,
+      "tp": 167,
+      "fp": 144,
+      "fn": 256,
+      "exact": 33,
+      "precision": 0.5369774919614148,
+      "recall": 0.3947990543735225,
+      "f1": 0.4550408719346049
+    }
+  },
+  "de-all": {
+    "decima": {
+      "cases": 198,
+      "gold": 307,
+      "tp": 141,
+      "fp": 129,
+      "fn": 166,
+      "exact": 23,
+      "precision": 0.5222222222222223,
+      "recall": 0.4592833876221498,
+      "f1": 0.48873483535528595
+    }
+  },
+  "de-wikipedia": {
+    "decima": {
+      "cases": 60,
+      "gold": 169,
+      "tp": 80,
+      "fp": 45,
+      "fn": 89,
+      "exact": 9,
+      "precision": 0.64,
+      "recall": 0.47337278106508873,
+      "f1": 0.54421768707483
+    }
+  },
+  "de-synthetic": {
+    "decima": {
+      "cases": 138,
+      "gold": 138,
+      "tp": 61,
+      "fp": 84,
+      "fn": 77,
+      "exact": 14,
+      "precision": 0.4206896551724138,
+      "recall": 0.4420289855072464,
+      "f1": 0.43109540636042404
+    }
+  },
+  "en-all": {
+    "decima": {
+      "cases": 72,
+      "gold": 116,
+      "tp": 26,
+      "fp": 15,
+      "fn": 90,
+      "exact": 10,
+      "precision": 0.6341463414634146,
+      "recall": 0.22413793103448276,
+      "f1": 0.33121019108280253
+    }
+  },
+  "en-wikipedia": {
+    "decima": {
+      "cases": 24,
+      "gold": 69,
+      "tp": 8,
+      "fp": 0,
+      "fn": 61,
+      "exact": 0,
+      "precision": 1.0,
+      "recall": 0.11594202898550725,
+      "f1": 0.2077922077922078
+    }
+  },
+  "en-synthetic": {
+    "decima": {
+      "cases": 48,
+      "gold": 47,
+      "tp": 18,
+      "fp": 15,
+      "fn": 29,
+      "exact": 10,
+      "precision": 0.5454545454545454,
+      "recall": 0.3829787234042553,
+      "f1": 0.45
+    }
+  },
+  "de-date": {
+    "decima": {
+      "cases": 19,
+      "gold": 19,
+      "tp": 12,
+      "fp": 22,
+      "fn": 7,
+      "exact": 0,
+      "precision": 0.35294117647058826,
+      "recall": 0.631578947368421,
+      "f1": 0.4528301886792453
+    }
+  },
+  "runtime": {
+    "engine": "decima",
+    "load_ms": 3319.4052539984114,
+    "corpus_ms_runs": [
+      22413.020888001483
+    ],
+    "corpus_ms_median": 22413.020888001483,
+    "latency_unit": "candidate",
+    "latency_ms_median": 25.407873499716516,
+    "latency_ms_p95": 49.23694909975893,
+    "candidates": 692,
+    "passages": 270,
+    "text_chars": 58077,
+    "peak_rss_kib": 645044,
+    "model_bytes": 144183452,
+    "model_files": {
+      "decima/encoder.onnx": {
+        "bytes": 122164246,
+        "sha256": "12fb5ae2b875893adf43e91ed1901c492360cf58107ea14f5e5080519db8e09f"
+      },
+      "decima/scorer.onnx": {
+        "bytes": 4915472,
+        "sha256": "b37f6a8540647a2b62a1f72ebbf358683162c8483a4839e7b0a10d45238961d1"
+      },
+      "decima/decima.json": {
+        "bytes": 20151,
+        "sha256": "7cf3a87b7c9bebeff3834831b23ed2ff33f1834dc67d59602b61fbfe748ee25d"
+      },
+      "decima/tokenizer/tokenizer.json": {
+        "bytes": 17082987,
+        "sha256": "255f5e32cb320b4dc2b31e0f203832fecafe87ca4cc87c3c41eb8ccae73f441a"
+      },
+      "decima/tokenizer/tokenizer_config.json": {
+        "bytes": 596,
+        "sha256": "b1aa8a3f4cecb46b952811c1c55c983348b88abc9c854743fa2fa47264a3a4ad"
+      }
+    },
+    "threads": 1,
+    "ort": "1.27.0"
+  }
+}

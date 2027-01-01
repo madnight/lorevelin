@@ -1,0 +1,110 @@
+[
+  {
+    "id": "holdout-01",
+    "text": "Am 1. Januar begann das Jahr. Am 6. Dezember kommt Nikolaus.",
+    "language": "de",
+    "gold": [
+      29
+    ],
+    "expected": [
+      29
+    ]
+  },
+  {
+    "id": "holdout-02",
+    "text": "Dr. Weber arbeitet in Bremen. Er kommt am 14. Mai zurück.",
+    "language": "de",
+    "gold": [
+      29
+    ],
+    "expected": [
+      29
+    ]
+  },
+  {
+    "id": "holdout-03",
+    "text": "Das Ergebnis beträgt 1,25 Mio. Euro. Es ist vorläufig.",
+    "language": "de",
+    "gold": [
+      36
+    ],
+    "expected": [
+      36
+    ]
+  },
+  {
+    "id": "holdout-04",
+    "text": "Die 3. Ausgabe erschien 1901. Später folgte eine Neuauflage.",
+    "language": "de",
+    "gold": [
+      29
+    ],
+    "expected": [
+      29
+    ]
+  },
+  {
+    "id": "holdout-05",
+    "text": "Er sagte: „Ich komme später.“ Danach verließ er den Raum.",
+    "language": "de",
+    "gold": [
+      29
+    ],
+    "expected": [
+      29
+    ]
+  },
+  {
+    "id": "holdout-06",
+    "text": "Dr. Smith lives in the U.S. She moved there in 2019.",
+    "language": "en",
+    "gold": [
+      27
+    ],
+    "expected": [
+      27
+    ]
+  },
+  {
+    "id": "holdout-07",
+    "text": "The price was $2.50 per kg. It increased the following month.",
+    "language": "en",
+    "gold": [
+      27
+    ],
+    "expected": [
+      27
+    ]
+  },
+  {
+    "id": "holdout-08",
+    "text": "He said, “Good morning!” We waved back.",
+    "language": "en",
+    "gold": [
+      24
+    ],
+    "expected": [
+      24
+    ]
+  },
+  {
+    "id": "holdout-09",
+    "text": "The meeting begins at 5 p.m. Please arrive early.",
+    "language": "en",
+    "gold": [
+      28
+    ],
+    "expected": [
+      28
+    ]
+  },
+  {
+    "id": "holdout-10",
+    "text": "The final value is 3.14159. This is only an approximation.",
+    "language": "en",
+    "gold": [
+      27
+    ],
+    "expected": []
+  }
+]

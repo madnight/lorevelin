@@ -115,6 +115,7 @@ class TranscriptionActivity : ComponentActivity() {
         job = scope.launch(start = CoroutineStart.UNDISPATCHED) {
             try {
                 closeReaderForTranscription(this@TranscriptionActivity)
+                graph.synthesis.releaseSentenceForRecognition()
                 transcribeForeground(
                     this@TranscriptionActivity, TranscriptionOptions(selected, recording), work, ::append,
                 ) {

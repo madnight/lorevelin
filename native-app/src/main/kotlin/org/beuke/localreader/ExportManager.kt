@@ -108,6 +108,7 @@ class ExportManager(private val context: Context, private val scope: CoroutineSc
                         "title" to article.title,
                         "voice" to article.voice,
                         "pacing" to PausePreferences.get(context).name,
+                        "segmentation" to SegmentationPreferences.get(context).name,
                     )
                 )
                 .build()

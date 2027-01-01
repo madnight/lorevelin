@@ -1,0 +1,126 @@
+{
+  "all": {
+    "tiny-decision-ud": {
+      "cases": 270,
+      "gold": 423,
+      "tp": 414,
+      "fp": 100,
+      "fn": 9,
+      "exact": 185,
+      "precision": 0.8054474708171206,
+      "recall": 0.9787234042553191,
+      "f1": 0.8836712913553896
+    }
+  },
+  "de-all": {
+    "tiny-decision-ud": {
+      "cases": 198,
+      "gold": 307,
+      "tp": 302,
+      "fp": 97,
+      "fn": 5,
+      "exact": 119,
+      "precision": 0.7568922305764411,
+      "recall": 0.9837133550488599,
+      "f1": 0.8555240793201133
+    }
+  },
+  "de-wikipedia": {
+    "tiny-decision-ud": {
+      "cases": 60,
+      "gold": 169,
+      "tp": 168,
+      "fp": 47,
+      "fn": 1,
+      "exact": 32,
+      "precision": 0.7813953488372093,
+      "recall": 0.9940828402366864,
+      "f1": 0.875
+    }
+  },
+  "de-synthetic": {
+    "tiny-decision-ud": {
+      "cases": 138,
+      "gold": 138,
+      "tp": 134,
+      "fp": 50,
+      "fn": 4,
+      "exact": 87,
+      "precision": 0.7282608695652174,
+      "recall": 0.9710144927536232,
+      "f1": 0.8322981366459627
+    }
+  },
+  "en-all": {
+    "tiny-decision-ud": {
+      "cases": 72,
+      "gold": 116,
+      "tp": 112,
+      "fp": 3,
+      "fn": 4,
+      "exact": 66,
+      "precision": 0.9739130434782609,
+      "recall": 0.9655172413793104,
+      "f1": 0.9696969696969697
+    }
+  },
+  "en-wikipedia": {
+    "tiny-decision-ud": {
+      "cases": 24,
+      "gold": 69,
+      "tp": 68,
+      "fp": 0,
+      "fn": 1,
+      "exact": 23,
+      "precision": 1.0,
+      "recall": 0.9855072463768116,
+      "f1": 0.9927007299270073
+    }
+  },
+  "en-synthetic": {
+    "tiny-decision-ud": {
+      "cases": 48,
+      "gold": 47,
+      "tp": 44,
+      "fp": 3,
+      "fn": 3,
+      "exact": 43,
+      "precision": 0.9361702127659575,
+      "recall": 0.9361702127659575,
+      "f1": 0.9361702127659575
+    }
+  },
+  "de-date": {
+    "tiny-decision-ud": {
+      "cases": 19,
+      "gold": 19,
+      "tp": 19,
+      "fp": 10,
+      "fn": 0,
+      "exact": 10,
+      "precision": 0.6551724137931034,
+      "recall": 1.0,
+      "f1": 0.7916666666666666
+    }
+  },
+  "runtime": {
+    "engine": "tiny-decision-ud",
+    "load_ms": 0.11528100003488362,
+    "corpus_ms_runs": [
+      40.16178399979253,
+      38.80003999802284,
+      38.12885799925425
+    ],
+    "corpus_ms_median": 38.80003999802284,
+    "latency_unit": "candidate",
+    "latency_ms_median": 0.052618001063819975,
+    "latency_ms_p95": 0.07776850052323422,
+    "candidates": 692,
+    "passages": 270,
+    "text_chars": 58077,
+    "peak_rss_kib": 31972,
+    "model_bytes": 131076,
+    "sha256": "c7f0e88e8e223975ea9fba3d4df7a4cb0abbef629aad184a6305f59a2160b049",
+    "threshold": 0.5
+  }
+}

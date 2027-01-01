@@ -69,3 +69,6 @@ shutil.copyfile(root/"LICENSE",notices/"Lorevelin-MIT.txt")
 
 # Stage the single pinned ONNX runtime, Sherpa bridge, and offline speech-recognition assets.
 subprocess.run(["python3", str(root/"scripts/prepare-stt-assets.py")], check=True)
+
+# Generate the optional, checksum-pinned sentence boundary model and matching tokenizer.
+subprocess.run(["python3", str(root/"scripts/prepare-sat-assets.py")], check=True)

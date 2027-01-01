@@ -39,16 +39,17 @@ internal suspend fun documentPlan(
     store: LibraryStore,
     article: Article,
     cacheDir: File,
+    mode: ReaderSegmentation = ReaderSegmentation.ICU,
 ): ReadingPlan {
     var created: File? = null
     var handedOff = false
     try {
         val plan = withContext(Dispatchers.IO) {
             if (article.sections.isEmpty())
-                return@withContext ReadingPlan.create(store.text(article.id), article.language)
+                return@withContext ReadingPlan.create(store.text(article.id), article.language, mode)
             val file = File.createTempFile("reading-plan-", ".segments", cacheDir)
             created = file
-            writeDocumentPlan(store, article, file)
+            writeDocumentPlan(store, article, file, mode)
         }
         handedOff = true
         return plan
@@ -59,22 +60,24 @@ internal suspend fun documentPlan(
 }
 
 /** Produce a complete index in bounded section-sized increments. The caller owns cleanup. */
-private suspend fun writeDocumentPlan(store: LibraryStore, article: Article, file: File): ReadingPlan {
+private suspend fun writeDocumentPlan(
+    store: LibraryStore, article: Article, file: File, mode: ReaderSegmentation,
+): ReadingPlan {
     val records = mutableListOf<SegmentRecord>()
     val chapters = mutableListOf<PlanChapter>()
     RandomAccessFile(file, "rw").use { sink ->
         for ((sectionIndex, section) in article.sections.withIndex()) {
             kotlinx.coroutines.currentCoroutineContext().ensureActive()
             val text = store.section(article.id, sectionIndex)
-            val plan = ReadingPlan.create(text, article.language)
+            val plan = ReadingPlan.create(text, article.language, mode)
             if (plan.segments.isNotEmpty()) chapters.add(PlanChapter(section.title, records.size))
-            for (segment in plan.segments) {
+            for ((index, segment) in plan.segments.withIndex()) {
                 kotlinx.coroutines.currentCoroutineContext().ensureActive()
                 val encoded = segment.text.toByteArray(Charsets.UTF_8)
-                records.add(SegmentRecord(sink.filePointer, encoded.size, segment.text.length, segment.paragraph))
+                records.add(SegmentRecord(sink.filePointer, encoded.size, plan.characters(index), segment.paragraph))
                 sink.write(encoded)
             }
         }
     }
-    return ReadingPlan.disk(DiskSegments(file, records), records, chapters)
+    return ReadingPlan.disk(DiskSegments(file, records), records, chapters, mode, article.language)
 }

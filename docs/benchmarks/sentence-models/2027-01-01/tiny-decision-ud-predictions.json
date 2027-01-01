@@ -1,0 +1,2128 @@
+[
+  {
+    "id": "synthetic-001",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      5,
+      34
+    ]
+  },
+  {
+    "id": "synthetic-002",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      32
+    ]
+  },
+  {
+    "id": "synthetic-003",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      16,
+      35
+    ]
+  },
+  {
+    "id": "synthetic-004",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      6,
+      32
+    ]
+  },
+  {
+    "id": "synthetic-005",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      47
+    ]
+  },
+  {
+    "id": "synthetic-006",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      35
+    ]
+  },
+  {
+    "id": "synthetic-007",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      32
+    ]
+  },
+  {
+    "id": "synthetic-008",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      40
+    ]
+  },
+  {
+    "id": "synthetic-009",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      6,
+      31
+    ]
+  },
+  {
+    "id": "synthetic-010",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      28
+    ]
+  },
+  {
+    "id": "synthetic-011",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      7,
+      30
+    ]
+  },
+  {
+    "id": "synthetic-012",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      5,
+      11,
+      35
+    ]
+  },
+  {
+    "id": "synthetic-013",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      6,
+      44
+    ]
+  },
+  {
+    "id": "synthetic-014",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      5,
+      27
+    ]
+  },
+  {
+    "id": "synthetic-015",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      34
+    ]
+  },
+  {
+    "id": "synthetic-016",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      26
+    ]
+  },
+  {
+    "id": "synthetic-017",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      47
+    ]
+  },
+  {
+    "id": "synthetic-018",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      35
+    ]
+  },
+  {
+    "id": "synthetic-019",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      22,
+      32
+    ]
+  },
+  {
+    "id": "synthetic-020",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      6,
+      38
+    ]
+  },
+  {
+    "id": "synthetic-021",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      7,
+      36
+    ]
+  },
+  {
+    "id": "synthetic-022",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      6,
+      39
+    ]
+  },
+  {
+    "id": "synthetic-023",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      6,
+      29
+    ]
+  },
+  {
+    "id": "synthetic-024",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      23
+    ]
+  },
+  {
+    "id": "synthetic-025",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      5,
+      27
+    ]
+  },
+  {
+    "id": "synthetic-026",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      18,
+      25
+    ]
+  },
+  {
+    "id": "synthetic-027",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      7,
+      33
+    ]
+  },
+  {
+    "id": "synthetic-028",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      27
+    ]
+  },
+  {
+    "id": "synthetic-029",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      14,
+      27
+    ]
+  },
+  {
+    "id": "synthetic-030",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      6,
+      31
+    ]
+  },
+  {
+    "id": "synthetic-031",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      6,
+      36
+    ]
+  },
+  {
+    "id": "synthetic-032",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      6,
+      29
+    ]
+  },
+  {
+    "id": "synthetic-033",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      8,
+      35
+    ]
+  },
+  {
+    "id": "synthetic-034",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      33
+    ]
+  },
+  {
+    "id": "synthetic-035",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      4,
+      39
+    ]
+  },
+  {
+    "id": "synthetic-036",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      23
+    ]
+  },
+  {
+    "id": "synthetic-037",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      42
+    ]
+  },
+  {
+    "id": "synthetic-038",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      30
+    ]
+  },
+  {
+    "id": "synthetic-039",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      5,
+      35
+    ]
+  },
+  {
+    "id": "synthetic-040",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      30
+    ]
+  },
+  {
+    "id": "synthetic-041",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      37
+    ]
+  },
+  {
+    "id": "synthetic-042",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      41
+    ]
+  },
+  {
+    "id": "synthetic-043",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      34
+    ]
+  },
+  {
+    "id": "synthetic-044",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      10,
+      20,
+      24
+    ]
+  },
+  {
+    "id": "synthetic-045",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      37
+    ]
+  },
+  {
+    "id": "synthetic-046",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      25
+    ]
+  },
+  {
+    "id": "synthetic-047",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      13,
+      31
+    ]
+  },
+  {
+    "id": "synthetic-048",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      25,
+      29
+    ]
+  },
+  {
+    "id": "synthetic-049",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      23,
+      37
+    ]
+  },
+  {
+    "id": "synthetic-050",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      46
+    ]
+  },
+  {
+    "id": "synthetic-051",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      28
+    ]
+  },
+  {
+    "id": "synthetic-052",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      26
+    ]
+  },
+  {
+    "id": "synthetic-053",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      26
+    ]
+  },
+  {
+    "id": "synthetic-054",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      13,
+      35
+    ]
+  },
+  {
+    "id": "synthetic-055",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      26
+    ]
+  },
+  {
+    "id": "synthetic-056",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      26
+    ]
+  },
+  {
+    "id": "synthetic-057",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      39
+    ]
+  },
+  {
+    "id": "synthetic-058",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      32
+    ]
+  },
+  {
+    "id": "synthetic-059",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      36
+    ]
+  },
+  {
+    "id": "synthetic-060",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      35
+    ]
+  },
+  {
+    "id": "synthetic-061",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      31
+    ]
+  },
+  {
+    "id": "synthetic-062",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      33
+    ]
+  },
+  {
+    "id": "synthetic-063",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      36
+    ]
+  },
+  {
+    "id": "synthetic-064",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      34
+    ]
+  },
+  {
+    "id": "synthetic-065",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      29
+    ]
+  },
+  {
+    "id": "synthetic-066",
+    "method": "tiny-decision-ud",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-067",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      32
+    ]
+  },
+  {
+    "id": "synthetic-068",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      26
+    ]
+  },
+  {
+    "id": "synthetic-069",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      26
+    ]
+  },
+  {
+    "id": "synthetic-070",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      24
+    ]
+  },
+  {
+    "id": "synthetic-071",
+    "method": "tiny-decision-ud",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-072",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      24
+    ]
+  },
+  {
+    "id": "synthetic-073",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      24
+    ]
+  },
+  {
+    "id": "synthetic-074",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      29
+    ]
+  },
+  {
+    "id": "synthetic-075",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      24
+    ]
+  },
+  {
+    "id": "synthetic-076",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      26
+    ]
+  },
+  {
+    "id": "synthetic-077",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      27
+    ]
+  },
+  {
+    "id": "synthetic-078",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      13
+    ]
+  },
+  {
+    "id": "synthetic-079",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      12
+    ]
+  },
+  {
+    "id": "synthetic-080",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      13
+    ]
+  },
+  {
+    "id": "synthetic-081",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      24
+    ]
+  },
+  {
+    "id": "synthetic-082",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      19
+    ]
+  },
+  {
+    "id": "synthetic-083",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      23
+    ]
+  },
+  {
+    "id": "synthetic-084",
+    "method": "tiny-decision-ud",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-085",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      17
+    ]
+  },
+  {
+    "id": "synthetic-086",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      41
+    ]
+  },
+  {
+    "id": "synthetic-087",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      21
+    ]
+  },
+  {
+    "id": "synthetic-088",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      44
+    ]
+  },
+  {
+    "id": "synthetic-089",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      32
+    ]
+  },
+  {
+    "id": "synthetic-090",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      26
+    ]
+  },
+  {
+    "id": "synthetic-091",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      29
+    ]
+  },
+  {
+    "id": "synthetic-092",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      15
+    ]
+  },
+  {
+    "id": "synthetic-093",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      19
+    ]
+  },
+  {
+    "id": "synthetic-094",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      23
+    ]
+  },
+  {
+    "id": "synthetic-095",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      24
+    ]
+  },
+  {
+    "id": "synthetic-096",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      26
+    ]
+  },
+  {
+    "id": "synthetic-097",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      32
+    ]
+  },
+  {
+    "id": "synthetic-098",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      16
+    ]
+  },
+  {
+    "id": "synthetic-099",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      13
+    ]
+  },
+  {
+    "id": "synthetic-100",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      35
+    ]
+  },
+  {
+    "id": "synthetic-101",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      35
+    ]
+  },
+  {
+    "id": "synthetic-102",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      27
+    ]
+  },
+  {
+    "id": "synthetic-103",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      28
+    ]
+  },
+  {
+    "id": "synthetic-104",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      31
+    ]
+  },
+  {
+    "id": "synthetic-105",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      27
+    ]
+  },
+  {
+    "id": "synthetic-106",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      11,
+      13
+    ]
+  },
+  {
+    "id": "synthetic-107",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      9
+    ]
+  },
+  {
+    "id": "synthetic-108",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      13
+    ]
+  },
+  {
+    "id": "synthetic-109",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      18
+    ]
+  },
+  {
+    "id": "synthetic-110",
+    "method": "tiny-decision-ud",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-111",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      16,
+      33
+    ]
+  },
+  {
+    "id": "synthetic-112",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      61
+    ]
+  },
+  {
+    "id": "synthetic-113",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      5
+    ]
+  },
+  {
+    "id": "synthetic-114",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      20
+    ]
+  },
+  {
+    "id": "synthetic-115",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      35
+    ]
+  },
+  {
+    "id": "synthetic-116",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      33
+    ]
+  },
+  {
+    "id": "synthetic-117",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      23
+    ]
+  },
+  {
+    "id": "synthetic-118",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      31
+    ]
+  },
+  {
+    "id": "synthetic-119",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      24
+    ]
+  },
+  {
+    "id": "synthetic-120",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      23
+    ]
+  },
+  {
+    "id": "synthetic-121",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      5,
+      28
+    ]
+  },
+  {
+    "id": "synthetic-122",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      33
+    ]
+  },
+  {
+    "id": "synthetic-123",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      25
+    ]
+  },
+  {
+    "id": "synthetic-124",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      25
+    ]
+  },
+  {
+    "id": "synthetic-125",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      20
+    ]
+  },
+  {
+    "id": "synthetic-126",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      28
+    ]
+  },
+  {
+    "id": "synthetic-127",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      37
+    ]
+  },
+  {
+    "id": "synthetic-128",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      24
+    ]
+  },
+  {
+    "id": "synthetic-129",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      33
+    ]
+  },
+  {
+    "id": "synthetic-130",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      30
+    ]
+  },
+  {
+    "id": "synthetic-131",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      30
+    ]
+  },
+  {
+    "id": "synthetic-132",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      30
+    ]
+  },
+  {
+    "id": "synthetic-133",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      25
+    ]
+  },
+  {
+    "id": "synthetic-134",
+    "method": "tiny-decision-ud",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-135",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      18
+    ]
+  },
+  {
+    "id": "synthetic-136",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      21
+    ]
+  },
+  {
+    "id": "synthetic-137",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      26
+    ]
+  },
+  {
+    "id": "synthetic-138",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      28
+    ]
+  },
+  {
+    "id": "synthetic-139",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      17
+    ]
+  },
+  {
+    "id": "synthetic-140",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      20
+    ]
+  },
+  {
+    "id": "synthetic-141",
+    "method": "tiny-decision-ud",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-142",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      20
+    ]
+  },
+  {
+    "id": "synthetic-143",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      29
+    ]
+  },
+  {
+    "id": "synthetic-144",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      26
+    ]
+  },
+  {
+    "id": "synthetic-145",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      28
+    ]
+  },
+  {
+    "id": "synthetic-146",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      29
+    ]
+  },
+  {
+    "id": "synthetic-147",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      30
+    ]
+  },
+  {
+    "id": "synthetic-148",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      26
+    ]
+  },
+  {
+    "id": "synthetic-149",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      25
+    ]
+  },
+  {
+    "id": "synthetic-150",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      8
+    ]
+  },
+  {
+    "id": "synthetic-151",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      17
+    ]
+  },
+  {
+    "id": "synthetic-152",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      17,
+      28
+    ]
+  },
+  {
+    "id": "synthetic-153",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      22
+    ]
+  },
+  {
+    "id": "synthetic-154",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      19
+    ]
+  },
+  {
+    "id": "synthetic-155",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      34
+    ]
+  },
+  {
+    "id": "synthetic-156",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      26
+    ]
+  },
+  {
+    "id": "synthetic-157",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      14
+    ]
+  },
+  {
+    "id": "synthetic-158",
+    "method": "tiny-decision-ud",
+    "offsets": []
+  },
+  {
+    "id": "synthetic-159",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      15
+    ]
+  },
+  {
+    "id": "synthetic-160",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      6
+    ]
+  },
+  {
+    "id": "synthetic-161",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      29
+    ]
+  },
+  {
+    "id": "synthetic-162",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      15
+    ]
+  },
+  {
+    "id": "synthetic-163",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      5,
+      33
+    ]
+  },
+  {
+    "id": "synthetic-164",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      33
+    ]
+  },
+  {
+    "id": "synthetic-165",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      5,
+      34
+    ]
+  },
+  {
+    "id": "synthetic-166",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      34
+    ]
+  },
+  {
+    "id": "synthetic-167",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      5,
+      31
+    ]
+  },
+  {
+    "id": "synthetic-168",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      7,
+      31
+    ]
+  },
+  {
+    "id": "synthetic-169",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      5,
+      32
+    ]
+  },
+  {
+    "id": "synthetic-170",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      7,
+      32
+    ]
+  },
+  {
+    "id": "synthetic-171",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      5,
+      30
+    ]
+  },
+  {
+    "id": "synthetic-172",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      7,
+      30
+    ]
+  },
+  {
+    "id": "synthetic-173",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      5,
+      31
+    ]
+  },
+  {
+    "id": "synthetic-174",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      7,
+      31
+    ]
+  },
+  {
+    "id": "synthetic-175",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      5,
+      31
+    ]
+  },
+  {
+    "id": "synthetic-176",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      7,
+      31
+    ]
+  },
+  {
+    "id": "synthetic-177",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      5,
+      33
+    ]
+  },
+  {
+    "id": "synthetic-178",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      7,
+      33
+    ]
+  },
+  {
+    "id": "synthetic-179",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      5,
+      36
+    ]
+  },
+  {
+    "id": "synthetic-180",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      7,
+      36
+    ]
+  },
+  {
+    "id": "synthetic-181",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      5,
+      34
+    ]
+  },
+  {
+    "id": "synthetic-182",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      34
+    ]
+  },
+  {
+    "id": "synthetic-183",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      35
+    ]
+  },
+  {
+    "id": "synthetic-184",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      35
+    ]
+  },
+  {
+    "id": "synthetic-185",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      5,
+      35
+    ]
+  },
+  {
+    "id": "synthetic-186",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      35
+    ]
+  },
+  {
+    "id": "de-Angela_Merkel-1",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      29,
+      125,
+      261
+    ]
+  },
+  {
+    "id": "de-Angela_Merkel-2",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      245
+    ]
+  },
+  {
+    "id": "de-Angela_Merkel-3",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      69,
+      366,
+      434,
+      574,
+      678,
+      915
+    ]
+  },
+  {
+    "id": "de-Albert_Einstein-1",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      22,
+      46,
+      115,
+      257,
+      410
+    ]
+  },
+  {
+    "id": "de-Albert_Einstein-2",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      74,
+      229,
+      285,
+      342,
+      542
+    ]
+  },
+  {
+    "id": "de-Albert_Einstein-3",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      258,
+      423,
+      464
+    ]
+  },
+  {
+    "id": "de-Berliner_Mauer-1",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      140,
+      244,
+      539,
+      616
+    ]
+  },
+  {
+    "id": "de-Berliner_Mauer-2",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      323,
+      496
+    ]
+  },
+  {
+    "id": "de-Berliner_Mauer-3",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      94,
+      180
+    ]
+  },
+  {
+    "id": "de-Bremen-1",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      139,
+      256
+    ]
+  },
+  {
+    "id": "de-Bremen-2",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      147,
+      311
+    ]
+  },
+  {
+    "id": "de-Bremen-3",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      213,
+      703
+    ]
+  },
+  {
+    "id": "de-Deutsche_Sprache-1",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      113,
+      293,
+      458
+    ]
+  },
+  {
+    "id": "de-Deutsche_Sprache-2",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      238,
+      488
+    ]
+  },
+  {
+    "id": "de-Deutsche_Sprache-3",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      255,
+      332,
+      430
+    ]
+  },
+  {
+    "id": "de-Quantenmechanik-1",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      159,
+      382,
+      448
+    ]
+  },
+  {
+    "id": "de-Quantenmechanik-2",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      118,
+      261,
+      477
+    ]
+  },
+  {
+    "id": "de-Quantenmechanik-3",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      56,
+      148
+    ]
+  },
+  {
+    "id": "de-Europ\u00e4ische_Union-1",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      148,
+      230,
+      278
+    ]
+  },
+  {
+    "id": "de-Europ\u00e4ische_Union-2",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      161,
+      370,
+      441,
+      661
+    ]
+  },
+  {
+    "id": "de-Europ\u00e4ische_Union-3",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      92,
+      116,
+      162,
+      362
+    ]
+  },
+  {
+    "id": "de-Zweiter_Weltkrieg-1",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      128,
+      152,
+      253
+    ]
+  },
+  {
+    "id": "de-Zweiter_Weltkrieg-2",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      43,
+      114,
+      331,
+      420,
+      503
+    ]
+  },
+  {
+    "id": "de-Zweiter_Weltkrieg-3",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      137
+    ]
+  },
+  {
+    "id": "de-Wikipedia-1",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      134,
+      253,
+      305,
+      367,
+      514,
+      637
+    ]
+  },
+  {
+    "id": "de-Wikipedia-2",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      178,
+      219
+    ]
+  },
+  {
+    "id": "de-Wikipedia-3",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      26,
+      49,
+      122,
+      232,
+      386
+    ]
+  },
+  {
+    "id": "de-K\u00fcnstliche_Intelligenz-1",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      132
+    ]
+  },
+  {
+    "id": "de-K\u00fcnstliche_Intelligenz-2",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      320,
+      493
+    ]
+  },
+  {
+    "id": "de-K\u00fcnstliche_Intelligenz-3",
+    "method": "tiny-decision-ud",
+    "offsets": []
+  },
+  {
+    "id": "en-Albert_Einstein-1",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      139,
+      201,
+      336
+    ]
+  },
+  {
+    "id": "en-Albert_Einstein-2",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      201,
+      312
+    ]
+  },
+  {
+    "id": "en-Albert_Einstein-3",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      94,
+      226
+    ]
+  },
+  {
+    "id": "en-Berlin_Wall-1",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      236,
+      330,
+      524
+    ]
+  },
+  {
+    "id": "en-Berlin_Wall-2",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      187,
+      354,
+      544
+    ]
+  },
+  {
+    "id": "en-Berlin_Wall-3",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      131,
+      259,
+      421,
+      583
+    ]
+  },
+  {
+    "id": "en-Quantum_mechanics-1",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      260
+    ]
+  },
+  {
+    "id": "en-Quantum_mechanics-2",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      74,
+      298
+    ]
+  },
+  {
+    "id": "en-Quantum_mechanics-3",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      147,
+      308,
+      454,
+      547
+    ]
+  },
+  {
+    "id": "en-Wikipedia-1",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      181,
+      372
+    ]
+  },
+  {
+    "id": "en-Wikipedia-2",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      138,
+      428
+    ]
+  },
+  {
+    "id": "en-Wikipedia-3",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      244,
+      285,
+      546,
+      617,
+      717
+    ]
+  },
+  {
+    "id": "de-Bundestagswahl_2025-1",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      20,
+      110,
+      150,
+      170,
+      400,
+      407,
+      544,
+      590
+    ]
+  },
+  {
+    "id": "de-Bundestagswahl_2025-2",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      172,
+      433,
+      532,
+      613,
+      788
+    ]
+  },
+  {
+    "id": "de-Bundestagswahl_2025-3",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      175,
+      323,
+      362,
+      391,
+      557,
+      586,
+      612,
+      619,
+      665,
+      692,
+      757
+    ]
+  },
+  {
+    "id": "de-Deutscher_Bundestag-1",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      146,
+      196,
+      363,
+      549
+    ]
+  },
+  {
+    "id": "de-Deutscher_Bundestag-2",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      81,
+      116
+    ]
+  },
+  {
+    "id": "de-Deutscher_Bundestag-3",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      103,
+      114,
+      212,
+      231,
+      371,
+      401,
+      576
+    ]
+  },
+  {
+    "id": "de-Ludwig_van_Beethoven-1",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      55,
+      122,
+      204,
+      309
+    ]
+  },
+  {
+    "id": "de-Ludwig_van_Beethoven-2",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      103,
+      189,
+      323,
+      467,
+      580,
+      646
+    ]
+  },
+  {
+    "id": "de-Ludwig_van_Beethoven-3",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      13,
+      172
+    ]
+  },
+  {
+    "id": "de-Johann_Wolfgang_von_Goethe-1",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      49,
+      89,
+      167
+    ]
+  },
+  {
+    "id": "de-Johann_Wolfgang_von_Goethe-2",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      235,
+      321,
+      475,
+      529,
+      777
+    ]
+  },
+  {
+    "id": "de-Johann_Wolfgang_von_Goethe-3",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      48,
+      232,
+      341,
+      488,
+      670,
+      721,
+      822
+    ]
+  },
+  {
+    "id": "de-Internationales_Einheitensystem-1",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      157,
+      223
+    ]
+  },
+  {
+    "id": "de-Internationales_Einheitensystem-2",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      104,
+      179
+    ]
+  },
+  {
+    "id": "de-Internationales_Einheitensystem-3",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      34,
+      110,
+      371
+    ]
+  },
+  {
+    "id": "de-Euro-1",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      83,
+      171,
+      240,
+      444
+    ]
+  },
+  {
+    "id": "de-Euro-2",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      109,
+      172,
+      348,
+      583,
+      767
+    ]
+  },
+  {
+    "id": "de-Euro-3",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      5,
+      122,
+      235,
+      371
+    ]
+  },
+  {
+    "id": "de-M\u00fcnchen-1",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      70,
+      131,
+      349,
+      405,
+      550
+    ]
+  },
+  {
+    "id": "de-M\u00fcnchen-2",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      239,
+      334,
+      461
+    ]
+  },
+  {
+    "id": "de-M\u00fcnchen-3",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      63,
+      147,
+      187,
+      245
+    ]
+  },
+  {
+    "id": "de-Europ\u00e4ische_Zentralbank-1",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      183,
+      403
+    ]
+  },
+  {
+    "id": "de-Europ\u00e4ische_Zentralbank-2",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      197,
+      270,
+      278,
+      351,
+      513
+    ]
+  },
+  {
+    "id": "de-Europ\u00e4ische_Zentralbank-3",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      82,
+      166,
+      186
+    ]
+  },
+  {
+    "id": "de-Klimawandel-1",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      204,
+      318
+    ]
+  },
+  {
+    "id": "de-Klimawandel-2",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      188,
+      319
+    ]
+  },
+  {
+    "id": "de-Klimawandel-3",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      116,
+      305,
+      534
+    ]
+  },
+  {
+    "id": "de-Robert_Koch-1",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      69,
+      227
+    ]
+  },
+  {
+    "id": "de-Robert_Koch-2",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      134,
+      252,
+      399,
+      486,
+      547,
+      780
+    ]
+  },
+  {
+    "id": "de-Robert_Koch-3",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      90,
+      231,
+      247,
+      407,
+      589
+    ]
+  },
+  {
+    "id": "en-Ludwig_van_Beethoven-1",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      99,
+      220,
+      315
+    ]
+  },
+  {
+    "id": "en-Ludwig_van_Beethoven-2",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      46,
+      157,
+      299,
+      396,
+      637
+    ]
+  },
+  {
+    "id": "en-Ludwig_van_Beethoven-3",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      163,
+      373,
+      522
+    ]
+  },
+  {
+    "id": "en-International_System_of_Units-1",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      240,
+      402
+    ]
+  },
+  {
+    "id": "en-International_System_of_Units-2",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      322,
+      414,
+      528
+    ]
+  },
+  {
+    "id": "en-International_System_of_Units-3",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      149
+    ]
+  },
+  {
+    "id": "en-Euro-1",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      118,
+      211
+    ]
+  },
+  {
+    "id": "en-Euro-2",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      240
+    ]
+  },
+  {
+    "id": "en-Euro-3",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      67,
+      232
+    ]
+  },
+  {
+    "id": "en-Climate_change-1",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      155,
+      251,
+      417,
+      529,
+      649
+    ]
+  },
+  {
+    "id": "en-Climate_change-2",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      67,
+      118,
+      230,
+      326,
+      450,
+      551
+    ]
+  },
+  {
+    "id": "en-Climate_change-3",
+    "method": "tiny-decision-ud",
+    "offsets": [
+      157,
+      213
+    ]
+  }
+]
