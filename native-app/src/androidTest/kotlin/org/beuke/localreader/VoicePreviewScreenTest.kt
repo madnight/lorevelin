@@ -21,19 +21,21 @@ class VoicePreviewScreenTest {
         val german = SystemTtsVoices.default(compose.activity, VoiceLanguage.GERMAN)
         compose.waitUntil(15000) { app.library.state.value.ready }
         val library = app.library.state.value
-        compose.onNodeWithText("English: ${english.name}").performClick()
+        toggleVoices(english)
         val first = sample(Voice(VoiceLanguage.ENGLISH, "Eleanor"))
         val second = sample(Voice(VoiceLanguage.ENGLISH, "Martha"))
+        scrollToSample(Voice(VoiceLanguage.ENGLISH, "Eleanor"))
         first.performClick()
         compose.waitUntil(10000) { first.onText("Stop sample") }
+        scrollToSample(Voice(VoiceLanguage.ENGLISH, "Martha"))
         second.performClick()
         compose.waitUntil(10000) { second.onText("Stop sample") && first.onText("Play sample") }
         second.performClick()
         compose.waitUntil(10000) { second.onText("Play sample") }
-        compose.onNodeWithText("English: ${english.name}").performClick()
-        compose.onNodeWithTag("SystemVoiceList").performScrollToNode(hasText("German: ${german.name}"))
-        compose.onNodeWithText("German: ${german.name}").performClick()
+        toggleVoices(english)
+        toggleVoices(german)
         val anna = sample(Voice(VoiceLanguage.GERMAN, "Anna"))
+        scrollToSample(Voice(VoiceLanguage.GERMAN, "Anna"))
         anna.performClick()
         compose.waitUntil(10000) { anna.onText("Stop sample") }
         compose.waitUntil(20000) { anna.onText("Play sample") }
@@ -48,6 +50,18 @@ class VoicePreviewScreenTest {
         assertEquals(english, SystemTtsVoices.default(compose.activity, VoiceLanguage.ENGLISH))
         assertEquals(german, SystemTtsVoices.default(compose.activity, VoiceLanguage.GERMAN))
         assertEquals(library, app.library.state.value)
+    }
+
+    /** Scroll to a language's stable selector; verify the default remains correct. */
+    private fun toggleVoices(voice: Voice) {
+        val tag = "DefaultVoice:${voice.language.tag}"
+        compose.onNodeWithTag("SystemVoiceList").performScrollToNode(hasTestTag(tag))
+        compose.onNodeWithTag(tag).assertTextContains(voice.name, substring = true).performClick()
+    }
+
+    /** Expanded English choices can extend below the fold on small screens. */
+    private fun scrollToSample(voice: Voice) {
+        compose.onNodeWithTag("SystemVoiceList").performScrollToNode(hasTestTag("VoiceSample:${voice.id}"))
     }
 
     private fun sample(voice: Voice) = compose.onNodeWithTag("VoiceSample:${voice.id}")
