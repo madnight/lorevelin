@@ -16,6 +16,8 @@ Lorevelin can also act as an [Android system text-to-speech engine](docs/system-
 
 ## Features
 - Import public HTTPS webpages with article and Wikipedia backmatter cleanup.
+- Search Wikipedia directly from the library or Add menu: select a language edition, type at least
+  three characters, and choose one of the top three live article-title suggestions to import.
 - Import pasted text and local EPUB, PDF, TXT, HTML, and Markdown documents. PDF extraction
   reconstructs reading order, columns, and page margins; local English/German OCR handles scans.
 - Chapter and PDF-page navigation, with a disk-backed index for document playback and export.
@@ -61,7 +63,8 @@ No remote TTS, OCR, transcription or model-download service is needed.
 Screenshots from the Android 15 emulator integration tests of the native Jetpack Compose interface.
 
 ## Privacy and reliability
-- Article URLs are explicit user requests; no analytics, accounts, remote inference or synchronization.
+- Article URLs and live Wikipedia queries are explicit user requests; the query goes only to the
+  selected Wikipedia edition and is not saved by Lorevelin. No analytics, accounts, remote inference or synchronization.
 - The selected file is copied into bounded private temporary storage. Imported document bodies and
   page/chapter boundaries are recorded on disk; playback and export use a temporary segment index
   with bounded per-section processing. The existing document input limits remain in place.

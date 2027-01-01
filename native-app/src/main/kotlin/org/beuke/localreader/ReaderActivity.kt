@@ -332,6 +332,8 @@ class ReaderActivity : ComponentActivity() {
                             }
                         },
                         onAdd = { addMode = "choose" },
+                        canSearchWikipedia = lib.ready && !activeImport && !blockingExport,
+                        onWikipedia = { addMode = "wikipedia" },
                         onVoiceSettings = {
                             context.startActivity(Intent(context, SystemTtsSettingsActivity::class.java))
                         },
@@ -509,7 +511,21 @@ class ReaderActivity : ComponentActivity() {
                 }
             }
         }
-        addMode?.let { mode ->
+        val preferred = if (addMode == "wikipedia") ReaderVoicePreferences.preferredLanguages(context)
+        else emptySet()
+        if (addMode == "wikipedia") {
+            WikipediaSearchDialog(
+                initialLanguage = defaultWikipediaLanguage(context.resources.configuration.locales[0], preferred),
+                preferred = preferred,
+                onDismiss = { addMode = null },
+                onSelect = { url ->
+                    if (!activeImport && !blockingExport) {
+                        addMode = null
+                        app.imports.url(url)
+                    }
+                },
+            )
+        } else addMode?.let { mode ->
             AddArticleDialog(
                 mode,
                 title,
