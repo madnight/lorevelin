@@ -30,7 +30,8 @@ adb install "$previous"
 adb shell svc wifi disable
 adb shell svc data disable
 adb shell am start -W -n "$activity"
-wait_for_library 'Lorevelin' 'Add your first article'
+# The empty-state explanatory copy can change independently of the library state.
+wait_for_library 'Your library' '0 articles'
 
 # Google APIs CI images are userdebug. Use root only to insert a small fictional
 # schema-2 fixture, not to change anything during the actual package replacement.
