@@ -90,6 +90,8 @@ class SatBoundaryAndroidTest {
             if (found == row.offsets("gold")) exact++
         }
         assertTrue("Independent holdout: $exact", exact >= 9)
+        assertEquals(null, engine.boundaries("Literal <s>. Another sentence.", scheduler))
+        assertTrue(requireNotNull(engine.boundaries("One sentence. Another.", scheduler)).isNotEmpty())
     }
 
     /** Exercise real synthesis and bounded seek on a book-sized plan without whole-book inference. */
@@ -124,6 +126,23 @@ class SatBoundaryAndroidTest {
                 file.delete()
                 engine.releaseIdleModel()
             }
+        }
+    }
+
+    /** Preference is durable, defaults to ICU for unknown values, and does not change system TTS. */
+    @Test
+    fun segmentationPreferenceRoundTrip() {
+        val graph = context.graph
+        val previous = graph.readerSegmentation.value
+        try {
+            graph.setReaderSegmentation(ReaderSegmentation.SAT)
+            assertEquals(ReaderSegmentation.SAT, SegmentationPreferences.get(context))
+            assertEquals(ReaderSegmentation.SAT, graph.readerSegmentation.value)
+            assertEquals(ReaderSegmentation.ICU, ReadingPlan.create("One. Two.", VoiceLanguage.ENGLISH).mode)
+            graph.setReaderSegmentation(ReaderSegmentation.ICU)
+            assertEquals(ReaderSegmentation.ICU, SegmentationPreferences.get(context))
+        } finally {
+            graph.setReaderSegmentation(previous)
         }
     }
 
