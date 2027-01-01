@@ -26,7 +26,7 @@ class SatBoundaryAndroidTest {
 
     /** Measures real emulator first pass, corpus parity, gold accuracy and sampled PSS. */
     @Test
-    fun nativeCorpusParity() = runBlocking {
+    fun nativeCorpusParity(): Unit = runBlocking {
         withContext(Dispatchers.Default) {
             context.graph.synthesis.releaseIdleModel()
             val baseline = Debug.getPss()
@@ -96,7 +96,7 @@ class SatBoundaryAndroidTest {
 
     /** Exercise real synthesis and bounded seek on a book-sized plan without whole-book inference. */
     @Test
-    fun optionalNarrationAndBookSeek() = runBlocking {
+    fun optionalNarrationAndBookSeek(): Unit = runBlocking {
         withContext(Dispatchers.Default) {
             val text = "Am 6. Dezember kommt der Nikolaus. Danach wird gefeiert.\n".repeat(12_000)
             val plan = ReadingPlan.create(text, VoiceLanguage.GERMAN, ReaderSegmentation.SAT)
