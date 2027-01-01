@@ -147,6 +147,8 @@ internal fun ColumnScope.LibraryPanel(
     onToggle: () -> Unit,
     onBatterySettings: () -> Unit,
     onAdd: () -> Unit,
+    canSearchWikipedia: Boolean,
+    onWikipedia: () -> Unit,
     onVoiceSettings: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -158,6 +160,13 @@ internal fun ColumnScope.LibraryPanel(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item { LibraryHeading(lib.articles.size, onVoiceSettings) }
+        item {
+            OutlinedButton(
+                onClick = onWikipedia,
+                enabled = canSearchWikipedia,
+                modifier = Modifier.fillMaxWidth().testTag("WikipediaSearch"),
+            ) { Text("Search Wikipedia") }
+        }
         item { LibraryFilters(filter, onFilter) }
         if (!lib.ready && startupError == null) item { CircularProgressIndicator() }
         else if (lib.ready && lib.articles.isEmpty())
@@ -830,6 +839,10 @@ internal fun ArticleActionRow(
 
 @Composable
 private fun ImportChoices(onMode: (String) -> Unit, onBook: () -> Unit) {
+    FilledTonalButton(
+        onClick = { onMode("wikipedia") },
+        modifier = Modifier.fillMaxWidth().testTag("AddWikipedia"),
+    ) { Text("Wikipedia") }
     FilledTonalButton(onClick = { onMode("url") }, modifier = Modifier.fillMaxWidth()) {
         Text("Article URL")
     }

@@ -26,6 +26,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -332,6 +333,8 @@ class ReaderActivity : ComponentActivity() {
                             }
                         },
                         onAdd = { addMode = "choose" },
+                        canSearchWikipedia = lib.ready && !activeImport && !blockingExport,
+                        onWikipedia = { addMode = "wikipedia" },
                         onVoiceSettings = {
                             context.startActivity(Intent(context, SystemTtsSettingsActivity::class.java))
                         },
@@ -509,7 +512,21 @@ class ReaderActivity : ComponentActivity() {
                 }
             }
         }
-        addMode?.let { mode ->
+        val preferred = if (addMode == "wikipedia") ReaderVoicePreferences.preferredLanguages(context)
+        else emptySet()
+        if (addMode == "wikipedia") {
+            WikipediaSearchDialog(
+                initialLanguage = defaultWikipediaLanguage(LocalConfiguration.current.locales[0], preferred),
+                preferred = preferred,
+                onDismiss = { addMode = null },
+                onSelect = { url ->
+                    if (!activeImport && !blockingExport) {
+                        addMode = null
+                        app.imports.url(url)
+                    }
+                },
+            )
+        } else addMode?.let { mode ->
             AddArticleDialog(
                 mode,
                 title,

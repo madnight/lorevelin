@@ -13,8 +13,8 @@ android {
         applicationId = "org.beuke.localreader"
         minSdk = 26
         targetSdk = 35
-        versionCode = 13
-        versionName = "0.0.10"
+        versionCode = 14
+        versionName = "0.0.11"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
     }
@@ -58,6 +58,7 @@ dependencies {
     implementation("org.bouncycastle:bcutil-jdk15to18:1.87")
     implementation("cz.adaptech.tesseract4android:tesseract4android:4.9.0")
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20250107")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     androidTestImplementation("androidx.test:runner:1.6.2")
