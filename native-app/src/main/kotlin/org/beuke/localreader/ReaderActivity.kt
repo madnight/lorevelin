@@ -168,6 +168,16 @@ class ReaderActivity : ComponentActivity() {
                 ContextCompat.getMainExecutor(context),
             )
         }
+        /** Use the serialized service command whether an article is open or in the library. */
+        fun mark(a: Article, complete: Boolean) {
+            command(
+                ReaderCommands.MARK,
+                Bundle().apply {
+                    putString("id", a.id)
+                    putBoolean("complete", complete)
+                },
+            )
+        }
         /** Select an article and reset transient reader navigation state. */
         fun choose(a: Article) {
             chaptersOpen = false
@@ -301,6 +311,7 @@ class ReaderActivity : ComponentActivity() {
                         onFilter = { filter = it },
                         onChoose = ::choose,
                         onDelete = { deleting = it },
+                        onMarkComplete = { mark(it, true) },
                         onFavorite = { item ->
                             scope.launch {
                                 try {
@@ -496,15 +507,7 @@ class ReaderActivity : ComponentActivity() {
                                         }
                                     else app.export.start(currentArticle)
                                 },
-                                onMark = {
-                                    command(
-                                        ReaderCommands.MARK,
-                                        Bundle().apply {
-                                            putString("id", currentArticle.id)
-                                            putBoolean("complete", !currentArticle.complete)
-                                        },
-                                    )
-                                },
+                                onMark = { mark(currentArticle, !currentArticle.complete) },
                                 onDelete = { deleting = currentArticle },
                             )
                         },
