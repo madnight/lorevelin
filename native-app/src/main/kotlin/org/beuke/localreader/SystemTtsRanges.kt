@@ -24,7 +24,7 @@ internal object SystemTtsRanges {
             if (line.isEmpty()) continue
             var sentenceOffset = match.range.first + match.value.indexOf(line)
             forEachSentence(line, iterator, language) { sentence ->
-                result.addAll(rangesForSentence(sentence, sentenceOffset))
+                result.addAll(rangesForSentence(sentence, sentenceOffset, language))
                 sentenceOffset += sentence.length
             }
         }
@@ -32,10 +32,10 @@ internal object SystemTtsRanges {
     }
 
     /** Match normalized chunks monotonically against the original sentence, never by global search. */
-    private fun rangesForSentence(sentence: String, sentenceOffset: Int): List<TtsRange> {
+    private fun rangesForSentence(sentence: String, sentenceOffset: Int, language: VoiceLanguage): List<TtsRange> {
         val ranges = mutableListOf<TtsRange>()
         var cursor = 0
-        emitChunks(sentence) { chunk ->
+        emitChunks(sentence, language) { chunk ->
             var start = -1
             for (word in words.findAll(chunk)) {
                 val spaces = whitespace.matchAt(sentence, cursor)

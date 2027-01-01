@@ -113,7 +113,7 @@ class EspeakPhonemizer(private val context: Context) {
         val out = StringBuilder()
         for (piece in phonemizerPieces(normalized, language)) {
             if (piece.punctuation) out.append(piece.text)
-            else emitChunks(piece.text) { chunk ->
+            else emitChunks(piece.text, language) { chunk ->
                 val phonemes = pronounce(chunk, voice)
                 if (phonemes.isNotEmpty()) {
                     if (out.isNotEmpty()) out.append(' ')

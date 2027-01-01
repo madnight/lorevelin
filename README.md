@@ -23,7 +23,7 @@ Lorevelin can also act as an [Android system text-to-speech engine](docs/system-
 - A local library with reading progress, completion, estimated total and elapsed listening times, favorites (pinned first and filterable), and a long-press article menu.
 - 37 offline Kitten Nano voices in English, German, Spanish, Italian, Brazilian Portuguese, Russian, Hindi and French. Preview any bundled voice offline before selecting it. Library > Settings saves default voices for new articles and preferred languages for the voice picker; existing articles retain their voices.
 - Native streaming playback with a foreground Android media session, progress checkpoints, media controls, audio focus and playback resumption.
-- Adjustable playback speed, service-owned sleep timer, multilingual speech normalization and configurable short, normal or long punctuation pauses.
+- Adjustable playback speed, service-owned sleep timer, multilingual speech normalization and configurable short, normal or long punctuation pauses. German calendar dates (e.g. 6. Dezember), numeric dates, common ordinal expressions, abbreviations and multi-initial names remain intact instead of creating false sentence pauses.
 - Offline speech-to-text in the separate **Transcribe** tab: local microphone recording with a live input waveform, audio-file transcription, explicit clipboard copy and saving into the reader library.
 - Incremental, checkpointed foreground WAV export with progress, cancel and Android Save As.
 - Android system light/dark theme, bounded reader text window and a user-controlled battery-settings link.

@@ -4,8 +4,8 @@ import java.text.Normalizer
 
 /**
  * Speech-only rules. Recognition is deliberately conservative; the reader's stored and displayed
- * text is not rewritten. In particular eSpeak, not an English number parser, interprets dates,
- * numeric identifiers and decimal/grouping punctuation in the selected language.
+ * text is not rewritten. eSpeak interprets decimal/grouping punctuation in the selected
+ * language; explicit German calendar and ordinal forms receive speech-only expansion.
  */
 internal object SpokenText {
     private val spaces = Regex("[\\p{Zs}\\t\\r\\n]+")
@@ -50,6 +50,7 @@ internal object SpokenText {
 
     private fun normalizeProse(text: String, language: VoiceLanguage, rules: SpeechRules): String {
         var result = text.replace('−', '-').replace('‐', '-').replace('‑', '-')
+        if (language == VoiceLanguage.GERMAN) result = normalizeGermanOrdinals(result)
         for ((abbreviation, words) in rules.expansions) result = abbreviation.replace(result, words)
         result = percent.replace(result) { match ->
             val number = match.groupValues[1]
@@ -106,10 +107,15 @@ private val speechRules = mapOf(
     VoiceLanguage.GERMAN to SpeechRules(
         "Prozent", "Grad Celsius", "Grad Fahrenheit",
         listOf(
-            expansion("z[.] ?B[.]", "zum Beispiel"),
-            expansion("d[.] ?h[.]", "das heißt"),
-            expansion("u[.] ?a[.]", "unter anderem"),
+            expansion("z[.]\\h*B[.]", "zum Beispiel"),
+            expansion("d[.]\\h*h[.]", "das heißt"),
+            expansion("u[.]\\h*a[.]", "unter anderem"),
             expansion("bzw[.]", "beziehungsweise"),
+            expansion("ca[.]", "circa"),
+            expansion("Nr[.]", "Nummer"),
+            expansion("Abb[.]", "Abbildung"),
+            expansion("Abs[.]", "Absatz"),
+            expansion("ggf[.]", "gegebenenfalls"),
         ),
         math(
             listOf(
@@ -121,7 +127,8 @@ private val speechRules = mapOf(
                 "ungleich",
             ),
         ),
-        abbreviations("Dr[.]|Prof[.]|z[.] ?B[.]|d[.] ?h[.]|u[.] ?a[.]|bzw[.]|Abb[.]"),
+        abbreviations("Dr[.]|Prof[.]|z[.]\\h*B[.]|d[.]\\h*h[.]|u[.]\\h*a[.]|" +
+            "bzw[.]|Abb[.]|ca[.]|Nr[.]|Abs[.]|ggf[.]"),
     ),
     VoiceLanguage.SPANISH to SpeechRules(
         "por ciento", "grados Celsius", "grados Fahrenheit",
@@ -226,12 +233,12 @@ internal data class PhonemizerPiece(val text: String, val punctuation: Boolean)
 
 /** Keep decimal, grouping and time separators and abbreviated names inside the eSpeak input. */
 internal fun phonemizerPieces(text: String, language: VoiceLanguage): List<PhonemizerPiece> {
-    val abbreviations = abbreviationDots(text, language)
+    val protectedDots = nonTerminalDots(text, language)
     val result = mutableListOf<PhonemizerPiece>()
     var start = 0
     var punctuation = false
     text.forEachIndexed { index, char ->
-        val mark = char in ".!?;:,…" && !internalPunctuation(text, index, abbreviations)
+        val mark = char in ".!?;:,…" && !internalPunctuation(text, index, protectedDots)
         if (index > 0 && mark != punctuation) {
             result.add(PhonemizerPiece(text.substring(start, index), punctuation))
             start = index
@@ -243,11 +250,11 @@ internal fun phonemizerPieces(text: String, language: VoiceLanguage): List<Phone
 }
 
 /** Decimal separators, times, acronym/host dots and URI schemes are part of the spoken expression. */
-private fun internalPunctuation(text: String, index: Int, abbreviations: Set<Int>): Boolean {
+private fun internalPunctuation(text: String, index: Int, protectedDots: Set<Int>): Boolean {
     val char = text[index]
     val previous = text.getOrNull(index - 1)
     val next = text.getOrNull(index + 1)
-    return index in abbreviations ||
+    return index in protectedDots ||
         (char in ".,:" && previous?.isDigit() == true && next?.isDigit() == true) ||
         (char == '.' && previous?.isLetterOrDigit() == true && next?.isLetterOrDigit() == true) ||
         (char == ':' && next == '/')

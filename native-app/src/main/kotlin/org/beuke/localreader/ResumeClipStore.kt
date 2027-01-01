@@ -46,7 +46,7 @@ class ResumeClipStore(context: Context) {
 
     /** Include every semantic rendering input to prevent stale audio reuse. */
     private fun digest(speech: ResumeSpeech): String {
-        val renderingKey = listOf("speech-plan-v3", speech.pacing.name, speech.pause.name, speech.text)
+        val renderingKey = listOf("speech-plan-v4", speech.pacing.name, speech.pause.name, speech.text)
             .joinToString("\u0000")
         return MessageDigest.getInstance("SHA-256").digest(renderingKey.toByteArray())
             .joinToString("") { "%02x".format(it) }

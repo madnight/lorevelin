@@ -214,7 +214,7 @@ class ReadingPlan private constructor(
             for (line in text.lineSequence().map(String::trim).filter(String::isNotEmpty)) {
                 val paragraphStart = result.size
                 forEachSentence(line, iterator, language) { sentence ->
-                    emitChunks(sentence) { chunk ->
+                    emitChunks(sentence, language) { chunk ->
                         result.add(Segment(chunk, result.size == paragraphStart))
                     }
                 }
