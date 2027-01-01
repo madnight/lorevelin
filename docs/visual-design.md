@@ -15,4 +15,6 @@ The first published reader (`8f372f4`) used a WebView. The design has been trans
 
 `LorevelinTheme.kt` maps the original colors, typography and shape tokens to Material 3. `ReaderPanels.kt` recreates the branded header, library filters and bordered cards, listening panel and footer. The player panel stays visible while text scrolls on sufficiently tall displays; compact displays and large font settings use normal scrolling. The visible reader window is bounded to 100 speech segments and grouped into paragraphs with individually clickable sentence spans. The controls remain native, including voice selection, estimated listening time, WAV export, deletion and system media controls.
 
+The settings activity uses the same palette, branded fixed header and shared bordered cards. Inline pause chips, language badges, separate reader-menu switches and expandable radio-button voice lists make the difference between selecting a default voice and auditioning it explicit. The entire body scrolls while Done remains accessible. The installed Android suite captures both settings views and checks persistence.
+
 See [architecture](ARCHITECTURE.md) and [development](DEVELOPMENT.md).

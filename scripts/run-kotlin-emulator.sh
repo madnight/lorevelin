@@ -112,6 +112,8 @@ fi
 if [[ "${SOAK_MINUTES:-0}" == "0" ]]; then
     adb exec-out run-as org.beuke.localreader.preview cat cache/native-reader.png > native-reader.png
     adb exec-out run-as org.beuke.localreader.preview cat cache/native-library.png > native-library.png
+    adb exec-out run-as org.beuke.localreader.preview cat cache/native-settings.png > native-settings.png
+    adb exec-out run-as org.beuke.localreader.preview cat cache/native-settings-voices.png > native-settings-voices.png
     # Use genuine separate app process lifetimes, not force-stop (which blocks media restart).
     adb shell am instrument -w -r -e class 'org.beuke.localreader.ColdResumeTest#seed' -e coldPhase seed org.beuke.localreader.preview.test/androidx.test.runner.AndroidJUnitRunner | tee native-cold-seed.txt
     grep -q 'OK (' native-cold-seed.txt

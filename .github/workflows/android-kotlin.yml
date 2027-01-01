@@ -135,6 +135,8 @@ jobs:
             native-*.log
             native-reader.png
             native-library.png
+            native-settings.png
+            native-settings-voices.png
           if-no-files-found: warn
           retention-days: 14
   idle-soak:

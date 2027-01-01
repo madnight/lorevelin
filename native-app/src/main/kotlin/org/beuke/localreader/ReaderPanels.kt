@@ -113,7 +113,7 @@ internal fun articleSource(article: Article): String =
 
 /** Apply the original card border, rounded surface and light-mode shadow. */
 @Composable
-private fun OriginalCard(
+internal fun OriginalCard(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {

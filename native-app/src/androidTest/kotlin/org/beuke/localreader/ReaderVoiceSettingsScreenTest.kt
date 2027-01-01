@@ -1,6 +1,9 @@
 package org.beuke.localreader
 
+import android.graphics.Bitmap
 import androidx.compose.ui.test.*
+import androidx.test.platform.app.InstrumentationRegistry
+import java.io.File
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.media3.common.util.UnstableApi
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -27,11 +30,12 @@ class ReaderVoiceSettingsScreenTest {
         try {
             compose.onNodeWithTag("VoiceSettings").performClick()
             compose.onNodeWithText("Voice settings").assertIsDisplayed()
-            compose.onNodeWithTag("SystemVoiceList").performScrollToNode(hasText("German: ${original.name}"))
-            compose.onNodeWithText("German: ${original.name}").performClick()
+            compose.onNodeWithTag("SystemVoiceList").performScrollToNode(hasTestTag("DefaultVoice:de"))
+            compose.onNodeWithTag("DefaultVoice:de").assertTextContains(original.name, substring = true).performClick()
             compose.onNodeWithTag("SystemVoiceList").performScrollToNode(hasText(choice, substring = false))
             compose.onNodeWithText(choice, substring = false).performClick()
-            compose.onNodeWithText("German: $choice").assertIsDisplayed()
+            compose.onNodeWithTag("SystemVoiceList").performScrollToNode(hasTestTag("DefaultVoice:de"))
+            compose.onNodeWithTag("DefaultVoice:de").assertTextContains(choice, substring = true).assertIsDisplayed()
             compose.onNodeWithText("Done").performClick()
             compose.onNodeWithText("Your library").assertIsDisplayed()
             compose.onNodeWithText("Add", substring = false).performClick()
@@ -50,6 +54,58 @@ class ReaderVoiceSettingsScreenTest {
             runBlocking {
                 library.state.value.articles.filter { it.title == title }.forEach { library.delete(it.id) }
             }
+        }
+    }
+
+    /** The redesigned settings expose separate, persistent controls and a scrollable card layout. */
+    @Test
+    fun settingsCardsKeepIndependentLanguageAndPacingChoices() {
+        val context = compose.activity
+        val original = ReaderVoicePreferences.preferredLanguages(context)
+        val pacing = PausePreferences.get(context)
+        val german = VoiceLanguage.GERMAN
+        val selected = SystemTtsVoices.default(context, german)
+        try {
+            ReaderVoicePreferences.setPreferredLanguages(context, setOf(german))
+            compose.onNodeWithTag("VoiceSettings").performClick()
+            compose.onNodeWithText("Voice settings").assertIsDisplayed()
+            compose.onNodeWithTag("SettingsPacing").assertExists()
+            compose.onNodeWithTag("SystemVoiceList").performScrollToNode(hasTestTag("PausePacing:SHORT"))
+            compose.onNodeWithTag("PausePacing:SHORT").performClick().assertIsSelected()
+            assertEquals(PausePacing.SHORT, PausePreferences.get(context))
+            capture("native-settings.png")
+            compose.onNodeWithTag("SystemVoiceList").performScrollToNode(hasTestTag("PreferredLanguage:de"))
+            compose.onNodeWithTag("PreferredLanguage:de").assertIsOn().performClick().assertIsOff()
+            assertEquals(emptySet<VoiceLanguage>(), ReaderVoicePreferences.preferredLanguages(context))
+            assertEquals(selected, SystemTtsVoices.default(context, german))
+            compose.onNodeWithTag("SystemVoiceList").performScrollToNode(hasTestTag("DefaultVoice:de"))
+            compose.onNodeWithTag("DefaultVoice:de").performClick()
+            compose.onNodeWithTag("SystemVoiceList").performScrollToNode(hasTestTag("VoiceChoice:${selected.id}"))
+            compose.onNodeWithTag("VoiceChoice:${selected.id}").assertIsSelected()
+            compose.onNodeWithTag("VoiceSample:${selected.id}").assertExists()
+            capture("native-settings-voices.png")
+            compose.onNodeWithText("Done").performClick()
+            compose.onNodeWithTag("VoiceSettings").performClick()
+            compose.onNodeWithTag("SystemVoiceList").performScrollToNode(hasTestTag("PreferredLanguage:de"))
+            compose.onNodeWithTag("PreferredLanguage:de").assertIsOff()
+            compose.onNodeWithTag("DefaultVoice:de").assertTextContains(selected.name, substring = true)
+            compose.onNodeWithText("Done").performClick()
+        } finally {
+            ReaderVoicePreferences.setPreferredLanguages(context, original)
+            PausePreferences.set(context, pacing)
+        }
+    }
+
+    private fun capture(name: String) {
+        compose.waitForIdle()
+        val instrument = InstrumentationRegistry.getInstrumentation()
+        val bitmap = instrument.uiAutomation.takeScreenshot() ?: error("No screenshot")
+        try {
+            File(instrument.targetContext.cacheDir, name).outputStream().use { out ->
+                check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, out))
+            }
+        } finally {
+            bitmap.recycle()
         }
     }
 
