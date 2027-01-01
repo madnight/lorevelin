@@ -1,50 +1,64 @@
-name: Publish signed Android release
+name: Publish signed Android releases
 on:
   push:
     branches: [main]
-    paths: ['releases/v0.0.6-signature.json']
+    paths: ['releases/publish.json']
+  workflow_dispatch:
 permissions:
   contents: read
   actions: read
 concurrency:
-  group: lorevelin-release-v0.0.6
+  group: lorevelin-production-release
   cancel-in-progress: false
 jobs:
-  verify:
+  plan:
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
     outputs:
-      source: ${{ steps.config.outputs.source }}
+      matrix: ${{ steps.config.outputs.matrix }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - name: Validate release input
+      - name: Validate release queue and pinned inputs
         id: config
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
           import json, re
           from pathlib import Path
-          config = json.loads(Path('releases/v0.0.6-signature.json').read_text())
-          if config.get('certificate_sha256') != 'b6f9728119c2b95711fe9d63ee8cdeeb21e7cdcdab93120a78995720cbe4970c':
-              raise ValueError('Production signing certificate changed')
-          for field, regex in [('source', r'[0-9a-f]{40}'), ('ci_run', r'[0-9]+'), ('certificate_sha256', r'[0-9a-f]{64}')]:
-              value = str(config[field])
-              if not re.fullmatch(regex, value):
-                  raise ValueError(f'Invalid {field}')
-              print(f'{field}={value}')
+          config = json.loads(Path('releases/publish.json').read_text())
+          records = config["releases"]
+          assert records and len(records) <= 10
+          previous = None
+          for entry in records:
+              tag, prior = entry["tag"], entry["previous_tag"]
+              for value in (tag, prior):
+                  assert re.fullmatch(r'v\d+\.\d+\.\d+', value)
+              assert tuple(map(int, tag[1:].split('.'))) > tuple(map(int, prior[1:].split('.')))
+              assert previous is None or prior == previous
+              previous = tag
+              record = json.loads(Path(f'releases/{tag}-signature.json').read_text())
+              earlier = json.loads(Path(f'releases/{prior}-signature.json').read_text())
+              assert record["certificate_sha256"] == earlier["certificate_sha256"] == 'b6f9728119c2b95711fe9d63ee8cdeeb21e7cdcdab93120a78995720cbe4970c'
+              for field, regex in [('source', r'[0-9a-f]{40}'), ('ci_run', r'[0-9]+'), ('version_code', r'[0-9]+'), ('signed_sha256', r'[0-9a-f]{64}'), ('unsigned_sha256', r'[0-9a-f]{64}')]:
+                  assert re.fullmatch(regex, str(record[field])), field
+              assert re.fullmatch(r'[0-9a-f]{64}',earlier["signed_sha256"])
+              entry["source"] = record["source"]
+              entry["signed_sha256"] = record["signed_sha256"]
+              entry["previous_sha256"] = earlier["signed_sha256"]
+              assert Path(f'releases/{tag}.md').is_file()
+          print('matrix=' + json.dumps({"include": records},separators=(',',':')))
           PY
-      - name: Retrieve exact successful CI build
-        env:
-          GH_TOKEN: ${{ github.token }}
-          SOURCE: ${{ steps.config.outputs.source }}
-          RUN: ${{ steps.config.outputs.ci_run }}
-        run: |
-          gh run view "$RUN" --json headSha,conclusion --jq '[.headSha,.conclusion] | @tsv' | grep -Fx "$(printf '%s\tsuccess' "$SOURCE")"
-          gh run download "$RUN" --name "lorevelin-production-$SOURCE" --dir production-artifacts
-          (cd production-artifacts && sha256sum -c SHA256SUMS)
+  verify:
+    needs: plan
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
       - name: Install Android verification toolchain
         run: |
           export JAVA_HOME="${JAVA_HOME_21_X64:-$JAVA_HOME}"
@@ -52,44 +66,40 @@ jobs:
           export ANDROID_SDK_ROOT="$RUNNER_TEMP/lorevelin-release-sdk"
           bash scripts/install-kotlin-ci-sdk.sh
           echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT" >> "$GITHUB_ENV"
-      - name: Reassemble, verify signature and production manifest
-        env:
-          EXPECTED_CERT: ${{ steps.config.outputs.certificate_sha256 }}
-        run: |
-          mkdir -p release-artifacts
-          APK=release-artifacts/Lorevelin-0.0.6.apk
-          python3 scripts/apk-signature-block.py apply production-artifacts/Lorevelin-unsigned.apk releases/v0.0.6-signature.json "$APK"
-          BT="$ANDROID_SDK_ROOT/build-tools/35.0.0"
-          "$BT/apksigner" verify --verbose --print-certs "$APK" | tee release-artifacts/signature.txt
-          grep -Fx "Signer #1 certificate SHA-256 digest: $EXPECTED_CERT" release-artifacts/signature.txt
-          "$BT/aapt" dump badging "$APK" > release-badging.txt
-          grep -F "package: name='org.beuke.localreader' versionCode='9' versionName='0.0.6'" release-badging.txt
-          ! grep -q '^application-debuggable' release-badging.txt
-          python3 scripts/check-apk-alignment.py "$APK"
-          cp production-artifacts/*.tar.gz release-artifacts/
-          (cd release-artifacts && sha256sum *.apk *.tar.gz signature.txt > SHA256SUMS)
-      - name: Retrieve and verify previous public APK for the upgrade smoke test
+      - name: Recover exact signed current and preceding APKs
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ matrix.tag }}
+          PREVIOUS: ${{ matrix.previous_tag }}
+          PREVIOUS_SHA: ${{ matrix.previous_sha256 }}
         run: |
-          gh release download v0.0.5 --repo "$GITHUB_REPOSITORY" --pattern Lorevelin-0.0.5.apk --dir previous-release
-          echo '30f1310e5a01cc8d332bc34c8cfa20fe77bc3261000651cf52c4079fbd7e7a19  previous-release/Lorevelin-0.0.5.apk' | sha256sum -c -
+          bash scripts/reconstruct-verified-release.sh "$TAG" release-artifacts
+          mkdir -p previous-release
+          if gh release view "$PREVIOUS" >/dev/null 2>&1; then
+            gh release download "$PREVIOUS" --pattern "Lorevelin-${PREVIOUS#v}.apk" --dir previous-release
+          else
+            bash scripts/reconstruct-verified-release.sh "$PREVIOUS" previous-release
+          fi
+          echo "$PREVIOUS_SHA  previous-release/Lorevelin-${PREVIOUS#v}.apk" | sha256sum -c -
       - name: Upgrade and launch signed production APK offline
+        env:
+          TAG: ${{ matrix.tag }}
+          PREVIOUS: ${{ matrix.previous_tag }}
         run: |
           export JAVA_HOME="${JAVA_HOME_21_X64:-$JAVA_HOME}"
           export PATH="$JAVA_HOME/bin:$PATH"
           export ANDROID_SDK_ROOT="$RUNNER_TEMP/lorevelin-release-emulator"
-          RELEASE_PREVIOUS_APK="$PWD/previous-release/Lorevelin-0.0.5.apk" \
-            RELEASE_SMOKE_APK="$PWD/release-artifacts/Lorevelin-0.0.6.apk" bash scripts/run-kotlin-emulator.sh
+          RELEASE_PREVIOUS_APK="$PWD/previous-release/Lorevelin-${PREVIOUS#v}.apk" \
+            RELEASE_SMOKE_APK="$PWD/release-artifacts/Lorevelin-${TAG#v}.apk" bash scripts/run-kotlin-emulator.sh
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: lorevelin-release-0.0.6-verified
+          name: lorevelin-release-${{ matrix.tag }}-verified
           path: release-artifacts/
           if-no-files-found: error
   publish:
-    needs: verify
+    needs: [plan, verify]
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 20
     permissions:
       contents: write
     steps:
@@ -98,17 +108,28 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: lorevelin-release-0.0.6-verified
+          pattern: lorevelin-release-*-verified
           path: release-artifacts
-      - name: Publish immutable signed APK and source
+      - name: Publish exact verified APKs in chronological order
         env:
           GH_TOKEN: ${{ github.token }}
-          SOURCE: ${{ needs.verify.outputs.source }}
+          RELEASE_MATRIX: ${{ needs.plan.outputs.matrix }}
         run: |
-          (cd release-artifacts && sha256sum -c SHA256SUMS)
-          if gh release view v0.0.6 >/dev/null 2>&1; then
-            echo 'Release v0.0.6 already exists; refusing to replace it.'
-            exit 1
-          fi
-          gh release create v0.0.6 release-artifacts/* --target "$SOURCE" --title 'Lorevelin v0.0.6' --notes-file releases/v0.0.6.md
-          gh release view v0.0.6 --json tagName,isDraft,assets,url
+          last=$(jq -r '.include[-1].tag' <<< "$RELEASE_MATRIX")
+          while IFS=$'\t' read -r tag source digest; do
+            directory="release-artifacts/lorevelin-release-$tag-verified"
+            (cd "$directory" && sha256sum -c SHA256SUMS)
+            echo "$digest  $directory/Lorevelin-${tag#v}.apk" | sha256sum -c -
+            if gh release view "$tag" >/dev/null 2>&1; then
+              # Idempotent retries must never replace a different published asset.
+              existing=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" --jq ".assets[] | select(.name == \"Lorevelin-${tag#v}.apk\") | .digest")
+              [[ "$existing" == "sha256:$digest" ]]
+              actual_source=$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .sha)
+              [[ "$actual_source" == "$source" ]]
+              continue
+            fi
+            latest=false
+            [[ "$tag" != "$last" ]] || latest=true
+            gh release create "$tag" "$directory"/* --target "$source" --title "Lorevelin $tag" --notes-file "releases/$tag.md" --latest="$latest"
+            gh release view "$tag" --json tagName,isDraft,assets,url
+          done < <(jq -r '.include[] | [.tag,.source,.signed_sha256] | @tsv' <<< "$RELEASE_MATRIX")

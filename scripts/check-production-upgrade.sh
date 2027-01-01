@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs only inside the disposable release emulator. Seed synthetic v0.0.5 data,
+# Runs only inside the disposable release emulator. Seed synthetic predecessor data,
 # confirm the old app renders it, then replace the production APK without clearing data.
 set -euo pipefail
 previous="${1:?Previous signed APK required}"
@@ -62,4 +62,4 @@ adb shell cat "$library/$id.txt" > "$fixture/restored.txt"
 cmp "$fixture/$id.txt" "$fixture/restored.txt"
 adb unroot
 adb wait-for-device
-echo 'Verified v0.0.5 -> v0.0.6 package replacement: stored article, body and 37% checkpoint survived.'
+echo "Verified $(basename "$previous") -> $(basename "$candidate"): stored article, body and 37% checkpoint survived."
