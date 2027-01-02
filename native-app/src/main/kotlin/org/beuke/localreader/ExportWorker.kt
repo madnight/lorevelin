@@ -23,9 +23,17 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 internal const val EXPORT_WORK = "lorevelin-audio-export"
+private const val EXPORT_PLAN_VERSION = 2
 private const val NOTIFICATION_ID = 713
 private const val NOTIFICATION_INTERVAL_SEGMENTS = 5
 private const val MAX_ERROR_LENGTH = 1000
+
+/** Reject interrupted 0.0.16 Mini jobs rather than silently produce a different voice. */
+internal fun requireSupportedExport(model: String?, voice: String?) {
+    require(model != "mini" && voice?.startsWith("mini:") != true) {
+        "Kitten Mini was removed. Start a new export using Nano."
+    }
+}
 
 /** Resolve the private directory that holds resumable audio exports. */
 internal fun exportDirectory(context: Context) =
@@ -81,14 +89,15 @@ class ExportWorker(context: Context, params: WorkerParameters) : CoroutineWorker
     }
 
     /** Atomically record the next segment and synced PCM offset for crash recovery. */
-    private fun persist(cursor: ExportCursor, config: ExportRenderConfig) {
-        val saved = cursor.encode(config)
+    private fun persist(index: Int, bytes: Long) {
+        val saved = JSONObject().put("version", EXPORT_PLAN_VERSION).put("next", index).put("bytes", bytes)
         checkpoint.writeAtomically { it.write(saved.toString().toByteArray()) }
     }
 
     private fun readCheckpoint(): JSONObject? {
         if (!checkpoint.baseFile.isFile && !File(checkpoint.baseFile.path + ".bak").isFile) return null
         return JSONObject(checkpoint.readFully().toString(Charsets.UTF_8))
+            .takeIf { it.optInt("version") == EXPORT_PLAN_VERSION }
     }
 
     /**
@@ -100,22 +109,28 @@ class ExportWorker(context: Context, params: WorkerParameters) : CoroutineWorker
             val articleId = inputData.getString("article") ?: return@withContext Result.failure()
             val title = inputData.getString("title").orEmpty().take(MAX_TITLE_LENGTH)
             try {
+                requireSupportedExport(inputData.getString("model"), inputData.getString("voice"))
                 setForeground(foreground(title, 0, 0))
                 val store = app.graph.library
                 store.initialize()
                 val article =
                     store.state.value.articles.firstOrNull { it.id == articleId }
                         ?: throw IOException("Export article was deleted")
-                val config = ExportRenderConfig.fromInput(article.language, inputData::getString)
-                documentPlan(store, article, app.cacheDir, config.segmentation).use { plan ->
-                    val cursor = ExportCursor.resume(readCheckpoint(), config, plan.segments.size)
+                val mode = ReaderSegmentation.decode(inputData.getString("segmentation"))
+                documentPlan(store, article, app.cacheDir, mode).use { plan ->
+                    val voice = Voice.resolve(inputData.getString("voice"), article.language)
+                    val pacing = PausePacing.decode(inputData.getString("pacing"))
+                    val saved = readCheckpoint()
+                    val start = saved?.getInt("next") ?: 0
+                    val bytes = saved?.getLong("bytes") ?: 0
+                    require(start in 0..plan.segments.size && bytes >= 0)
                     val total = plan.segments.size
-                    WavWriter(file, resumeBytes = cursor.bytes).use { writer ->
-                        for (index in cursor.next until total) {
+                    WavWriter(file, resumeBytes = bytes).use { writer ->
+                        for (index in start until total) {
                             ensureActive()
-                            renderReaderAudio(app.graph.synthesis, plan, index, config.voice, writer, config.pacing)
+                            renderReaderAudio(app.graph.synthesis, plan, index, voice, writer, pacing)
                             val written = writer.checkpointBytes()
-                            persist(ExportCursor(index + 1, written), config)
+                            persist(index + 1, written)
                             setProgress(
                                 workDataOf("title" to title, "done" to index + 1, "total" to total)
                             )
@@ -125,10 +140,7 @@ class ExportWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                     }
                 }
                 checkpoint.delete()
-                Result.success(workDataOf(
-                    "title" to title, "model" to config.voice.model.tag,
-                    "modelRevision" to config.voice.model.revision, "voice" to config.voice.id,
-                ))
+                Result.success(workDataOf("title" to title))
             } catch (e: CancellationException) {
                 // Android may reschedule this same work. Preserve synced checkpoint and partial
                 // WAV.

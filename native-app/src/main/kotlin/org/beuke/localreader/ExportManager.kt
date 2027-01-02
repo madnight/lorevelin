@@ -2,11 +2,11 @@ package org.beuke.localreader
 
 import android.content.Context
 import android.net.Uri
-import androidx.work.Data
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
+import androidx.work.workDataOf
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
@@ -101,15 +101,17 @@ class ExportManager(private val context: Context, private val scope: CoroutineSc
         if (saveJob?.isCompleted == false || !mutable.value.canStartExport()) return
         observations.invalidate()
         mutable.value = ExportState.Running(article.title, 0, 1)
-        val model = SpeechModelPreferences.get(context)
-        val config = ExportRenderConfig(
-            Voice.resolve(article.voiceFor(model), article.language, model),
-            PausePreferences.get(context), SegmentationPreferences.get(context),
-        )
-        val fields = config.fields() + mapOf("article" to article.id, "title" to article.title)
         val request =
             OneTimeWorkRequestBuilder<ExportWorker>()
-                .setInputData(Data.Builder().putAll(fields).build())
+                .setInputData(
+                    workDataOf(
+                        "article" to article.id,
+                        "title" to article.title,
+                        "voice" to article.voice,
+                        "pacing" to PausePreferences.get(context).name,
+                        "segmentation" to SegmentationPreferences.get(context).name,
+                    )
+                )
                 .build()
         work.enqueueUniqueWork(EXPORT_WORK, ExistingWorkPolicy.KEEP, request)
     }

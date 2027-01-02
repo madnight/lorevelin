@@ -44,8 +44,7 @@ internal object ReaderCommands {
     val STEP = SessionCommand("org.beuke.localreader.STEP", Bundle.EMPTY)
     val SPEED = SessionCommand("org.beuke.localreader.SPEED", Bundle.EMPTY)
     val SLEEP = SessionCommand("org.beuke.localreader.SLEEP", Bundle.EMPTY)
-    val MODEL = SessionCommand("org.beuke.localreader.MODEL", Bundle.EMPTY)
-    val ALL = listOf(OPEN, SEEK, VOICE, MARK, CLOSE, STEP, SPEED, SLEEP, MODEL)
+    val ALL = listOf(OPEN, SEEK, VOICE, MARK, CLOSE, STEP, SPEED, SLEEP)
 }
 
 /** Foreground Media3 playback service owning the player, prefetch queue and resume checkpoints. */
@@ -277,17 +276,16 @@ class ReadingService : MediaSessionService() {
     }
 
     /** Serialize progress checkpoints and cache the currently playable audio segment. */
-    private suspend fun save(requireCheckpoint: Boolean = false) =
+    private suspend fun save() =
         checkpoints.withLock {
             val a = active ?: return@withLock
             publish()
             val p = snapshot.progress
             try {
-                graph.library.checkpoint(a.article.id, p, p >= 1.0, a.voice.id, model = a.voice.model)
+                graph.library.checkpoint(a.article.id, p, p >= 1.0, a.voice.id)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                if (requireCheckpoint) throw e
                 graph.updatePlayback(
                     snapshot.copy(message = "Progress could not be saved: ${e.message}")
                 )
@@ -379,15 +377,13 @@ class ReadingService : MediaSessionService() {
     }
 
     /** Save the previous session, cancel prefetch and clear playback state and temporary files. */
-    private suspend fun reset(requireCheckpoint: Boolean = false) {
+    private suspend fun reset() {
         changing = true
         try {
-            // Stop the playback clock before saving so the next model resumes at this position.
+            if (active != null) save()
             player.pause()
-            userWantsPlayback = false
             fillJob?.cancelAndJoin()
             fillJob = null
-            if (active != null) save(requireCheckpoint)
             player.clearMediaItems()
             active?.files?.values?.forEach { it.file.delete() }
             active?.plan?.close()
@@ -429,9 +425,7 @@ class ReadingService : MediaSessionService() {
             plan.close()
             error("No readable segments")
         }
-        // Snapshot the preferred model once; every queued chunk uses this immutable Voice.
-        val model = SpeechModelPreferences.get(this)
-        val voice = Voice.resolve(voiceOverride ?: article.voiceFor(model), article.language, model)
+        val voice = Voice.resolve(voiceOverride ?: article.voice, article.language)
         val p = if (override != null) override else if (article.complete) 0.0 else article.progress
         val seek = plan.seek(p.coerceIn(0.0, MAX_PLAYABLE_PROGRESS))
         val a = Active(article, plan, voice, PausePreferences.get(this), ++generation, seek.index + 1)
@@ -448,7 +442,7 @@ class ReadingService : MediaSessionService() {
                 a.generation,
             )
         graph.updatePlayback(snapshot)
-        graph.library.checkpoint(id, snapshot.progress, false, voice.id, model = voice.model)
+        graph.library.checkpoint(id, snapshot.progress, false, voice.id)
         val clock = android.os.SystemClock.elapsedRealtime()
         val (item, chunk) = generate(a, seek.index, resume = true)
         android.util.Log.i(
@@ -528,19 +522,8 @@ class ReadingService : MediaSessionService() {
             ReaderCommands.MARK.customAction -> markArticle(args)
             ReaderCommands.SPEED.customAction -> setSpeed(args.getFloat("speed", Float.NaN))
             ReaderCommands.SLEEP.customAction -> setSleepTimer(args.getInt("minutes", -1))
-            ReaderCommands.MODEL.customAction -> switchModel(args)
             else -> openPosition(command, args, wasPlaying)
         }
-    }
-
-    /** Stop and checkpoint the old playlist before persisting a model for the next Play. */
-    private suspend fun switchModel(args: Bundle) {
-        val model = SpeechModel.entries.firstOrNull { it.name == args.getString("model") }
-            ?: error("Invalid speech model")
-        if (SpeechModelPreferences.get(this) == model) return
-        reset(requireCheckpoint = true)
-        // A running export has its own pinned model. No new reader synthesis is needed here.
-        withContext(Dispatchers.IO) { SpeechModelPreferences.set(this@ReadingService, model) }
     }
 
     /** Persist a completion choice without disturbing a different active article. */
@@ -695,7 +678,6 @@ class ReadingService : MediaSessionService() {
                         saved.progress,
                         saved.progress >= 1.0,
                         a.voice.id,
-                        model = a.voice.model,
                     )
                 } catch (_: Exception) {
                     /* Last successful periodic checkpoint remains on disk. */

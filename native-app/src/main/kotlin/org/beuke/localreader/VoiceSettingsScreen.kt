@@ -19,19 +19,16 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.media3.common.util.UnstableApi
 
 /** Own the screen's transient expansion and persisted voice preferences independently of the library. */
-@UnstableApi
 @Composable
 internal fun VoiceSettingsScreen(onDone: () -> Unit) {
     val context = LocalContext.current
     val preview = rememberVoicePreview()
     val previewState by preview.state.collectAsStateWithLifecycle()
-    val model by rememberSpeechModel(context)
     var preferred by remember { mutableStateOf(ReaderVoicePreferences.preferredLanguages(context)) }
-    var defaults by remember(model) {
-        mutableStateOf(VoiceLanguage.entries.associateWith { SystemTtsVoices.default(context, it, model) })
+    var defaults by remember {
+        mutableStateOf(VoiceLanguage.entries.associateWith { SystemTtsVoices.default(context, it) })
     }
     var expandedTag by rememberSaveable { mutableStateOf<String?>(null) }
     Column(
@@ -45,10 +42,6 @@ internal fun VoiceSettingsScreen(onDone: () -> Unit) {
         ) {
             item { SettingsIntroduction() }
             item { PacingSettingsCard() }
-            item { SpeechModelSettingsCard(model) {
-                preview.stop()
-                expandedTag = null
-            } }
             item { ReaderSegmentationCard() }
             item { LanguagesHeading(preferred.size) }
             item { VoiceSampleError(previewState) }
@@ -129,7 +122,7 @@ private fun LanguagesHeading(count: Int) {
             style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
         Text(
             "Default voices apply to new articles and Android text-to-speech. " +
-                "Voice choices are saved separately for each model. All languages remain available.",
+                "Existing articles keep their voices. All languages remain available.",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }

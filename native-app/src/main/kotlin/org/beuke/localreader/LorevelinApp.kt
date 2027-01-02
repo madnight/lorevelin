@@ -74,6 +74,12 @@ class LorevelinApp : Application() {
     override fun onCreate() {
         super.onCreate()
         applicationScope.launch(Dispatchers.IO) {
+            // 0.0.16 staged both TTS models under revision-scoped cache names.
+            // These are regenerable assets, not the library, resume clip or exported audio.
+            listOf(
+                "speech-model-mini-8e89ae2a718ee4bb893c67d67657e520e6112faf",
+                "speech-model-nano-0843ae614780b04e4260c91b601e374c4b81250d",
+            ).forEach { java.io.File(cacheDir, it).deleteRecursively() }
             val cutoff = System.currentTimeMillis() - OLD_PLAN_AGE_MS
             cacheDir.listFiles()?.filter {
                 val abandonedPlan = it.name.startsWith("reading-plan-") && it.name.endsWith(".segments")

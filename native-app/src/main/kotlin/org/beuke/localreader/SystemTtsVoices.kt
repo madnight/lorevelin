@@ -6,7 +6,7 @@ import android.speech.tts.TextToSpeech
 import android.speech.tts.Voice as AndroidVoice
 import java.util.Locale
 
-/** Maps Android's ISO-639-2 language arguments to the both installed model families. */
+/** Maps Android's ISO-639-2 language arguments to the installed Nano voice packs. */
 internal object SystemTtsVoices {
     private val locales = mapOf(
         VoiceLanguage.ENGLISH to Locale.US,
@@ -37,48 +37,40 @@ internal object SystemTtsVoices {
         else TextToSpeech.LANG_AVAILABLE
     }
 
-    /** Advertise every explicitly selectable offline voice with its stable model-specific identifier. */
-    fun all(): List<AndroidVoice> = SpeechModel.entries.flatMap { model ->
-        VoiceLanguage.entries.flatMap { language ->
-            model.voices(language).map { name ->
-                AndroidVoice(
-                    Voice(language, name, model).id, locale(language), AndroidVoice.QUALITY_HIGH,
-                    AndroidVoice.LATENCY_NORMAL, false, emptySet(),
-                )
-            }
+    /** Advertise only truly bundled voices; no network or data download is required. */
+    fun all(): List<AndroidVoice> = VoiceLanguage.entries.flatMap { language ->
+        language.voices.map { name ->
+            AndroidVoice(
+                language.voice(name), locale(language), AndroidVoice.QUALITY_HIGH,
+                AndroidVoice.LATENCY_NORMAL, false, emptySet(),
+            )
         }
     }
 
-    /** Reject unknown IDs without substituting a voice or model the client did not request. */
-    fun resolve(id: String?): Voice? = Voice.parse(id)
-
-    /** Per-model defaults preserve the original Nano preference keys across app upgrades. */
-    private fun preferenceKey(model: SpeechModel, language: VoiceLanguage) =
-        if (model == SpeechModel.NANO) language.tag else "${model.tag}:${language.tag}"
-
-    /** Read a validated voice for this language and the selected model, without altering another model. */
-    fun default(
-        context: Context, language: VoiceLanguage, model: SpeechModel = SpeechModelPreferences.get(context),
-    ): Voice {
-        val key = preferenceKey(model, language)
-        val preferred = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).all[key] as? String
-        return resolve(preferred)?.takeIf { it.language == language && it.model == model }
-            ?: Voice(language, model.voices(language).first(), model)
+    /** Reject unknown IDs instead of silently substituting another language or voice. */
+    fun resolve(id: String?): Voice? = VoiceLanguage.entries.firstNotNullOfOrNull { language ->
+        language.voices.firstOrNull { language.voice(it) == id }?.let { Voice(language, it) }
     }
 
-    /** Persist only a validated voice identifier under its own model's preference key. */
+    /** Read the user's shared per-language default while preserving explicit client selections. */
+    fun default(context: Context, language: VoiceLanguage): Voice {
+        val preferred = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+            .getString(language.tag, null)
+        return resolve(preferred)?.takeIf { it.language == language }
+            ?: Voice(language, language.voices.first())
+    }
+
+    /** Persist only a validated voice identifier, never the text spoken by other apps. */
     fun setDefault(context: Context, voice: Voice) {
         context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
-            .edit().putString(preferenceKey(voice.model, voice.language), voice.id).apply()
+            .edit().putString(voice.language.tag, voice.id).apply()
     }
 
-    /** Honor explicit named platform voices; otherwise snapshot the selected model and language default. */
-    fun requested(
-        context: Context, request: SynthesisRequest, model: SpeechModel = SpeechModelPreferences.get(context),
-    ): Voice? {
+    /** Resolve explicit client voices first; otherwise use the requested language's default. */
+    fun requested(context: Context, request: SynthesisRequest): Voice? {
         val name = request.voiceName
         if (!name.isNullOrBlank()) return resolve(name)
-        return language(request.language)?.let { default(context, it, model) }
+        return language(request.language)?.let { default(context, it) }
     }
 
     /** Legacy CHECK_TTS_DATA locale IDs expected by Android's Settings app. */

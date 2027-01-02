@@ -29,7 +29,7 @@ internal fun LanguageSettingsCard(
     onSample: (Voice) -> Unit,
 ) {
     OriginalCard {
-        SettingsLanguageTitle(voice.language, voice.model)
+        SettingsLanguageTitle(voice.language)
         Spacer(Modifier.height(8.dp))
         DefaultVoiceControl(voice, expanded, onExpand)
         if (expanded) {
@@ -42,7 +42,7 @@ internal fun LanguageSettingsCard(
 
 /** A language code badge uses the same green accent as the reader's brand. */
 @Composable
-private fun SettingsLanguageTitle(language: VoiceLanguage, model: SpeechModel) {
+private fun SettingsLanguageTitle(language: VoiceLanguage) {
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
         Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = MaterialTheme.shapes.medium) {
             Text(language.tag.uppercase(Locale.ROOT), Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
@@ -50,7 +50,7 @@ private fun SettingsLanguageTitle(language: VoiceLanguage, model: SpeechModel) {
         }
         Column(Modifier.weight(1f)) {
             Text(language.title, style = MaterialTheme.typography.titleMedium)
-            Text("${model.voices(language).size} offline voices", style = MaterialTheme.typography.labelMedium,
+            Text("${language.voices.size} offline voices", style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
@@ -98,8 +98,8 @@ private fun VoiceChoices(voice: Voice, state: VoicePreviewState, onChoose: (Voic
     Column(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text("Choose a voice or play a sample.", style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
-        voice.model.voices(voice.language).forEach { name ->
-            VoiceChoice(Voice(voice.language, name, voice.model), voice.name == name, state, onChoose, onSample)
+        voice.language.voices.forEach { name ->
+            VoiceChoice(Voice(voice.language, name), voice.name == name, state, onChoose, onSample)
         }
     }
 }

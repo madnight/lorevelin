@@ -15,6 +15,15 @@ def ort_symbol_version(library, defined):
     return versions[0]
 
 with zipfile.ZipFile(sys.argv[1]) as z:
+    # Only the eight locked Nano language graphs and packs may be shipped.
+    model_lock = json.loads((Path(__file__).parent.parent / 'nano/assets-lock.json').read_text())
+    model_entries = [item for item in model_lock if item['path'].startswith('nano-assets/model/')
+                     and Path(item['path']).parent == Path('nano-assets/model')
+                     and Path(item['path']).suffix in ('.onnx', '.npz', '.json')]
+    expected_models = {'assets/nano/' + item['path'].removeprefix('nano-assets/') for item in model_entries}
+    shipped_models = {name for name in z.namelist() if name.startswith('assets/nano/model/')
+                      and not name.endswith('/')}
+    assert shipped_models == expected_models, ('Unexpected or missing model assets', shipped_models ^ expected_models)
     libs=[n for n in z.namelist() if n.startswith("lib/") and n.endswith(".so")]
     assert libs,"No native libraries"
     for abi in ('arm64-v8a', 'x86_64'):
