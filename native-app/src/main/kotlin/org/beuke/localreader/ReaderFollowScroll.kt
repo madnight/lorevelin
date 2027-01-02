@@ -17,6 +17,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlin.math.ceil
@@ -73,11 +75,20 @@ internal fun FollowReaderScroll(
             state.scrollToItem(listIndex, -inset)
         }
         // A newly composed LazyColumn item reports its text layout on the next measure pass.
-        val textLayout = snapshotFlow { layouts[key] }.filterNotNull().first()
-        val bounds = readerLineBounds(textLayout, range)
-        val item = snapshotFlow { state.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key } }
-            .filterNotNull().first()
+        snapshotFlow {
+            layouts[key]?.takeIf { layout ->
+                layout.lineCount > 0 && range.start >= 0 && range.start < range.endExclusive &&
+                    range.endExclusive <= layout.layoutInput.text.length &&
+                    state.layoutInfo.visibleItemsInfo.any { it.key == key }
+            }
+        }.filterNotNull().first()
+        currentCoroutineContext().ensureActive()
+        val textLayout = layouts[key] ?: return@LaunchedEffect
         val viewport = state.layoutInfo
+        val item = viewport.visibleItemsInfo.firstOrNull { it.key == key } ?: return@LaunchedEffect
+        if (range.endExclusive > textLayout.layoutInput.text.length || textLayout.lineCount == 0)
+            return@LaunchedEffect
+        val bounds = readerLineBounds(textLayout, range)
         val delta = readerScrollDelta(
             item.offset + bounds.top, item.offset + bounds.bottom,
             viewport.viewportStartOffset + inset, viewport.viewportEndOffset - margin,
