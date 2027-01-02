@@ -70,29 +70,47 @@ internal fun FollowReaderScroll(
     val inset = if (stickyHeight + margin * 2 < viewportSize.height) stickyHeight + margin else margin
     LaunchedEffect(state, target, request, paragraph, range, prefixItems, inset, viewportSize) {
         if (key == null || range == null || viewportSize.height == 0) return@LaunchedEffect
-        val listIndex = prefixItems + paragraphIndex
-        if (state.layoutInfo.visibleItemsInfo.none { it.key == key }) {
-            state.scrollToItem(listIndex, -inset)
-        }
-        // A newly composed LazyColumn item reports its text layout on the next measure pass.
-        snapshotFlow {
-            layouts[key]?.takeIf { layout ->
-                layout.lineCount > 0 && range.start >= 0 && range.start < range.endExclusive &&
-                    range.endExclusive <= layout.layoutInput.text.length &&
-                    state.layoutInfo.visibleItemsInfo.any { it.key == key }
-            }
-        }.filterNotNull().first()
-        currentCoroutineContext().ensureActive()
-        val textLayout = layouts[key] ?: return@LaunchedEffect
-        val viewport = state.layoutInfo
-        val item = viewport.visibleItemsInfo.firstOrNull { it.key == key } ?: return@LaunchedEffect
-        if (range.endExclusive > textLayout.layoutInput.text.length || textLayout.lineCount == 0)
-            return@LaunchedEffect
-        val bounds = readerLineBounds(textLayout, range)
-        val delta = readerScrollDelta(
-            item.offset + bounds.top, item.offset + bounds.bottom,
-            viewport.viewportStartOffset + inset, viewport.viewportEndOffset - margin,
-        )
-        if (delta != 0) state.scrollBy(delta.toFloat())
+        scrollToReaderRange(state, ReaderScrollTarget(key, prefixItems + paragraphIndex, range, inset, margin), layouts)
     }
+}
+
+private data class ReaderScrollTarget(
+    val key: Int,
+    val listIndex: Int,
+    val range: ReaderSegmentRange,
+    val inset: Int,
+    val margin: Int,
+)
+
+/** Only use a measured paragraph whose displayed text still contains the requested range. */
+private fun TextLayoutResult.containsRange(range: ReaderSegmentRange): Boolean =
+    lineCount > 0 && range.start >= 0 && range.start < range.endExclusive &&
+        range.endExclusive <= layoutInput.text.length
+
+/** Wait for the target to be laid out and recheck the viewport after suspension. */
+private suspend fun scrollToReaderRange(
+    state: LazyListState,
+    target: ReaderScrollTarget,
+    layouts: Map<Int, TextLayoutResult>,
+) {
+    val (key, listIndex, range, inset, margin) = target
+    if (state.layoutInfo.visibleItemsInfo.none { it.key == key }) {
+        state.scrollToItem(listIndex, -inset)
+    }
+    // A newly composed LazyColumn item reports its text layout on the next measure pass.
+    snapshotFlow {
+        layouts[key]?.takeIf { layout ->
+            layout.containsRange(range) && state.layoutInfo.visibleItemsInfo.any { it.key == key }
+        }
+    }.filterNotNull().first()
+    currentCoroutineContext().ensureActive()
+    val textLayout = layouts[key]?.takeIf { it.containsRange(range) } ?: return
+    val viewport = state.layoutInfo
+    val item = viewport.visibleItemsInfo.firstOrNull { it.key == key } ?: return
+    val bounds = readerLineBounds(textLayout, range)
+    val delta = readerScrollDelta(
+        item.offset + bounds.top, item.offset + bounds.bottom,
+        viewport.viewportStartOffset + inset, viewport.viewportEndOffset - margin,
+    )
+    if (delta != 0) state.scrollBy(delta.toFloat())
 }
