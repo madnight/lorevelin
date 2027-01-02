@@ -20,6 +20,7 @@ data class PlaybackSnapshot(
     val loading: Boolean = false,
     val message: String = "Ready",
     val segmentation: ReaderSegmentation = ReaderSegmentation.ICU,
+    val generation: Long = 0L,
 )
 
 /** Composition root for long-lived native services and observable application state. */

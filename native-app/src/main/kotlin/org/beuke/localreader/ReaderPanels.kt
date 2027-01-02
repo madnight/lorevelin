@@ -10,11 +10,15 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -22,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.platform.LocalConfiguration
@@ -29,13 +34,16 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withLink
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.net.URI
@@ -48,6 +56,8 @@ import kotlin.math.roundToLong
 
 private const val PERCENT_SCALE = 100
 private const val WINDOW_SEGMENTS = 100
+private const val READER_HEADER_ITEMS = 2
+private const val READER_PAGED_HEADER_ITEMS = 3
 private const val MIN_STICKY_HEIGHT_DP = 480
 private const val MAX_STICKY_FONT_SCALE = 1.4f
 private const val PREVIEW_CHARS = 400
@@ -482,12 +492,15 @@ internal fun visibleParagraphs(
     return result.map { it.toList() }
 }
 
-/** Load a bounded text window off the main thread and discard stale windows on plan replacement. */
+private data class VisibleReaderWindow(
+    val plan: ReadingPlan?, val offset: Int, val paragraphs: List<List<IndexedValue<Segment>>>,
+)
+
+/** Tag asynchronous windows with their source plan and offset so stale paragraphs cannot reappear. */
 @Composable
 private fun rememberVisibleParagraphs(plan: ReadingPlan?, offset: Int): List<List<IndexedValue<Segment>>> {
-    val paragraphs by produceState(emptyList<List<IndexedValue<Segment>>>(), plan, offset) {
-        value = emptyList()
-        value = withContext(Dispatchers.IO) {
+    val window by produceState<VisibleReaderWindow?>(null, plan, offset) {
+        val paragraphs = withContext(Dispatchers.IO) {
             try {
                 visibleParagraphs(plan?.segments.orEmpty(), offset)
             } catch (_: IOException) {
@@ -495,8 +508,9 @@ private fun rememberVisibleParagraphs(plan: ReadingPlan?, offset: Int): List<Lis
                 emptyList()
             }
         }
+        value = VisibleReaderWindow(plan, offset, paragraphs)
     }
-    return paragraphs
+    return window?.takeIf { it.plan === plan && it.offset == offset }?.paragraphs.orEmpty()
 }
 
 /** Keep the player panel sticky while long documents, heading and actions remain scrollable. */
@@ -504,73 +518,103 @@ private fun rememberVisibleParagraphs(plan: ReadingPlan?, offset: Int): List<Lis
 @Composable
 internal fun ColumnScope.ReaderArticleContent(
     plan: ReadingPlan?,
+    articleId: String,
+    segmentation: ReaderSegmentation,
     viewWindow: Int,
-    isCurrent: Boolean,
-    playbackIndex: Int,
+    highlightIndex: Int?,
+    followTarget: ReaderPlaybackAnchor?,
+    following: Boolean,
+    followRequest: Int,
+    onManualScroll: () -> Unit,
     onWindow: (Int) -> Unit,
     onSeek: (Int) -> Unit,
     header: @Composable () -> Unit,
     controls: @Composable () -> Unit,
     actions: @Composable () -> Unit,
 ) {
-    val colors = MaterialTheme.colorScheme
     val readerText = plan?.segments.orEmpty()
     val paragraphs = rememberVisibleParagraphs(plan, viewWindow)
+    val listState = key(articleId, segmentation) { rememberLazyListState() }
+    var playerHeight by remember(listState) { mutableIntStateOf(0) }
+    var viewportSize by remember(listState) { mutableStateOf(IntSize.Zero) }
+    val layouts = remember(plan, viewWindow) { mutableStateMapOf<Int, TextLayoutResult>() }
     val stickyControls =
         LocalConfiguration.current.screenHeightDp >= MIN_STICKY_HEIGHT_DP &&
             LocalConfiguration.current.fontScale <= MAX_STICKY_FONT_SCALE
     LazyColumn(
-        Modifier.weight(1f).fillMaxWidth().testTag("ReaderBody"),
+        Modifier.weight(1f).fillMaxWidth().testTag("ReaderBody")
+            .then(readerManualScroll(onManualScroll))
+            .onSizeChanged { viewportSize = it }
+            .semantics { stateDescription = if (following) "Following playback" else "Manual scrolling" },
+        state = listState,
         contentPadding = PaddingValues(top = 8.dp, bottom = 20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item { Column { header() } }
+        item(key = "reader-heading") { Column { header() } }
         if (stickyControls)
-            stickyHeader {
-                Box(
-                    Modifier.fillMaxWidth()
-                        .background(colors.background)
-                        .padding(top = 15.dp, bottom = 6.dp)
-                ) {
-                    controls()
-                }
-            }
-        else item { controls() }
+            stickyHeader(key = "reader-controls") { ReaderPinnedControls({ playerHeight = it }, controls) }
+        else item(key = "reader-controls") { controls() }
         if (readerText.size > WINDOW_SEGMENTS)
-            item {
-                val nextWindow = viewWindow + WINDOW_SEGMENTS
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(
-                        enabled = viewWindow > 0,
-                        onClick = { onWindow((viewWindow - WINDOW_SEGMENTS).coerceAtLeast(0)) },
-                    ) {
-                        Text("Previous")
-                    }
-                    Text(
-                        "${viewWindow + 1}–${minOf(nextWindow, readerText.size)} / ${readerText.size}",
-                        Modifier.weight(1f),
-                        color = colors.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodySmall,
-                        textAlign = TextAlign.Center,
-                    )
-                    TextButton(
-                        enabled = nextWindow < readerText.size,
-                        onClick = { onWindow(nextWindow) },
-                    ) {
-                        Text("Next")
-                    }
-                }
-            }
+            item(key = "reader-window") { ReaderWindowNavigator(viewWindow, readerText.size, onWindow) }
         items(paragraphs, key = { it.first().index }) { paragraph ->
-            ReaderParagraph(paragraph, playbackIndex.takeIf { isCurrent }, onSeek)
+            ReaderParagraph(paragraph, highlightIndex, onSeek) { layout ->
+                layouts[paragraph.first().index] = layout
+            }
         }
         item { actions() }
         item { ReaderFooter() }
     }
+    FollowReaderScroll(
+        listState, paragraphs, followTarget, followRequest,
+        if (readerText.size > WINDOW_SEGMENTS) READER_PAGED_HEADER_ITEMS else READER_HEADER_ITEMS,
+        if (stickyControls) playerHeight else 0, viewportSize, layouts,
+    )
+}
+
+/** Measure the complete sticky surface, including its original gap, for scroll alignment. */
+@Composable
+private fun ReaderPinnedControls(onHeight: (Int) -> Unit, controls: @Composable () -> Unit) {
+    Box(
+        Modifier.fillMaxWidth()
+            .background(MaterialTheme.colorScheme.background)
+            .onSizeChanged { onHeight(it.height) }
+            .padding(top = 15.dp, bottom = 6.dp)
+    ) { controls() }
+}
+
+/** Manual page changes remain browsing actions and are separate from playback seeks. */
+@Composable
+private fun ReaderWindowNavigator(viewWindow: Int, segmentCount: Int, onWindow: (Int) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val nextWindow = viewWindow + WINDOW_SEGMENTS
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        TextButton(
+            enabled = viewWindow > 0,
+            onClick = { onWindow((viewWindow - WINDOW_SEGMENTS).coerceAtLeast(0)) },
+        ) {
+            Text("Previous")
+        }
+        Text(
+            "${viewWindow + 1}–${minOf(nextWindow, segmentCount)} / ${segmentCount}",
+            Modifier.weight(1f),
+            color = colors.onSurfaceVariant,
+            style = MaterialTheme.typography.bodySmall,
+            textAlign = TextAlign.Center,
+        )
+        TextButton(
+            enabled = nextWindow < segmentCount,
+            onClick = { onWindow(nextWindow) },
+        ) {
+            Text("Next")
+        }
+    }
 }
 
 @Composable
-private fun ReaderParagraph(paragraph: List<IndexedValue<Segment>>, playingIndex: Int?, onSeek: (Int) -> Unit) {
+private fun ReaderParagraph(
+    paragraph: List<IndexedValue<Segment>>, playingIndex: Int?, onSeek: (Int) -> Unit,
+    onLayout: (TextLayoutResult) -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
     val rich = buildAnnotatedString {
         paragraph.forEachIndexed { i, entry ->
@@ -588,7 +632,17 @@ private fun ReaderParagraph(paragraph: List<IndexedValue<Segment>>, playingIndex
             }
         }
     }
-    Text(rich, style = MaterialTheme.typography.bodyLarge, color = colors.onSurface)
+    val activeInParagraph = paragraph.firstOrNull { it.index == playingIndex }?.index
+    Text(
+        rich,
+        modifier = Modifier.fillMaxWidth().testTag("ReaderParagraph:${paragraph.first().index}")
+            .semantics {
+                activeInParagraph?.let { stateDescription = "Current reading passage ${it + 1}" }
+            },
+        style = MaterialTheme.typography.bodyLarge,
+        color = colors.onSurface,
+        onTextLayout = onLayout,
+    )
 }
 
 /** Present native voice selection while retaining the original reader heading hierarchy. */

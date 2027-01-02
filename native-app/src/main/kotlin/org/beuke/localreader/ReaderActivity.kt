@@ -1,6 +1,5 @@
 package org.beuke.localreader
 
-import android.content.ComponentName
 import android.content.Intent
 import android.os.Bundle
 import android.provider.Settings
@@ -33,14 +32,11 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.session.MediaController
 import androidx.media3.session.SessionCommand
-import androidx.media3.session.SessionToken
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 private const val MAX_EDITABLE_CHARS = 50_000
-
 @OptIn(
     ExperimentalMaterial3Api::class,
     ExperimentalFoundationApi::class,
@@ -100,8 +96,8 @@ class ReaderActivity : ComponentActivity() {
         val startupError by app.startupError.collectAsStateWithLifecycle()
         val export by app.export.state.collectAsStateWithLifecycle()
         val scope = rememberCoroutineScope()
-        var controller by remember { mutableStateOf<MediaController?>(null) }
         var error by remember { mutableStateOf<String?>(null) }
+        val controller by rememberReaderController(context) { error = it }
         var selected by rememberSaveable { mutableStateOf<String?>(null) }
         var loadedPlan by remember { mutableStateOf<LoadedPlan?>(null) }
         val segmentation = if (selected != null && playback.articleId == selected) playback.segmentation
@@ -123,30 +119,14 @@ class ReaderActivity : ComponentActivity() {
         var voiceMenu by remember { mutableStateOf(false) }
         var chaptersOpen by remember { mutableStateOf(false) }
         var sliderPreview by remember { mutableStateOf<Float?>(null) }
-        var viewWindow by remember { mutableIntStateOf(0) }
         val article = lib.articles.firstOrNull { it.id == selected }
+        val follow = rememberReaderFollow(readerPlan, selected, article?.progress ?: 0.0, playback) {
+            app.playback.value
+        }
+        val activeAnchor = follow.anchor
         val activeImport = importStatus != null
         val blockingExport = export is ExportState.Running || export is ExportState.Saving
 
-        DisposableEffect(Unit) {
-            val future =
-                MediaController.Builder(
-                        context,
-                        SessionToken(context, ComponentName(context, ReadingService::class.java)),
-                    )
-                    .buildAsync()
-            future.addListener(
-                {
-                    try {
-                        controller = future.get()
-                    } catch (e: Exception) {
-                        error = e.message ?: "Could not connect to playback service"
-                    }
-                },
-                ContextCompat.getMainExecutor(context),
-            )
-            onDispose { MediaController.releaseFuture(future) }
-        }
         /** Send a media-session command and report its asynchronous result on the UI scope. */
         fun command(kind: SessionCommand, bundle: Bundle, after: (() -> Unit)? = null) {
             val c =
@@ -171,6 +151,32 @@ class ReaderActivity : ComponentActivity() {
                 ContextCompat.getMainExecutor(context),
             )
         }
+        /** Follow only an accepted seek/step, and never override a later manual gesture. */
+        fun navigate(id: String, kind: SessionCommand, bundle: Bundle) {
+            val token = follow.navigation.next()
+            command(kind, bundle) {
+                if (selected == id && follow.navigation.isCurrent(token)) follow.resume()
+            }
+        }
+        /** Explicit Play/Resume reattaches even when the real playlist index has not changed. */
+        fun toggleReader(a: Article) {
+            val latest = app.playback.value
+            val activeHere = latest.articleId == a.id
+            val canResume = !a.complete && latest.progress < 1.0 &&
+                !latest.message.startsWith("Playback error")
+            if (activeHere && latest.playing) controller?.pause()
+            else {
+                follow.resume()
+                if (activeHere && canResume) controller?.play()
+                else command(
+                    ReaderCommands.OPEN,
+                    Bundle().apply {
+                        putString("id", a.id)
+                        putBoolean("play", true)
+                    },
+                )
+            }
+        }
         /** Use the serialized service command whether an article is open or in the library. */
         fun mark(a: Article, complete: Boolean) {
             command(
@@ -185,7 +191,7 @@ class ReaderActivity : ComponentActivity() {
         fun choose(a: Article) {
             chaptersOpen = false
             selected = a.id
-            viewWindow = 0
+            follow.reset()
             sliderPreview = null
         }
         LaunchedEffect(importState, lib.articles) {
@@ -251,17 +257,10 @@ class ReaderActivity : ComponentActivity() {
             loadedPlan = null
             chaptersOpen = false
             sliderPreview = null
-            viewWindow = 0
             if (article != null) {
                 try {
                     val plan = documentPlan(app.library, article, context.cacheDir, segmentation)
                     loadedPlan = LoadedPlan(article.id, plan)
-                    val index =
-                        plan
-                            .seek(article.progress)
-                            .index
-                            .coerceAtMost(plan.segments.lastIndex.coerceAtLeast(0))
-                    viewWindow = readerWindowStart(index)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -363,13 +362,19 @@ class ReaderActivity : ComponentActivity() {
                     val playing = isCurrent && playback.playing
                     ReaderArticleContent(
                         readerPlan,
-                        viewWindow,
-                        isCurrent,
-                        playback.index,
-                        onWindow = { viewWindow = it },
+                        currentArticle.id,
+                        segmentation,
+                        follow.window,
+                        highlightIndex = activeAnchor?.index,
+                        followTarget = activeAnchor.takeIf { follow.state.following && sliderPreview == null },
+                        following = follow.state.following,
+                        followRequest = follow.state.request,
+                        onManualScroll = { follow.detach() },
+                        onWindow = { follow.detach(it) },
                         onSeek = { index ->
                             readerPlan?.let { plan ->
-                                command(
+                                navigate(
+                                    currentArticle.id,
                                     ReaderCommands.SEEK,
                                     Bundle().apply {
                                         putString("id", currentArticle.id)
@@ -435,7 +440,7 @@ class ReaderActivity : ComponentActivity() {
                         },
                         controls = {
                             val segment =
-                                if (isCurrent && sliderPreview == null) playback.index
+                                if (activeAnchor != null && sliderPreview == null) activeAnchor.index
                                 else readerPlan?.seek(position.toDouble())?.index ?: 0
                             ReaderPlayerPanel(
                                 adjustedListeningSeconds(currentArticle.seconds, playbackPreferences.speed),
@@ -457,7 +462,8 @@ class ReaderActivity : ComponentActivity() {
                                 onPositionFinished = {
                                     val requested = sliderPreview
                                     if (requested != null)
-                                        command(
+                                        navigate(
+                                            currentArticle.id,
                                             ReaderCommands.SEEK,
                                             Bundle().apply {
                                                 putString("id", currentArticle.id)
@@ -468,31 +474,20 @@ class ReaderActivity : ComponentActivity() {
                                     sliderPreview = null
                                 },
                                 onPrevious = {
-                                    command(
+                                    navigate(
+                                        currentArticle.id,
                                         ReaderCommands.STEP,
                                         Bundle().apply { putInt("delta", -1) },
                                     )
                                 },
                                 onNext = {
-                                    command(
+                                    navigate(
+                                        currentArticle.id,
                                         ReaderCommands.STEP,
                                         Bundle().apply { putInt("delta", 1) },
                                     )
                                 },
-                                onToggle = {
-                                    val canResume = !currentArticle.complete && position < 1f &&
-                                        !playback.message.startsWith("Playback error")
-                                    if (isCurrent && playing) controller?.pause()
-                                    else if (isCurrent && canResume) controller?.play()
-                                    else
-                                        command(
-                                            ReaderCommands.OPEN,
-                                            Bundle().apply {
-                                                putString("id", currentArticle.id)
-                                                putBoolean("play", true)
-                                            },
-                                        )
-                                },
+                                onToggle = { toggleReader(currentArticle) },
                             )
                         },
                         actions = {
@@ -616,8 +611,7 @@ class ReaderActivity : ComponentActivity() {
             ChapterPicker(readerPlan?.chapters.orEmpty(), onDismiss = { chaptersOpen = false }) { chapter ->
                 chaptersOpen = false
                 readerPlan?.let { plan ->
-                    viewWindow = readerWindowStart(chapter.segment)
-                    command(ReaderCommands.SEEK, Bundle().apply {
+                    navigate(currentArticle.id, ReaderCommands.SEEK, Bundle().apply {
                         putString("id", currentArticle.id)
                         putDouble("progress", plan.progress(Position(chapter.segment, 0.0)))
                         putBoolean("play", playback.articleId == currentArticle.id && playback.playing)

@@ -78,7 +78,9 @@ class LibraryCompletionScreenTest {
             compose.waitUntil(60000) {
                 app.playback.value.articleId == playing.id && app.playback.value.playing
             }
-            compose.onNodeWithText("Library", substring = false).performClick()
+            // Following may move the scrollable heading out of view. Android Back remains available.
+            compose.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+            compose.onNodeWithTag("LibraryList").assertExists()
 
             openMenu(other)
             markFromOpenMenu(other)

@@ -262,6 +262,7 @@ class ReadingService : MediaSessionService() {
                 loading ?: (player.playbackState == Player.STATE_BUFFERING),
                 status,
                 a.plan.mode,
+                a.generation,
             )
         graph.updatePlayback(snapshot)
     }
@@ -438,6 +439,7 @@ class ReadingService : MediaSessionService() {
                 true,
                 "Preparing offline voice…",
                 plan.mode,
+                a.generation,
             )
         graph.updatePlayback(snapshot)
         graph.library.checkpoint(id, snapshot.progress, false, voice.id)
