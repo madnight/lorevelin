@@ -84,6 +84,19 @@ adb install kotlin-artifacts/Lorevelin-native-test.apk
 adb shell pm clear org.beuke.localreader.preview
 adb shell svc wifi disable
 adb shell svc data disable
+# Experimental comparison branch: run identical benchmark entry points in fresh app processes.
+: > native-kitten-comparison.txt
+for variant in nano mini nano mini nano mini; do
+  adb shell pm clear org.beuke.localreader.preview | grep -Fx Success
+  adb logcat -c
+  timeout 300 adb shell am instrument -w -r \
+    -e class 'org.beuke.localreader.TtsBenchmarkTest#benchmarkSelectedLanguage' \
+    -e benchmarkLanguage en -e benchmarkRepetitions 3 -e benchmarkVariant "$variant" \
+    org.beuke.localreader.preview.test/androidx.test.runner.AndroidJUnitRunner | tee native-kitten-instrumentation.txt
+  grep -Fq 'OK (1 test)' native-kitten-instrumentation.txt
+  adb logcat -d -v brief -s LorevelinBenchmark:I | grep 'RESULT {' | tee -a native-kitten-comparison.txt
+done
+exit 0
 (
     while true; do
       pss=$(adb shell dumpsys meminfo org.beuke.localreader.preview 2>/dev/null | awk '/TOTAL PSS:/ {print $3; exit}' | tr -d '\r' || true)

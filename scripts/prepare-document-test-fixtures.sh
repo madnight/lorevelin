@@ -27,3 +27,12 @@ fetch gettysburg.pdf https://upload.wikimedia.org/wikipedia/commons/d/d5/Gettysb
 (cd "$dest" && sha256sum *.epub *.pdf | tee SHA256SUMS)
 
 python3 scripts/prepare-sat-test-fixtures.py
+
+# Experimental benchmark model is an Android TEST APK asset, never a production asset.
+mini_dir=native-app/build/generated/document-test-assets/mini-benchmark
+mkdir -p "$mini_dir"
+mini_base=https://huggingface.co/KittenML/kitten-tts-2-mini/resolve/8e89ae2a718ee4bb893c67d67657e520e6112faf
+curl -fsSL --retry 3 --max-time 240 "$mini_base/kitten_tts_2_mini_int4.onnx" -o "$mini_dir/kitten_tts_2_nano_en_int4.onnx"
+curl -fsSL --retry 3 --max-time 240 "$mini_base/voices_en.npz" -o "$mini_dir/voices_en.npz"
+echo "1b81e037d2381934d1c3d13dd63b5cbf7243cf78273d4135b5aa7288ff93d2a8  $mini_dir/kitten_tts_2_nano_en_int4.onnx" | sha256sum -c -
+echo "5c18573d075f53f6f218c2056dfc84ad10e976e81e23d55e5a7a6adc6e9135a4  $mini_dir/voices_en.npz" | sha256sum -c -

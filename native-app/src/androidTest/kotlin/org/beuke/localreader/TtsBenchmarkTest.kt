@@ -43,6 +43,8 @@ class TtsBenchmarkTest {
         require(repetitions in 1..MAX_REPETITIONS)
         val plan = ReadingPlan.create(benchmarkPassage(lang), lang)
         val voice = Voice(lang, lang.voices.first())
+        val variant = args.getString("benchmarkVariant")
+        val stagedMs = stageBenchmarkVariant(variant)
         val engine = context.graph.synthesis
         val baseline = Debug.getPss()
         PssSampler(baseline).use { memory ->
@@ -54,6 +56,8 @@ class TtsBenchmarkTest {
             }
             memory.sample()
             val result = JSONObject()
+                .put("variant", variant ?: "bundled")
+                .put("staging_ms", stagedMs)
                 .put("language", lang.tag)
                 .put("voice", voice.name)
                 .put("segments", plan.segments.size)
@@ -64,6 +68,23 @@ class TtsBenchmarkTest {
                 .put("samples", samples)
             Log.i(BENCHMARK_TAG, "RESULT $result")
         }
+    }
+
+    /** Stage equivalent private cache paths before timing either variant on an empty app. */
+    private fun stageBenchmarkVariant(variant: String?): Long {
+        if (variant == null) return 0L
+        require(variant == "nano" || variant == "mini")
+        val start = SystemClock.elapsedRealtime()
+        val assets = if (variant == "mini") InstrumentationRegistry.getInstrumentation().context.assets
+            else context.assets
+        val prefix = if (variant == "mini") "mini-benchmark" else "nano/model"
+        val dir = File(context.cacheDir, "nano-models-v2").apply { mkdirs() }
+        for (name in listOf("kitten_tts_2_nano_en_int4.onnx", "voices_en.npz")) {
+            assets.open("$prefix/$name").use { input ->
+                File(dir, name).outputStream().use { output -> input.copyTo(output) }
+            }
+        }
+        return SystemClock.elapsedRealtime() - start
     }
 
     /**
