@@ -93,9 +93,10 @@ private suspend fun scrollToReaderRange(
     target: ReaderScrollTarget,
     layouts: Map<Int, TextLayoutResult>,
 ) {
-    val (key, listIndex, range, inset, margin) = target
+    val key = target.key
+    val range = target.range
     if (state.layoutInfo.visibleItemsInfo.none { it.key == key }) {
-        state.scrollToItem(listIndex, -inset)
+        state.scrollToItem(target.listIndex, -target.inset)
     }
     // A newly composed LazyColumn item reports its text layout on the next measure pass.
     snapshotFlow {
@@ -110,7 +111,7 @@ private suspend fun scrollToReaderRange(
     val bounds = readerLineBounds(textLayout, range)
     val delta = readerScrollDelta(
         item.offset + bounds.top, item.offset + bounds.bottom,
-        viewport.viewportStartOffset + inset, viewport.viewportEndOffset - margin,
+        viewport.viewportStartOffset + target.inset, viewport.viewportEndOffset - target.margin,
     )
     if (delta != 0) state.scrollBy(delta.toFloat())
 }
