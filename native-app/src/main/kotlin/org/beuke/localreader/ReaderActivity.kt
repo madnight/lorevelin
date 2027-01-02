@@ -34,7 +34,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.SessionCommand
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @OptIn(
     ExperimentalMaterial3Api::class,
@@ -88,12 +90,17 @@ class ReaderActivity : ComponentActivity() {
     private fun ReaderScreen(shared: IncomingContent?, consumed: () -> Unit) {
         val context = LocalContext.current
         val app = context.graph
-        val lib by app.library.state.collectAsStateWithLifecycle()
-        val playback by app.playback.collectAsStateWithLifecycle()
-        val preferredSegmentation by app.readerSegmentation.collectAsStateWithLifecycle()
-        val playbackPreferences by app.playbackPreferences.collectAsStateWithLifecycle()
-        val startupError by app.startupError.collectAsStateWithLifecycle()
-        val export by app.export.state.collectAsStateWithLifecycle()
+        // UI collection stays on Android's main dispatcher even under the v1 Compose test clock.
+        val lib by app.library.state.collectAsStateWithLifecycle(context = Dispatchers.Main.immediate)
+        val playback by app.playback.collectAsStateWithLifecycle(context = Dispatchers.Main.immediate)
+        val preferredSegmentation by app.readerSegmentation.collectAsStateWithLifecycle(
+            context = Dispatchers.Main.immediate,
+        )
+        val playbackPreferences by app.playbackPreferences.collectAsStateWithLifecycle(
+            context = Dispatchers.Main.immediate,
+        )
+        val startupError by app.startupError.collectAsStateWithLifecycle(context = Dispatchers.Main.immediate)
+        val export by app.export.state.collectAsStateWithLifecycle(context = Dispatchers.Main.immediate)
         val scope = rememberCoroutineScope()
         var error by remember { mutableStateOf<String?>(null) }
         val controller by rememberReaderController(context) { error = it }
@@ -109,7 +116,7 @@ class ReaderActivity : ComponentActivity() {
         }
         var filter by rememberSaveable { mutableIntStateOf(0) }
         var draft by remember { mutableStateOf(ReaderImportDraft()) }
-        val importState by app.imports.state.collectAsStateWithLifecycle()
+        val importState by app.imports.state.collectAsStateWithLifecycle(context = Dispatchers.Main.immediate)
         val importStatus = (importState as? ImportState.Running)?.message
         var deleting by remember { mutableStateOf<Article?>(null) }
         var voiceMenu by remember { mutableStateOf(false) }
@@ -243,8 +250,11 @@ class ReaderActivity : ComponentActivity() {
             sliderPreview = null
             if (article != null) {
                 try {
-                    val plan = documentPlan(app.library, article, context.cacheDir, segmentation)
-                    loadedPlan = LoadedPlan(article.id, plan)
+                    // documentPlan performs disk work on IO; transfer its ownership on Main.
+                    withContext(Dispatchers.Main.immediate) {
+                        val plan = documentPlan(app.library, article, context.cacheDir, segmentation)
+                        loadedPlan = LoadedPlan(article.id, plan)
+                    }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {

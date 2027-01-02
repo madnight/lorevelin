@@ -8,17 +8,14 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.StandardTestDispatcher
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 @UnstableApi
-@OptIn(ExperimentalTestApi::class)
 class ComposeReaderTest {
-    // Queue composition effects until the test clock runs them, rather than resume on an IO emitter.
-    @get:Rule val compose = createAndroidComposeRule<ReaderActivity>(effectContext = StandardTestDispatcher())
+    @get:Rule val compose = createAndroidComposeRule<ReaderActivity>()
 
     /** Opening About exposes the version declared by the installed APK. */
     @Test

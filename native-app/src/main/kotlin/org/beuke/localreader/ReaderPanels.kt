@@ -509,7 +509,7 @@ private fun rememberVisibleParagraphs(plan: ReadingPlan?, offset: Int): List<Lis
                 emptyList()
             }
         }
-        value = VisibleReaderWindow(plan, offset, paragraphs)
+        withContext(Dispatchers.Main.immediate) { value = VisibleReaderWindow(plan, offset, paragraphs) }
     }
     return window?.takeIf { it.plan === plan && it.offset == offset }?.paragraphs.orEmpty()
 }
