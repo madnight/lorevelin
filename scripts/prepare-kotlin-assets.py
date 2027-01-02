@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stage pinned offline Nano model, phoneme data, native source and OCR data."""
+"""Stage pinned offline Kitten Nano/Mini models, phoneme data, native source and OCR data."""
 import base64, concurrent.futures, gzip, hashlib, json, shutil, subprocess, tarfile, zipfile
 from pathlib import Path
 root = Path(__file__).resolve().parents[1]
@@ -20,7 +20,8 @@ def download(url,p,expected=None,size=None):
     tmp.replace(p)
 def stage(item):
     rel=Path(item["path"]).relative_to("nano-assets")
-    if rel.parts[0]=="model" and (rel.name.endswith((".onnx",".npz")) and "g2p" not in rel.parts or rel.name in ("config.json","vocab.json") and len(rel.parts)==2):
+    model_directory = rel.parent in (Path("model"), Path("model/mini"))
+    if model_directory and (rel.name.endswith((".onnx", ".npz")) or rel.name in ("config.json", "vocab.json")):
         target=assets/"nano"/rel
     elif "espeak-ng-data" in rel.parts:
         target=assets/"espeak-ng-data"/Path(*rel.parts[2:])

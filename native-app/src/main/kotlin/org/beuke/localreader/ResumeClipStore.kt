@@ -43,6 +43,7 @@ class ResumeClipStore(context: Context) {
         val voice: String,
         val segment: Int,
         val digest: String,
+        val modelRevision: String,
     )
 
     private data class Clip(val key: ClipKey, val file: File, val durationMs: Long)
@@ -72,6 +73,8 @@ class ResumeClipStore(context: Context) {
                 obj.getString("voice"),
                 obj.getInt("segment"),
                 obj.getString("digest"),
+                // Older clips are valid cold-start sentinels, but cannot match a pinned revision.
+                obj.optString("modelRevision"),
             )
             Clip(key, file, duration).takeIf { file.isFile && file.length() in clipSizes && duration in 1..MAX_CLIP_MS }
         } catch (_: IOException) {
@@ -83,14 +86,14 @@ class ResumeClipStore(context: Context) {
         }
     }
 
-    /** Check whether a valid cached clip can support cold media-button playback. */
+    /** A well-formed clip permits cold playback reconstruction; restore validates its model. */
     @Synchronized fun hasPlayable() = metadata() != null
 
     /** Copy and sync a bounded audio clip before publishing its metadata atomically. */
     @Synchronized
     internal fun pin(article: String, voice: Voice, speech: ResumeSpeech, chunk: PlaybackChunk) {
         require(chunk.file.length() in clipSizes && chunk.durationMs in 1..MAX_CLIP_MS)
-        val key = ClipKey(article, voice.id, chunk.index, digest(speech))
+        val key = ClipKey(article, voice.id, chunk.index, digest(speech), voice.model.revision)
         if (metadata()?.key == key) return
         if (!dir.exists() && !dir.mkdirs()) throw IOException("Unable to create resume cache")
         val target = File(dir, "${UUID.randomUUID()}.wav")
@@ -102,6 +105,7 @@ class ResumeClipStore(context: Context) {
                 .put("voice", key.voice)
                 .put("segment", key.segment)
                 .put("digest", key.digest)
+                .put("modelRevision", key.modelRevision)
                 .put("file", target.name)
                 .put("durationMs", chunk.durationMs)
             meta.writeAtomically { it.write(record.toString().toByteArray()) }
@@ -131,10 +135,10 @@ class ResumeClipStore(context: Context) {
         }
     }
 
-    /** Restore audio only when article, voice, segment index and exact text hash match. */
+    /** Restore audio only when article, model revision, voice, segment and rendering inputs match. */
     @Synchronized
     internal fun restore(article: String, voice: Voice, index: Int, speech: ResumeSpeech, destination: File): Long? {
-        val key = ClipKey(article, voice.id, index, digest(speech))
+        val key = ClipKey(article, voice.id, index, digest(speech), voice.model.revision)
         val clip = metadata()?.takeIf { it.key == key } ?: return null
         return try {
             clip.file.inputStream().use { input ->

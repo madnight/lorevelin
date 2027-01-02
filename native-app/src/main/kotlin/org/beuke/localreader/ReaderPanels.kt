@@ -431,13 +431,14 @@ private fun LibraryCardTitle(
 @Composable
 internal fun ReaderFooter(onBatterySettings: (() -> Unit)? = null) {
     var about by remember { mutableStateOf(false) }
+    val model by rememberSpeechModel(LocalContext.current)
     val colors = MaterialTheme.colorScheme
     Column(
         Modifier.fillMaxWidth().padding(top = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            "KittenTTS Nano · Local CPU · No account or cloud speech API",
+            "${model.title} · Local CPU · No account or cloud speech API",
             style = MaterialTheme.typography.bodySmall,
             color = colors.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -469,7 +470,7 @@ internal fun ReaderFooter(onBatterySettings: (() -> Unit)? = null) {
                     Text(
                         "Text, OCR, voice synthesis and listening progress remain local. " +
                             "Web content is downloaded only when requested. Original app code: MIT. " +
-                            "KittenTTS Nano: Apache 2.0. eSpeak NG: GPL-3.0-or-later. " +
+                            "KittenTTS Nano & Mini: Apache 2.0. eSpeak NG: GPL-3.0-or-later. " +
                             "ONNX Runtime: MIT. Full notices and corresponding source are available in the repository."
                     )
                 }
@@ -661,7 +662,8 @@ internal fun VoiceSelector(
     val preview = rememberVoicePreview()
     val previewState by preview.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val current = Voice.resolve(article.voice, article.language)
+    val model by rememberSpeechModel(context)
+    val current = Voice.resolve(article.voiceFor(model), article.language, model)
     var showAll by remember(expanded) { mutableStateOf(false) }
     val languages = readerVoiceLanguages(
         article.language, current.language, ReaderVoicePreferences.preferredLanguages(context), showAll,
@@ -685,8 +687,8 @@ internal fun VoiceSelector(
                 DropdownMenuItem(text = { Text("Show all languages") }, onClick = { showAll = true })
             }
             languages.forEach { lang ->
-                lang.voices.forEach { name ->
-                    val voice = Voice(lang, name)
+                model.voices(lang).forEach { name ->
+                    val voice = Voice(lang, name, model)
                     Row(Modifier.widthIn(max = 320.dp).padding(horizontal = 8.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         TextButton(onClick = {

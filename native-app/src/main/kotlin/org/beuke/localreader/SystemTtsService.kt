@@ -69,7 +69,9 @@ class SystemTtsService : TextToSpeechService() {
         active.set(job)
         try {
             val text = request.charSequenceText?.toString().orEmpty()
-            val voice = SystemTtsVoices.requested(this, request)
+            // The chosen voice owns its model for the entire utterance, even if Settings changes.
+            val model = SpeechModelPreferences.get(this)
+            val voice = SystemTtsVoices.requested(this, request, model)
             if (voice == null || text.isBlank() || text.length > TextToSpeech.getMaxSpeechInputLength()) {
                 callback.error(TextToSpeech.ERROR_INVALID_REQUEST)
                 return

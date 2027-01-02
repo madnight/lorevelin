@@ -1,6 +1,6 @@
 # Idle voice memory
 
-Lorevelin keeps one Nano model session and one voice embedding cached. It does not impose an
+Lorevelin keeps one TTS graph session (Nano or Mini) and one voice embedding cached. It does not impose an
 idle timer: real database-free resume latency and native allocator behavior vary by device. A
 regular screen-off or UI-hidden callback is not treated as actual memory pressure.
 
@@ -14,7 +14,7 @@ legacy memory callbacks; the app does not manufacture replacement pressure event
 
 The optional SaT classifier has separate memory-pressure and recognition-triggered reclamation.
 It uses the same native scheduler so a session cannot close during a classifier call. Neither optional
-SaT nor the speech recognizer introduces a second resident Nano language model.
+SaT nor the speech recognizer introduces a second resident TTS model.
 
 A separate device benchmark reports observed process PSS (KiB) before synthesis, warmed, after
 an idle model release, and after reactivation; it also reports cold, warm and reactivated first

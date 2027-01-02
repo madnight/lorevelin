@@ -23,7 +23,6 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 internal const val EXPORT_WORK = "lorevelin-audio-export"
-private const val EXPORT_PLAN_VERSION = 2
 private const val NOTIFICATION_ID = 713
 private const val NOTIFICATION_INTERVAL_SEGMENTS = 5
 private const val MAX_ERROR_LENGTH = 1000
@@ -82,15 +81,14 @@ class ExportWorker(context: Context, params: WorkerParameters) : CoroutineWorker
     }
 
     /** Atomically record the next segment and synced PCM offset for crash recovery. */
-    private fun persist(index: Int, bytes: Long) {
-        val saved = JSONObject().put("version", EXPORT_PLAN_VERSION).put("next", index).put("bytes", bytes)
+    private fun persist(cursor: ExportCursor, config: ExportRenderConfig) {
+        val saved = cursor.encode(config)
         checkpoint.writeAtomically { it.write(saved.toString().toByteArray()) }
     }
 
     private fun readCheckpoint(): JSONObject? {
         if (!checkpoint.baseFile.isFile && !File(checkpoint.baseFile.path + ".bak").isFile) return null
         return JSONObject(checkpoint.readFully().toString(Charsets.UTF_8))
-            .takeIf { it.optInt("version") == EXPORT_PLAN_VERSION }
     }
 
     /**
@@ -108,21 +106,16 @@ class ExportWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                 val article =
                     store.state.value.articles.firstOrNull { it.id == articleId }
                         ?: throw IOException("Export article was deleted")
-                val mode = ReaderSegmentation.decode(inputData.getString("segmentation"))
-                documentPlan(store, article, app.cacheDir, mode).use { plan ->
-                    val voice = Voice.resolve(inputData.getString("voice"), article.language)
-                    val pacing = PausePacing.decode(inputData.getString("pacing"))
-                    val saved = readCheckpoint()
-                    val start = saved?.getInt("next") ?: 0
-                    val bytes = saved?.getLong("bytes") ?: 0
-                    require(start in 0..plan.segments.size && bytes >= 0)
+                val config = ExportRenderConfig.fromInput(article.language, inputData::getString)
+                documentPlan(store, article, app.cacheDir, config.segmentation).use { plan ->
+                    val cursor = ExportCursor.resume(readCheckpoint(), config, plan.segments.size)
                     val total = plan.segments.size
-                    WavWriter(file, resumeBytes = bytes).use { writer ->
-                        for (index in start until total) {
+                    WavWriter(file, resumeBytes = cursor.bytes).use { writer ->
+                        for (index in cursor.next until total) {
                             ensureActive()
-                            renderReaderAudio(app.graph.synthesis, plan, index, voice, writer, pacing)
+                            renderReaderAudio(app.graph.synthesis, plan, index, config.voice, writer, config.pacing)
                             val written = writer.checkpointBytes()
-                            persist(index + 1, written)
+                            persist(ExportCursor(index + 1, written), config)
                             setProgress(
                                 workDataOf("title" to title, "done" to index + 1, "total" to total)
                             )
@@ -132,7 +125,10 @@ class ExportWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                     }
                 }
                 checkpoint.delete()
-                Result.success(workDataOf("title" to title))
+                Result.success(workDataOf(
+                    "title" to title, "model" to config.voice.model.tag,
+                    "modelRevision" to config.voice.model.revision, "voice" to config.voice.id,
+                ))
             } catch (e: CancellationException) {
                 // Android may reschedule this same work. Preserve synced checkpoint and partial
                 // WAV.

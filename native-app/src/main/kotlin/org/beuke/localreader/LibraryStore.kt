@@ -39,7 +39,14 @@ data class Article(
     val complete: Boolean = false,
     val sections: List<DocumentSection> = emptyList(),
     val favorite: Boolean = false,
-)
+    val miniVoice: String? = null,
+) {
+    /** Existing Nano-only articles migrate lazily, preserving shared names or the chosen language. */
+    fun voiceFor(model: SpeechModel): String = when (model) {
+        SpeechModel.NANO -> voice
+        SpeechModel.MINI -> miniVoice ?: Voice.resolve(voice, language, model).id
+    }
+}
 
 /** Published library snapshot. An empty list is authoritative only after [ready] becomes true. */
 data class LibraryState(
@@ -90,6 +97,7 @@ class LibraryStore(
                             put("url", a.url ?: JSONObject.NULL)
                             put("duration", a.seconds)
                             put("voice", a.voice)
+                            a.miniVoice?.let { put("miniVoice", it) }
                             put("progress", a.progress)
                             put("complete", a.complete)
                             put("favorite", a.favorite)
@@ -133,6 +141,7 @@ class LibraryStore(
                     item.optBoolean("complete"),
                     decodeSections(item.optJSONArray("sections"), bodyFile(id).length()),
                     item.optBoolean("favorite"),
+                    item.optString("miniVoice").takeIf { !item.isNull("miniVoice") && it.isNotBlank() },
                 )
             }
         require(articles.map(Article::id).distinct().size == articles.size)
@@ -262,7 +271,8 @@ class LibraryStore(
                         data.language,
                         data.url,
                         data.estimatedDuration ?: estimatedSeconds(data.text, data.language),
-                        voice = SystemTtsVoices.default(voiceContext, data.language).id,
+                        voice = SystemTtsVoices.default(voiceContext, data.language, SpeechModel.NANO).id,
+                        miniVoice = SystemTtsVoices.default(voiceContext, data.language, SpeechModel.MINI).id,
                         sections = data.sections,
                     )
                 val body = AtomicFile(bodyFile(article.id))
@@ -308,12 +318,14 @@ class LibraryStore(
      * Persists progress and optional voice together. [activate] selects the cold-resume target;
      * deleted IDs are ignored.
      */
+    @Suppress("LongParameterList") // Explicit model identity keeps legacy voice and progress writes unambiguous.
     suspend fun checkpoint(
         id: String,
         value: Double,
         completed: Boolean = false,
         voice: String? = null,
         activate: Boolean = true,
+        model: SpeechModel = SpeechModel.NANO,
     ) =
         withContext(io) {
             initialize()
@@ -325,7 +337,8 @@ class LibraryStore(
                     a.copy(
                         progress = if (completed) 1.0 else p,
                         complete = completed,
-                        voice = voice ?: a.voice,
+                        voice = if (model == SpeechModel.NANO) voice ?: a.voice else a.voice,
+                        miniVoice = if (model == SpeechModel.MINI) voice ?: a.miniVoice else a.miniVoice,
                     )
                 val last = if (activate) id else current.lastId
                 if (updated != a || current.lastId != last)
