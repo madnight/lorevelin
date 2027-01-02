@@ -36,7 +36,6 @@ import androidx.media3.session.SessionCommand
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
-private const val MAX_EDITABLE_CHARS = 50_000
 @OptIn(
     ExperimentalMaterial3Api::class,
     ExperimentalFoundationApi::class,
@@ -109,10 +108,7 @@ class ReaderActivity : ComponentActivity() {
             onDispose { oldPlan?.close() }
         }
         var filter by rememberSaveable { mutableIntStateOf(0) }
-        var addMode by remember { mutableStateOf<String?>(null) }
-        var input by remember { mutableStateOf("") }
-        var largeText by remember { mutableStateOf<String?>(null) }
-        var title by remember { mutableStateOf("") }
+        var draft by remember { mutableStateOf(ReaderImportDraft()) }
         val importState by app.imports.state.collectAsStateWithLifecycle()
         val importStatus = (importState as? ImportState.Running)?.message
         var deleting by remember { mutableStateOf<Article?>(null) }
@@ -143,6 +139,8 @@ class ReaderActivity : ComponentActivity() {
                             val response = future.get()
                             if (response.resultCode == 0) after?.invoke()
                             else error = "Playback command failed. Check player status."
+                        } catch (e: CancellationException) {
+                            throw e
                         } catch (e: Exception) {
                             error = e.message ?: "Playback command failed"
                         }
@@ -201,10 +199,7 @@ class ReaderActivity : ComponentActivity() {
                         .firstOrNull { it.id == result.articleId }
                         ?.let {
                             choose(it)
-                            addMode = null
-                            input = ""
-                            largeText = null
-                            title = ""
+                            draft = ReaderImportDraft()
                             app.imports.acknowledge()
                         }
                 is ImportState.Failed -> {
@@ -236,18 +231,7 @@ class ReaderActivity : ComponentActivity() {
                         command(ReaderCommands.CLOSE, Bundle.EMPTY) { app.imports.book(item.uri, item.mimeType) }
                     else app.imports.book(item.uri, item.mimeType)
                 }
-                is IncomingContent.Text -> {
-                    if (item.value.length > MAX_EDITABLE_CHARS) {
-                        largeText = item.value
-                        input = ""
-                        addMode = "text"
-                    } else {
-                        val link = sharedArticleUrl(item.value).takeIf { item.allowUrlImport }
-                        input = link ?: item.value
-                        largeText = null
-                        addMode = if (link != null) "url" else "text"
-                    }
-                }
+                is IncomingContent.Text -> draft = ReaderImportDraft.fromShared(item.value, item.allowUrlImport)
                 is IncomingContent.Rejected -> error = item.message
                 null -> Unit
             }
@@ -275,7 +259,7 @@ class ReaderActivity : ComponentActivity() {
                 Column {
                     LorevelinHeader(
                         canAdd = !activeImport && !blockingExport,
-                        onAdd = { addMode = "choose" },
+                        onAdd = { draft = draft.copy(mode = ReaderImportMode.CHOOSE) },
                     )
                     if (currentArticle == null) ReaderDestinationTabs(
                         transcribing = false,
@@ -345,9 +329,9 @@ class ReaderActivity : ComponentActivity() {
                                         "to review background restrictions."
                             }
                         },
-                        onAdd = { addMode = "choose" },
+                        onAdd = { draft = draft.copy(mode = ReaderImportMode.CHOOSE) },
                         canSearchWikipedia = lib.ready && !activeImport && !blockingExport,
-                        onWikipedia = { addMode = "wikipedia" },
+                        onWikipedia = { draft = draft.copy(mode = ReaderImportMode.WIKIPEDIA) },
                         onVoiceSettings = {
                             context.startActivity(Intent(context, SystemTtsSettingsActivity::class.java))
                         },
@@ -513,64 +497,55 @@ class ReaderActivity : ComponentActivity() {
                 }
             }
         }
-        val preferred = if (addMode == "wikipedia") ReaderVoicePreferences.preferredLanguages(context)
+        val preferred = if (draft.mode == ReaderImportMode.WIKIPEDIA) ReaderVoicePreferences.preferredLanguages(context)
         else emptySet()
-        if (addMode == "wikipedia") {
+        if (draft.mode == ReaderImportMode.WIKIPEDIA) {
             WikipediaSearchDialog(
                 initialLanguage = defaultWikipediaLanguage(LocalConfiguration.current.locales[0], preferred),
                 preferred = preferred,
-                onDismiss = { addMode = null },
+                onDismiss = { draft = draft.copy(mode = null) },
                 onSelect = { url ->
                     if (!activeImport && !blockingExport) {
-                        addMode = null
+                        draft = draft.copy(mode = null)
                         app.imports.url(url)
                     }
                 },
             )
-        } else addMode?.let { mode ->
+        } else draft.mode?.let {
             AddArticleDialog(
-                mode,
-                title,
-                input,
-                largeText,
+                draft,
                 activeImport,
-                onMode = { addMode = it },
-                onTitle = { title = it },
+                onMode = { draft = draft.copy(mode = it) },
+                onTitle = { draft = draft.copy(title = it) },
                 onInput = { value ->
-                    when {
-                        value.length > ReadingPlan.MAX_TEXT ->
-                            error = "Text exceeds the two-million-character limit"
-                        mode == "text" && value.length > MAX_EDITABLE_CHARS -> {
-                            largeText = value
-                            input = ""
-                        }
-                        mode == "url" && value.length > 4096 -> error = "URL too long"
-                        else -> input = value
-                    }
+                    val edit = draft.edit(value)
+                    draft = edit.draft
+                    edit.error?.let { error = it }
                 },
-                onClear = {
-                    largeText = null
-                    input = ""
-                },
+                onClear = { draft = draft.copy(text = "") },
                 onBook = {
-                    addMode = null
+                    draft = draft.copy(mode = null)
                     bookPicker.launch(arrayOf(
                         "application/pdf", "application/epub+zip", "text/plain", "text/html",
                         "application/xhtml+xml", "text/markdown", "text/x-markdown", "application/markdown",
                     ))
                 },
                 onConfirm = {
-                    if (mode == "text") {
-                        val value = largeText ?: input
-                        app.imports.text(ImportedArticle(title, value, VoiceLanguage.detect(value)))
-                    } else app.imports.url(input)
+                    val submitted = draft
+                    if (submitted.canSubmit && !activeImport && !blockingExport) {
+                        when (submitted.mode) {
+                            ReaderImportMode.TEXT -> app.imports.text(
+                                ImportedArticle(submitted.title, submitted.text, VoiceLanguage.detect(submitted.text)),
+                            )
+                            ReaderImportMode.URL -> app.imports.url(submitted.url)
+                            else -> Unit
+                        }
+                    }
                 },
-                onDismiss = { if (!activeImport) addMode = null },
+                onDismiss = { if (!activeImport) draft = draft.copy(mode = null) },
                 onCancel = {
                     app.imports.cancel()
-                    addMode = null
-                    largeText = null
-                    input = ""
+                    draft = ReaderImportDraft()
                 },
             )
         }

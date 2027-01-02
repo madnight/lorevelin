@@ -8,6 +8,7 @@ Start with [Architecture and component map](ARCHITECTURE.md). Lorevelin has one 
 | Import, library migration, playback or export | [Data flow, state and recovery](DATA_FLOW.md) |
 | A coroutine, file handle, player callback or native buffer | [Concurrency and performance](CONCURRENCY.md) |
 | A permission, URI, network request or diagnostic | [Security and privacy](SECURITY.md) |
+| Architecture and quality recommendations | [Focused Android and Kotlin audit](QUALITY-AUDIT.md) |
 | Build configuration, tests or CI | [Development and verification](DEVELOPMENT.md) |
 | A representation or architectural boundary | [Decision records](adr/README.md) |
 

@@ -328,8 +328,7 @@ private fun recognizePage(renderer: PdfRenderer, index: Int, engine: TessBaseAPI
             engine.setImage(bitmap)
             engine.utF8Text.orEmpty()
         } finally {
-            engine.clear()
-            bitmap.recycle()
+            try { engine.clear() } finally { bitmap.recycle() }
         }
     }
 

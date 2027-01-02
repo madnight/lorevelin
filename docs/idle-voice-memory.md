@@ -12,6 +12,10 @@ then opens the model normally. The ORT environment, persistent phoneme assets, d
 and pinned audio resume clip remain intact. New Android versions may no longer supply these
 legacy memory callbacks; the app does not manufacture replacement pressure events.
 
+The optional SaT classifier has separate memory-pressure and recognition-triggered reclamation.
+It uses the same native scheduler so a session cannot close during a classifier call. Neither optional
+SaT nor the speech recognizer introduces a second resident Nano language model.
+
 A separate device benchmark reports observed process PSS (KiB) before synthesis, warmed, after
 an idle model release, and after reactivation; it also reports cold, warm and reactivated first
 non-silent PCM and total synthesis timing. Run against an installed instrumentation APK:

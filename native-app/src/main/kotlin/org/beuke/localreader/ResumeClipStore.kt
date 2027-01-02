@@ -94,15 +94,22 @@ class ResumeClipStore(context: Context) {
         if (metadata()?.key == key) return
         if (!dir.exists() && !dir.mkdirs()) throw IOException("Unable to create resume cache")
         val target = File(dir, "${UUID.randomUUID()}.wav")
-        copyClip(chunk.file, target)
-        val record = JSONObject()
-            .put("article", key.article)
-            .put("voice", key.voice)
-            .put("segment", key.segment)
-            .put("digest", key.digest)
-            .put("file", target.name)
-            .put("durationMs", chunk.durationMs)
-        meta.writeAtomically { it.write(record.toString().toByteArray()) }
+        var committed = false
+        try {
+            copyClip(chunk.file, target)
+            val record = JSONObject()
+                .put("article", key.article)
+                .put("voice", key.voice)
+                .put("segment", key.segment)
+                .put("digest", key.digest)
+                .put("file", target.name)
+                .put("durationMs", chunk.durationMs)
+            meta.writeAtomically { it.write(record.toString().toByteArray()) }
+            committed = true
+        } finally {
+            // Preserve the previous metadata and clip on a failed publication.
+            if (!committed) target.delete()
+        }
         dir.listFiles()
             ?.filter { it.isFile && it.name.endsWith(".wav") && it != target }
             ?.forEach { it.delete() }

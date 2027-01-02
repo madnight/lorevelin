@@ -22,6 +22,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -610,29 +611,33 @@ private fun ReaderWindowNavigator(viewWindow: Int, segmentCount: Int, onWindow: 
     }
 }
 
+/** Cache stable rich text and link identities for this paragraph; route clicks to the latest owner. */
 @Composable
 private fun ReaderParagraph(
     paragraph: List<IndexedValue<Segment>>, playingIndex: Int?, onSeek: (Int) -> Unit,
     onLayout: (TextLayoutResult) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    val rich = buildAnnotatedString {
-        paragraph.forEachIndexed { i, entry ->
-            if (i > 0) append(' ')
-            val background = if (entry.index == playingIndex) colors.secondaryContainer
-                else androidx.compose.ui.graphics.Color.Transparent
-            withLink(
-                LinkAnnotation.Clickable(
-                    tag = entry.index.toString(),
-                    styles = TextLinkStyles(style = SpanStyle(color = colors.onSurface, background = background)),
-                    linkInteractionListener = { onSeek(entry.index) },
-                )
-            ) {
-                append(entry.value.text)
+    val latestSeek by rememberUpdatedState(onSeek)
+    val activeInParagraph = paragraph.firstOrNull { it.index == playingIndex }?.index
+    val rich = remember(paragraph, activeInParagraph, colors.onSurface, colors.secondaryContainer) {
+        buildAnnotatedString {
+            paragraph.forEachIndexed { i, entry ->
+                if (i > 0) append(' ')
+                val background = if (entry.index == activeInParagraph) colors.secondaryContainer
+                    else androidx.compose.ui.graphics.Color.Transparent
+                withLink(
+                    LinkAnnotation.Clickable(
+                        tag = entry.index.toString(),
+                        styles = TextLinkStyles(style = SpanStyle(color = colors.onSurface, background = background)),
+                        linkInteractionListener = { latestSeek(entry.index) },
+                    )
+                ) {
+                    append(entry.value.text)
+                }
             }
         }
     }
-    val activeInParagraph = paragraph.firstOrNull { it.index == playingIndex }?.index
     Text(
         rich,
         modifier = Modifier.fillMaxWidth().testTag("ReaderParagraph:${paragraph.first().index}")
@@ -902,15 +907,15 @@ internal fun ArticleActionRow(
 }
 
 @Composable
-private fun ImportChoices(onMode: (String) -> Unit, onBook: () -> Unit) {
+private fun ImportChoices(onMode: (ReaderImportMode) -> Unit, onBook: () -> Unit) {
     FilledTonalButton(
-        onClick = { onMode("wikipedia") },
+        onClick = { onMode(ReaderImportMode.WIKIPEDIA) },
         modifier = Modifier.fillMaxWidth().testTag("AddWikipedia"),
     ) { Text("Wikipedia") }
-    FilledTonalButton(onClick = { onMode("url") }, modifier = Modifier.fillMaxWidth()) {
+    FilledTonalButton(onClick = { onMode(ReaderImportMode.URL) }, modifier = Modifier.fillMaxWidth()) {
         Text("Article URL")
     }
-    FilledTonalButton(onClick = { onMode("text") }, modifier = Modifier.fillMaxWidth()) {
+    FilledTonalButton(onClick = { onMode(ReaderImportMode.TEXT) }, modifier = Modifier.fillMaxWidth()) {
         Text("Pasted text")
     }
     FilledTonalButton(onClick = onBook, modifier = Modifier.fillMaxWidth()) {
@@ -921,12 +926,9 @@ private fun ImportChoices(onMode: (String) -> Unit, onBook: () -> Unit) {
 /** Present the add-document form with the original rounded surfaces and explicit callbacks. */
 @Composable
 internal fun AddArticleDialog(
-    mode: String,
-    title: String,
-    input: String,
-    largeText: String?,
+    draft: ReaderImportDraft,
     activeImport: Boolean,
-    onMode: (String) -> Unit,
+    onMode: (ReaderImportMode) -> Unit,
     onTitle: (String) -> Unit,
     onInput: (String) -> Unit,
     onClear: () -> Unit,
@@ -936,6 +938,8 @@ internal fun AddArticleDialog(
     onCancel: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
+    val mode = draft.mode
+    val largeText = draft.largeText
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Add to library", style = MaterialTheme.typography.headlineSmall) },
@@ -943,29 +947,29 @@ internal fun AddArticleDialog(
         containerColor = colors.surface,
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (mode == "choose") {
+                if (mode == ReaderImportMode.CHOOSE) {
                     ImportChoices(onMode, onBook)
                 } else {
-                    if (mode == "text")
+                    if (mode == ReaderImportMode.TEXT)
                         OutlinedTextField(
-                            title,
+                            draft.title,
                             onTitle,
                             label = { Text("Title (optional)") },
                             modifier = Modifier.fillMaxWidth(),
                         )
-                    if (mode == "text" && largeText != null) {
+                    if (mode == ReaderImportMode.TEXT && largeText != null) {
                         Text("${largeText.length} characters ready to import.")
                         Text(largeText.take(PREVIEW_CHARS) + "…", style = MaterialTheme.typography.bodyMedium)
                         TextButton(onClick = onClear) { Text("Clear") }
                     } else
                         OutlinedTextField(
-                            input,
+                            draft.editable,
                             onInput,
-                            label = { Text(if (mode == "url") "HTTPS URL" else "Text") },
+                            label = { Text(if (mode == ReaderImportMode.URL) "HTTPS URL" else "Text") },
                             maxLines = 8,
                             modifier = Modifier.fillMaxWidth(),
                         )
-                    if (mode == "url")
+                    if (mode == ReaderImportMode.URL)
                         Text(
                             "Wikipedia articles are cleaned automatically. " +
                                 "Other sites are supported where readable HTML is available.",
@@ -976,10 +980,9 @@ internal fun AddArticleDialog(
             }
         },
         confirmButton = {
-            if (mode != "choose")
+            if (mode != ReaderImportMode.CHOOSE)
                 Button(
-                    enabled =
-                        (input.isNotBlank() || largeText?.isNotBlank() == true) && !activeImport,
+                    enabled = draft.canSubmit && !activeImport,
                     onClick = onConfirm,
                 ) {
                     Text("Add")
