@@ -13,8 +13,8 @@ android {
         applicationId = "org.beuke.localreader"
         minSdk = 26
         targetSdk = 35
-        versionCode = 18
-        versionName = "0.0.15"
+        versionCode = 19
+        versionName = "0.0.16"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
     }

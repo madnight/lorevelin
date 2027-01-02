@@ -4,6 +4,8 @@ import androidx.media3.common.util.UnstableApi
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
@@ -49,4 +51,44 @@ class ExportWorkerTest {
             scenario.close()
         }
     }
+
+    /** The worker's immutable input wins over a model switch immediately after enqueue. */
+    @Test
+    fun miniExportRetainsItsQueuedModelAfterPreferenceSwitch() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val context = instrumentation.targetContext
+        val app = context.graph
+        val oldModel = SpeechModelPreferences.get(context)
+        val article = runBlocking {
+            app.library.add(ImportedArticle("Mini export fixture", "Guten Morgen.", VoiceLanguage.GERMAN))
+        }
+        val scenario = ActivityScenario.launch(ReaderActivity::class.java)
+        try {
+            instrumentation.runOnMainSync {
+                SpeechModelPreferences.set(context, SpeechModel.MINI)
+                app.export.start(article)
+                SpeechModelPreferences.set(context, SpeechModel.NANO)
+            }
+            val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(120)
+            while (System.nanoTime() < deadline && app.export.state.value is ExportState.Running) Thread.sleep(150)
+            val state = app.export.state.value
+            assertTrue(state.toString(), state is ExportState.Ready)
+            val ready = state as ExportState.Ready
+            val result = WorkManager.getInstance(context).getWorkInfosForUniqueWork(EXPORT_WORK)
+                .get(10, TimeUnit.SECONDS).single { it.id.toString() == ready.file.nameWithoutExtension }
+            assertEquals(WorkInfo.State.SUCCEEDED, result.state)
+            assertEquals(SpeechModel.MINI.tag, result.outputData.getString("model"))
+            assertEquals(SpeechModel.MINI.revision, result.outputData.getString("modelRevision"))
+            assertEquals(Voice.resolve(article.voiceFor(SpeechModel.MINI), article.language, SpeechModel.MINI).id,
+                result.outputData.getString("voice"))
+            assertTrue(ready.file.length() > 2400)
+        } finally {
+            instrumentation.runOnMainSync {
+                app.export.cancel()
+                SpeechModelPreferences.set(context, oldModel)
+            }
+            scenario.close()
+        }
+    }
+
 }

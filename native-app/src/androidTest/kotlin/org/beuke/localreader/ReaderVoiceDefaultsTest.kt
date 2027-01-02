@@ -52,6 +52,32 @@ class ReaderVoiceDefaultsTest {
     }
 
     @Test
+    fun modelSpecificArticleVoicesAndProgressSurviveReopen() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val root = File(context.cacheDir, "model-voices-${System.nanoTime()}").apply { mkdirs() }
+        val isolated = object : ContextWrapper(context) {
+            override fun getFilesDir(): File = root
+        }
+        try {
+            val store = LibraryStore(isolated)
+            val german = VoiceLanguage.GERMAN
+            val article = store.add(ImportedArticle("German", "Ein Text.", german))
+            val nano = Voice(german, "Paul")
+            val mini = Voice(german, "Felix", SpeechModel.MINI)
+            store.checkpoint(article.id, .20, voice = nano.id)
+            store.checkpoint(article.id, .37, voice = mini.id, model = SpeechModel.MINI)
+            val reopened = LibraryStore(isolated)
+            reopened.initialize()
+            val actual = reopened.state.value.articles.single()
+            assertEquals(nano.id, actual.voiceFor(SpeechModel.NANO))
+            assertEquals(mini.id, actual.voiceFor(SpeechModel.MINI))
+            assertEquals(.37, actual.progress, 0.00001)
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
     fun readerLanguagePreferencesPersistAndDoNotLimitDetectedLanguages() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val original = ReaderVoicePreferences.preferredLanguages(context)

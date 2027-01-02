@@ -180,70 +180,115 @@ class NanoEngine(
     private val scheduler = SynthesisScheduler()
     // Guarded by scheduler, keyed by model language. Only previous native inference is measured;
     // cold model loading or caller/audio backpressure never influence the first-part policy.
-    private val firstPartPolicy = FirstPartPolicy()
+    private val firstPartPolicies = SpeechModel.entries.associateWith { FirstPartPolicy() }
     private val env by lazy { OrtEnvironment.getEnvironment() }
     private val inference by lazy { NanoInference(env) }
     private val satDelegate = lazy { SatBoundaryEngine(context, env) }
     private val sat by satDelegate
     private val phonemizer by lazy { EspeakPhonemizer(context) }
     private var session: OrtSession? = null
-    private var lang: VoiceLanguage? = null
+    private var graphPath: String? = null
     private var embedding: VoiceEmbedding? = null
     private var voiceId: String? = null
-    private val vocabulary by lazy {
-        val json =
-            JSONObject(
-                context.assets.open("nano/model/vocab.json").bufferedReader().use { it.readText() }
-            )
-        json.keys().asSequence().associateWith { json.getInt(it).toLong() }
+    private val vocabularies = SpeechModel.entries.associateWith { model ->
+        lazy {
+            val json = JSONObject(context.assets.open(model.vocabPath).bufferedReader().use { it.readText() })
+            json.keys().asSequence().associateWith { json.getInt(it).toLong() }
+        }
     }
 
     /** Stage a bundled model asset into private storage for native inference. */
-    private fun assetFile(path: String): File {
-        val dir = File(context.cacheDir, "nano-models-v2").apply { mkdirs() }
+    private fun assetFile(model: SpeechModel, path: String): File {
+        val dir = File(context.cacheDir, "speech-model-${model.tag}-${model.revision}").apply { mkdirs() }
         val target = File(dir, path.substringAfterLast('/'))
-        if (!target.isFile) {
-            val tmp = File(dir, target.name + ".part")
+        if (target.isFile) return target
+        val tmp = File(dir, target.name + ".part")
+        try {
             context.assets.open(path).use { input ->
                 tmp.outputStream().use { input.copyTo(it, FILE_BUFFER_BYTES) }
             }
             if (!tmp.renameTo(target)) throw IOException("Unable to stage bundled model")
+        } finally {
+            tmp.delete()
         }
         return target
     }
 
     /**
-     * Reuse the active model session and voice embedding, closing the old session on language
-     * changes.
+     * Reuse the active graph (including across Mini languages), releasing the prior ONNX session
+     * before another family or Nano language is opened. All calls hold the shared permit.
      */
     private fun prepare(voice: Voice): Pair<OrtSession, VoiceEmbedding> {
-        if (lang != voice.language || session == null) {
+        val selectedGraph = voice.model.graphPath(voice.language)
+        if (graphPath != selectedGraph || session == null) {
             session?.close()
             session = null
             embedding = null
             voiceId = null
-            lang = null
-            val file = assetFile("nano/model/kitten_tts_2_nano_${voice.language.tag}_int4.onnx")
+            graphPath = null
+            session = openGraph(voice.model, selectedGraph)
+            graphPath = selectedGraph
+        }
+        if (voiceId != voice.id || embedding == null) {
+            embedding = null
+            voiceId = null
+            embedding = openVoice(voice)
+            voiceId = voice.id
+        }
+        return checkNotNull(session) to checkNotNull(embedding)
+    }
+
+    /** A damaged staged graph is removed so a later request can restage the bundled asset. */
+    private fun openGraph(model: SpeechModel, path: String): OrtSession {
+        val file = try {
+            assetFile(model, path)
+        } catch (e: IOException) {
+            throw IOException("Could not stage ${model.title} offline model", e)
+        }
+        return try {
             OrtSession.SessionOptions().use { options ->
                 options.setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
                 options.setIntraOpNumThreads(2)
                 options.setInterOpNumThreads(1)
-                session = env.createSession(file.absolutePath, options)
+                env.createSession(file.absolutePath, options)
             }
-            lang = voice.language
+        } catch (e: ai.onnxruntime.OrtException) {
+            file.delete()
+            throw IOException("Could not load ${model.title} offline model; retry or reinstall Lorevelin", e)
         }
-        if (voiceId != voice.id || embedding == null) {
-            val file = assetFile("nano/model/voices_${voice.language.tag}.npz")
+    }
+
+    /** A damaged staged voice pack is discarded, just like a damaged staged graph. */
+    private fun openVoice(voice: Voice): VoiceEmbedding {
+        val file = stageVoicePack(voice)
+        return try {
             ZipFile(file).use { zip ->
-                val entry =
-                    zip.getEntry("${voice.name.lowercase(Locale.ROOT)}.npy")
-                        ?: throw IOException("Voice not present in pack")
+                val entry = requireNotNull(zip.getEntry("${voice.name.lowercase(Locale.ROOT)}.npy")) {
+                    "Voice not present in pack"
+                }
                 require(entry.size in Npy.FILE_SIZE)
-                embedding = Npy.read(zip.getInputStream(entry).use { it.readBytes() })
+                Npy.read(zip.getInputStream(entry).use { it.readBytes() })
             }
-            voiceId = voice.id
+        } catch (e: IOException) {
+            throw voicePackError(file, voice, e)
+        } catch (e: IllegalArgumentException) {
+            throw voicePackError(file, voice, e)
         }
-        return checkNotNull(session) to checkNotNull(embedding)
+    }
+
+    /** Report missing bundled voice data explicitly without retaining partial files. */
+    private fun stageVoicePack(voice: Voice): File = try {
+        assetFile(voice.model, voice.model.voicePackPath(voice.language))
+    } catch (e: IOException) {
+        throw IOException("Could not stage ${voice.model.title} ${voice.language.title} voices", e)
+    }
+
+    /** Remove an invalid cached archive so the next request can restage the original. */
+    private fun voicePackError(file: File, voice: Voice, cause: Exception): IOException {
+        file.delete()
+        return IOException(
+            "Could not load ${voice.model.title} ${voice.language.title} voices; retry or reinstall Lorevelin", cause,
+        )
     }
 
     /** Keep a multi-segment utterance or transient playback busy across individual PCM calls. */
@@ -263,7 +308,7 @@ class NanoEngine(
                 session = null
                 embedding = null
                 voiceId = null
-                lang = null
+                graphPath = null
                 old.close()
                 released = true
             }
@@ -300,7 +345,8 @@ class NanoEngine(
     }
 
     /** Map phonemes to model tokens, preserving the required boundary tokens. */
-    internal fun tokens(phonemes: String): LongArray {
+    internal fun tokens(phonemes: String, model: SpeechModel = SpeechModel.NANO): LongArray {
+        val vocabulary = vocabularies.getValue(model).value
         val values =
             phonemes.codePoints().toArray().asSequence().mapNotNull { ch ->
                 val key = String(Character.toChars(ch))
@@ -358,7 +404,7 @@ class NanoEngine(
             val parts = scheduler.withPermit(priority) {
                 phonemeChunks(
                     phonemizer.phonemeText(text, voice.language),
-                    firstPartPolicy.limit(voice.language, priority),
+                    firstPartPolicies.getValue(voice.model).limit(voice.language, priority),
                 )
             }
             var previous: SpeechPause? = null
@@ -384,12 +430,12 @@ class NanoEngine(
 
     /** Generate one bounded part. All model state stays inside the permit, even across languages. */
     private fun infer(voice: Voice, rate: Float, part: String, first: Boolean): PcmChunk? {
-        val ids = tokens(part)
+        val ids = tokens(part, voice.model)
         if (ids.size <= MIN_MODEL_TOKENS) return null
         val (model, style) = prepare(voice)
         val start = System.nanoTime()
         val pcm = inference.run(model, ModelPart(ids, style.row(ids.size - 1), first, rate))
-        firstPartPolicy.record(voice.language, System.nanoTime() - start, ids.size)
+        firstPartPolicies.getValue(voice.model).record(voice.language, System.nanoTime() - start, ids.size)
         return pcm
     }
 }
