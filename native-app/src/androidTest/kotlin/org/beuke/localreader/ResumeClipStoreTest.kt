@@ -31,8 +31,11 @@ class ResumeClipStoreTest {
             val before = wavNames(cache)
             assertEquals(1, before.size)
 
-            // AtomicFile cannot create its staging file when the path is a directory.
-            check(File(cache, "clip.json.new").mkdir())
+            // AtomicFile.openRead removes a stale empty staging directory. A nonempty
+            // directory survives this recovery and makes startWrite fail deterministically.
+            val blocked = File(cache, "clip.json.new")
+            check(blocked.mkdir())
+            File(blocked, "obstruction").writeText("test fixture")
             try {
                 store.pin("fixture", voice, ResumeSpeech("Next segment."), PlaybackChunk(1, audio, 10))
                 fail("Expected metadata publication failure")
