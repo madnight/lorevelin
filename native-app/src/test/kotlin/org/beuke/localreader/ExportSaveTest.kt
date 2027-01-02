@@ -57,6 +57,26 @@ class ExportSaveTest {
         assertEquals(ready, state)
     }
 
+    @Test
+    fun workObservationFromBeforeSaveCannotResurrectConsumedFileAfterReturningIdle() {
+        val gate = ExportObservationGate()
+        val before = gate.capture() // Observer started while Idle.
+        gate.invalidate() // Enqueue.
+        gate.invalidate() // Save, and eventually return to Idle.
+        assertFalse(gate.isCurrent(before))
+        assertTrue(gate.isCurrent(gate.capture()))
+    }
+
+    @Test
+    fun pendingOutputAndActiveJobsCannotStartAnotherExport() {
+        val file = folder.newFile("pending.wav")
+        assertTrue(ExportState.Idle.canStartExport())
+        assertTrue(ExportState.Failed("error").canStartExport())
+        assertFalse(ExportState.Running("Article", 0, 1).canStartExport())
+        assertFalse(ExportState.Ready("Article", file).canStartExport())
+        assertFalse(ExportState.Saving("Article").canStartExport())
+    }
+
     /** Controlled dispatcher models the real cross-dispatcher cancellation boundary without sleeps. */
     private class QueuedIo : CoroutineDispatcher() {
         private val queue = ArrayDeque<Runnable>()
