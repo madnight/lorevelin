@@ -10,7 +10,9 @@ import androidx.work.workDataOf
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
@@ -39,16 +41,19 @@ class ExportManager(private val context: Context, private val scope: CoroutineSc
     private val mutable = MutableStateFlow<ExportState>(ExportState.Idle)
     val state = mutable.asStateFlow()
     private var saveJob: Job? = null
+    private val observations = ExportObservationGate()
 
     init {
         scope.launch {
             work.getWorkInfosForUniqueWorkFlow(EXPORT_WORK).collect { list ->
-                if (saveJob?.isActive == true) return@collect
+                if (saveJob?.isCompleted == false) return@collect
+                val observation = observations.capture()
                 val previous = mutable.value
                 val next = withContext(Dispatchers.IO) { resolveExportState(list, previous) }
 
-                // A save, discard or new request may have started during disk IO.
-                mutable.compareAndSet(previous, next)
+                // Reject even an ABA change (e.g. Idle -> Running -> Saving -> Idle).
+                if (observations.isCurrent(observation) && saveJob?.isCompleted != false)
+                    mutable.compareAndSet(previous, next)
             }
         }
     }
@@ -93,12 +98,8 @@ class ExportManager(private val context: Context, private val scope: CoroutineSc
 
     /** Enqueue one persistent audio export for the selected article and voice. */
     fun start(article: Article) {
-        if (
-            mutable.value is ExportState.Running ||
-                mutable.value is ExportState.Ready ||
-                mutable.value is ExportState.Saving
-        )
-            return
+        if (saveJob?.isCompleted == false || !mutable.value.canStartExport()) return
+        observations.invalidate()
         mutable.value = ExportState.Running(article.title, 0, 1)
         val request =
             OneTimeWorkRequestBuilder<ExportWorker>()
@@ -118,20 +119,16 @@ class ExportManager(private val context: Context, private val scope: CoroutineSc
     /** Stream a completed WAV into the chosen document URI, retaining it on save failure. */
     fun save(uri: Uri) {
         val ready = mutable.value as? ExportState.Ready ?: return
-        if (saveJob?.isActive == true) return
+        if (saveJob?.isCompleted == false) return
+        observations.invalidate()
         mutable.value = ExportState.Saving(ready.title)
         saveJob =
-            scope.launch {
+            scope.launch(start = CoroutineStart.UNDISPATCHED) {
                 try {
-                    withContext(Dispatchers.IO) {
-                        copyExport(ready.file, uri)
-                        if (!ready.file.delete()) {
-                            throw IOException("Audio was saved, but temporary storage could not be cleared")
-                        }
+                    saveCompletedExport(ready, Dispatchers.IO, { copyExport(ready.file, uri) }) {
+                        mutable.value = it
                     }
-                    mutable.value = ExportState.Idle
                 } catch (e: CancellationException) {
-                    mutable.value = ready
                     throw e
                 } catch (e: Exception) {
                     mutable.value =
@@ -140,6 +137,7 @@ class ExportManager(private val context: Context, private val scope: CoroutineSc
             }
     }
 
+    /** Copy one bounded buffer at a time; the caller owns the source file and IO dispatcher. */
     private suspend fun copyExport(file: File, uri: Uri) {
         val dest = context.contentResolver.openOutputStream(uri, "w")
             ?: throw IOException("Cannot open selected destination")
@@ -162,10 +160,12 @@ class ExportManager(private val context: Context, private val scope: CoroutineSc
     fun cancel() {
         when (val old = mutable.value) {
             is ExportState.Ready -> {
+                observations.invalidate()
                 old.file.delete()
                 mutable.value = ExportState.Idle
             }
             is ExportState.Failed -> {
+                observations.invalidate()
                 work.pruneWork()
                 mutable.value = ExportState.Idle
             }
@@ -173,5 +173,46 @@ class ExportManager(private val context: Context, private val scope: CoroutineSc
             is ExportState.Saving -> saveJob?.cancel()
             ExportState.Idle -> Unit
         }
+    }
+}
+
+/** Beginning an export is legal only when there is no running job or pending output. */
+internal fun ExportState.canStartExport(): Boolean = when (this) {
+    ExportState.Idle, is ExportState.Failed -> true
+    else -> false
+}
+
+/** Main-thread epoch prevents an older IO observation from re-publishing a consumed WAV. */
+internal class ExportObservationGate {
+    private var epoch = 0L
+    fun capture(): Long = epoch
+    fun invalidate() { epoch++ }
+    fun isCurrent(observation: Long): Boolean = observation == epoch
+}
+
+/**
+ * Transfer a completed export and consume its temporary file only after the destination is closed.
+ * A cancellation during the dispatcher return must not publish a Ready state for a deleted file.
+ * The caller still owns reporting ordinary I/O failures.
+ */
+internal suspend fun saveCompletedExport(
+    ready: ExportState.Ready,
+    io: CoroutineDispatcher,
+    copy: suspend () -> Unit,
+    publish: (ExportState) -> Unit,
+) {
+    var consumed = false
+    try {
+        withContext(io) {
+            copy()
+            ensureActive()
+            if (!ready.file.delete())
+                throw IOException("Audio was saved, but temporary storage could not be cleared")
+            consumed = true
+        }
+        publish(ExportState.Idle)
+    } catch (e: CancellationException) {
+        publish(if (consumed) ExportState.Idle else ready)
+        throw e
     }
 }

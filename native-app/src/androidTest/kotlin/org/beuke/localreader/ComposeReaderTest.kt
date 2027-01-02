@@ -41,9 +41,35 @@ class ComposeReaderTest {
         compose.onNodeWithText("Transcribe audio").assertDoesNotExist()
         compose.onNodeWithText("Cancel").performClick()
         compose.onNodeWithTag("TranscribeTab").performClick()
-        compose.onNodeWithText("Record speech").assertIsDisplayed()
+        val record = compose.onNodeWithText("Record speech")
+        compose.waitUntil(15000) { record.isDisplayed() }
+        record.assertIsDisplayed()
         compose.onNodeWithTag("LibraryTab").performClick()
-        compose.onNodeWithText("Your library").assertIsDisplayed()
+        val library = compose.onNodeWithText("Your library")
+        compose.waitUntil(15000) { library.isDisplayed() }
+        library.assertIsDisplayed()
+    }
+
+    /** Cancel must discard the draft title and text, and unrelated import modes stay disabled. */
+    @Test
+    fun cancelledImportDoesNotLeakDraftIntoNextImport() {
+        compose.onNodeWithText("Add", substring = false).performClick()
+        compose.onNodeWithText("Pasted text").performClick()
+        compose.onNodeWithText("Title (optional)").performTextInput("Discard this title")
+        compose.onNodeWithText("Text", substring = false).performTextInput("Discard this body")
+        compose.onNodeWithText("Cancel").performClick()
+
+        compose.onNodeWithText("Add", substring = false).performClick()
+        compose.onNodeWithText("Article URL").performClick()
+        compose.onAllNodesWithText("Add", substring = false).onLast().assertIsNotEnabled()
+        compose.onNodeWithText("Cancel").performClick()
+
+        compose.onNodeWithText("Add", substring = false).performClick()
+        compose.onNodeWithText("Pasted text").performClick()
+        compose.onNodeWithText("Discard this title").assertDoesNotExist()
+        compose.onNodeWithText("Discard this body").assertDoesNotExist()
+        compose.onAllNodesWithText("Add", substring = false).onLast().assertIsNotEnabled()
+        compose.onNodeWithText("Cancel").performClick()
     }
 
     @Test

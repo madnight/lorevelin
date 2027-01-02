@@ -12,8 +12,8 @@ can select Lorevelin explicitly, or use the system preference.
 The engine uses the bundled Kitten TTS 2 Nano models covering English, German,
 Spanish, Italian, Brazilian Portuguese, Russian, Hindi and French. Android
 speech-rate requests are mapped to the model's 0.5x to 2x range. Independent
-pitch control is not supported by Nano and is not applied. Requests use the
-same shared language model and native engine lock as article playback and export.
+pitch requests are applied by Media3 Sonic in the 0.5x to 2x range without changing the model's speech rate; neutral pitch leaves PCM bit-exact. Requests use the
+same shared language model and native synthesis scheduler as article playback and export.
 Audio is sent as 24 kHz mono PCM16 in bounded buffers on Android's synthesis
 thread; cancellation propagates to the native producer between inference calls.
 External text is never added to the library, logged, saved or uploaded by the
