@@ -142,8 +142,14 @@ class ReaderFollowScreenTest {
     }
 
     private fun manualPreviousPage() {
-        body.performScrollToNode(hasText("Previous", substring = false))
-        compose.onNodeWithText("Previous", substring = false).performClick()
+        // Position the pinned player itself at the viewport start. Scrolling directly to
+        // Previous would put that row behind the sticky surface, despite it being composed.
+        body.performScrollToIndex(1)
+        val previous = compose.onNodeWithText("Previous", substring = false)
+        val playerBottom = compose.onNodeWithTag("ReaderPlayerCard").fetchSemanticsNode().boundsInRoot.bottom
+        val buttonBounds = previous.fetchSemanticsNode().boundsInRoot
+        assertTrue("Previous must be below the pinned player", buttonBounds.center.y > playerBottom)
+        previous.performClick()
         body.assert(detached)
     }
 
