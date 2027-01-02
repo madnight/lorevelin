@@ -58,6 +58,15 @@ class MiniModelAndroidTest {
             assertTrue(error is IOException && error.message.orEmpty().contains(model.title))
             assertFalse(graph.exists())
             validateSpeech(engine, voice, "Good morning.")
+            engine.releaseIdleModel()
+            val pack = File(cache, model.voicePackPath(english).substringAfterLast('/'))
+            pack.writeText("invalid pack")
+            val packError = runCatching {
+                engine.synthesizePcm("Good morning.", voice, 1f) { _, _, _ -> }
+            }.exceptionOrNull()
+            assertTrue(packError is IOException && packError.message.orEmpty().contains(model.title))
+            assertFalse(pack.exists())
+            validateSpeech(engine, voice, "Good morning.")
         } finally {
             engine.releaseIdleModel()
             root.deleteRecursively()

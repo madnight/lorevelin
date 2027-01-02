@@ -51,6 +51,16 @@ class ExportRenderConfigTest {
     }
 
     @Test
+    fun zeroAudioAfterSilentSourceBlocksCanResumeButAudioBeforeFirstBlockCannot() {
+        val config = ExportRenderConfig(mini, PausePacing.NORMAL, ReaderSegmentation.ICU)
+        val silent = ExportCursor(2, 0)
+        assertEquals(silent, ExportCursor.resume(silent.encode(config), config, 3))
+        assertThrows(IllegalArgumentException::class.java) {
+            ExportCursor.resume(ExportCursor(0, 2).encode(config), config, 3)
+        }
+    }
+
+    @Test
     fun legacyCheckpointRestartsFromZeroInsteadOfAppendingUnknownRendering() {
         val old = JSONObject().put("version", 2).put("next", 1).put("bytes", 24000L)
         val config = ExportRenderConfig(nano, PausePacing.NORMAL, ReaderSegmentation.ICU)

@@ -56,7 +56,8 @@ internal data class ExportCursor(val next: Int = 0, val bytes: Long = 0) {
                 !config.fields().all { (key, value) -> saved.optString(key) == value }) return ExportCursor()
             val cursor = ExportCursor(saved.getInt("next"), saved.getLong("bytes"))
             require(cursor.next in 0..segments && cursor.bytes >= 0 && cursor.bytes % Short.SIZE_BYTES == 0L)
-            require((cursor.next == 0) == (cursor.bytes == 0L)) { "Invalid audio export checkpoint" }
+            // Advancing over an intentionally silent source block need not append PCM.
+            require(cursor.next > 0 || cursor.bytes == 0L) { "Invalid audio export checkpoint" }
             return cursor
         }
     }

@@ -230,14 +230,9 @@ class NanoEngine(
             graphPath = selectedGraph
         }
         if (voiceId != voice.id || embedding == null) {
-            val file = assetFile(voice.model, voice.model.voicePackPath(voice.language))
-            ZipFile(file).use { zip ->
-                val entry =
-                    zip.getEntry("${voice.name.lowercase(Locale.ROOT)}.npy")
-                        ?: throw IOException("Voice not present in pack")
-                require(entry.size in Npy.FILE_SIZE)
-                embedding = Npy.read(zip.getInputStream(entry).use { it.readBytes() })
-            }
+            embedding = null
+            voiceId = null
+            embedding = openVoice(voice)
             voiceId = voice.id
         }
         return checkNotNull(session) to checkNotNull(embedding)
@@ -261,6 +256,39 @@ class NanoEngine(
             file.delete()
             throw IOException("Could not load ${model.title} offline model; retry or reinstall Lorevelin", e)
         }
+    }
+
+    /** A damaged staged voice pack is discarded, just like a damaged staged graph. */
+    private fun openVoice(voice: Voice): VoiceEmbedding {
+        val file = stageVoicePack(voice)
+        return try {
+            ZipFile(file).use { zip ->
+                val entry = requireNotNull(zip.getEntry("${voice.name.lowercase(Locale.ROOT)}.npy")) {
+                    "Voice not present in pack"
+                }
+                require(entry.size in Npy.FILE_SIZE)
+                Npy.read(zip.getInputStream(entry).use { it.readBytes() })
+            }
+        } catch (e: IOException) {
+            throw voicePackError(file, voice, e)
+        } catch (e: IllegalArgumentException) {
+            throw voicePackError(file, voice, e)
+        }
+    }
+
+    /** Report missing bundled voice data explicitly without retaining partial files. */
+    private fun stageVoicePack(voice: Voice): File = try {
+        assetFile(voice.model, voice.model.voicePackPath(voice.language))
+    } catch (e: IOException) {
+        throw IOException("Could not stage ${voice.model.title} ${voice.language.title} voices", e)
+    }
+
+    /** Remove an invalid cached archive so the next request can restage the original. */
+    private fun voicePackError(file: File, voice: Voice, cause: Exception): IOException {
+        file.delete()
+        return IOException(
+            "Could not load ${voice.model.title} ${voice.language.title} voices; retry or reinstall Lorevelin", cause,
+        )
     }
 
     /** Keep a multi-segment utterance or transient playback busy across individual PCM calls. */
