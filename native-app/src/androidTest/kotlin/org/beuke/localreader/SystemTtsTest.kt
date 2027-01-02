@@ -33,10 +33,8 @@ class SystemTtsTest {
         assertNotNull("Lorevelin is not discoverable as a system TTS engine", service)
         assertTrue(checkNotNull(service).serviceInfo.exported)
         withEngine { engine ->
-            val expected = SpeechModel.entries.flatMap { model ->
-                VoiceLanguage.entries.flatMap { language ->
-                    model.voices(language).map { Voice(language, it, model).id }
-                }
+            val expected = VoiceLanguage.entries.flatMap { language ->
+                language.voices.map(language::voice)
             }.toSet()
             assertEquals(expected, engine.voices.map { it.name }.toSet())
             assertTrue(engine.voices.none { it.isNetworkConnectionRequired })
@@ -63,54 +61,6 @@ class SystemTtsTest {
             } finally {
                 file.delete()
             }
-        }
-    }
-
-    /** Both model families remain addressable through explicitly named system voices. */
-    @Test
-    fun systemEngineSynthesizesMiniEnglishAndGermanToFile() = withEngine { engine ->
-        val cases = listOf(
-            "mini:en:eleanor" to "A short English test.",
-            "mini:de:lena" to "Guten Morgen aus Deutschland.",
-        )
-        for ((voiceName, sentence) in cases) {
-            val voice = engine.voices.single { it.name == voiceName }
-            assertEquals(TextToSpeech.SUCCESS, engine.setVoice(voice))
-            val file = File.createTempFile("system-tts-mini-", ".wav", context.cacheDir)
-            try {
-                synthesize(engine, sentence, file)
-                assertNonSilentWav(file)
-            } finally {
-                file.delete()
-            }
-        }
-    }
-
-    /** Settings have independent defaults, while a named platform voice is still an explicit override. */
-    @Test
-    fun modelSpecificDefaultsPreserveNanoAndMiniSelections() {
-        val language = VoiceLanguage.GERMAN
-        val oldModel = SpeechModelPreferences.get(context)
-        val oldNano = SystemTtsVoices.default(context, language, SpeechModel.NANO)
-        val oldMini = SystemTtsVoices.default(context, language, SpeechModel.MINI)
-        val nano = Voice(language, "Paul", SpeechModel.NANO)
-        val mini = Voice(language, "Felix", SpeechModel.MINI)
-        try {
-            SystemTtsVoices.setDefault(context, nano)
-            SystemTtsVoices.setDefault(context, mini)
-            SpeechModelPreferences.set(context, SpeechModel.MINI)
-            assertEquals(mini, SystemTtsVoices.default(context, language))
-            assertEquals(nano, SystemTtsVoices.resolve(nano.id))
-            withEngine { engine ->
-                assertTrue(engine.setLanguage(Locale.GERMANY) >= TextToSpeech.LANG_AVAILABLE)
-                assertEquals(mini.id, engine.voice.name)
-            }
-            SpeechModelPreferences.set(context, SpeechModel.NANO)
-            assertEquals(nano, SystemTtsVoices.default(context, language))
-        } finally {
-            SpeechModelPreferences.set(context, oldModel)
-            SystemTtsVoices.setDefault(context, oldNano)
-            SystemTtsVoices.setDefault(context, oldMini)
         }
     }
 

@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
-"""Stage pinned offline Kitten Nano/Mini models, phoneme data, native source and OCR data."""
+"""Stage pinned offline Nano model, phoneme data, native source and OCR data."""
 import base64, concurrent.futures, gzip, hashlib, json, shutil, subprocess, tarfile, zipfile
 from pathlib import Path
 root = Path(__file__).resolve().parents[1]
 gen = root / "native-app/build/generated"
 assets = gen / "offline-assets"
 assets.mkdir(parents=True,exist_ok=True)
+# An incremental build following 0.0.16 must not package stale generated Mini data.
+retired = assets / "nano/model/mini"
+if retired.is_dir(): shutil.rmtree(retired)
 cache = root / ".nano-cache/kotlin"
 cache.mkdir(parents=True,exist_ok=True)
 def digest(p):
@@ -20,8 +23,7 @@ def download(url,p,expected=None,size=None):
     tmp.replace(p)
 def stage(item):
     rel=Path(item["path"]).relative_to("nano-assets")
-    model_directory = rel.parent in (Path("model"), Path("model/mini"))
-    if model_directory and (rel.name.endswith((".onnx", ".npz")) or rel.name in ("config.json", "vocab.json")):
+    if rel.parts[0]=="model" and (rel.name.endswith((".onnx",".npz")) and "g2p" not in rel.parts or rel.name in ("config.json","vocab.json") and len(rel.parts)==2):
         target=assets/"nano"/rel
     elif "espeak-ng-data" in rel.parts:
         target=assets/"espeak-ng-data"/Path(*rel.parts[2:])

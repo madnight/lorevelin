@@ -17,22 +17,20 @@ class AllVoicePackTest {
     @Test
     fun allAdvertisedVoiceEmbeddingsParse() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        SpeechModel.entries.forEach { model ->
-            val count = VoiceLanguage.entries.sumOf { validatePack(context, it, model) }
-            assertEquals(VoiceLanguage.entries.sumOf { model.voices(it).size }, count)
-        }
+        val count = VoiceLanguage.entries.sumOf { validatePack(context, it) }
+        assertEquals(VoiceLanguage.entries.sumOf { it.voices.size }, count)
     }
 
     /** Stage one pinned pack at a time and validate its advertised entries. */
-    private fun validatePack(context: Context, language: VoiceLanguage, model: SpeechModel): Int {
+    private fun validatePack(context: Context, language: VoiceLanguage): Int {
         val pack = File.createTempFile("voice-pack-", ".npz", context.cacheDir)
         try {
-            context.assets.open(model.voicePackPath(language)).use { input ->
+            context.assets.open("nano/model/voices_${language.tag}.npz").use { input ->
                 pack.outputStream().use { output -> input.copyTo(output, FILE_BUFFER_BYTES) }
             }
             return ZipFile(pack).use { archive ->
-                model.voices(language).forEach { validateEntry(archive, it) }
-                model.voices(language).size
+                language.voices.forEach { validateEntry(archive, it) }
+                language.voices.size
             }
         } finally {
             pack.delete()

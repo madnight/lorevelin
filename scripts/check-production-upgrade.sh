@@ -45,6 +45,23 @@ printf '%s\n' 'A local reading checkpoint. This fictional article was saved befo
 cat > "$fixture/index.json" <<JSON
 {"schema":2,"lastId":null,"articles":[{"id":"$id","title":"$title","lang":"en","url":null,"duration":13,"voice":"auto","progress":0.37,"complete":false}]}
 JSON
+# Exercise the exact state written by the short-lived 0.0.16 Mini release.
+# Nano voice and Mini voice are separate fields; the document checkpoint is shared.
+if [[ "$(basename "$previous")" == Lorevelin-0.0.16.apk ]]; then
+  python3 - "$fixture/index.json" <<'PYTHON'
+import json, sys
+from pathlib import Path
+p = Path(sys.argv[1])
+index = json.loads(p.read_text())
+index["articles"][0].update(voice="nano:en:martha", miniVoice="mini:en:eleanor", favorite=True)
+p.write_text(json.dumps(index))
+PYTHON
+  prefs="/data/user/0/$package/shared_prefs"
+  retired="/data/user/0/$package/cache/speech-model-mini-8e89ae2a718ee4bb893c67d67657e520e6112faf"
+  printf '%s\n' '<?xml version="1.0" encoding="utf-8" standalone="yes" ?><map><string name="speech-model">MINI</string></map>' > "$fixture/speech-settings.xml"
+  adb push "$fixture/speech-settings.xml" /data/local/tmp/lorevelin-upgrade-prefs.xml
+  adb shell "mkdir -p $prefs $retired && chown $owner $prefs $retired && chmod 700 $prefs $retired && cp /data/local/tmp/lorevelin-upgrade-prefs.xml $prefs/speech-settings.xml && chown $owner $prefs/speech-settings.xml && chmod 600 $prefs/speech-settings.xml && touch $retired/fixture && restorecon -R $prefs $retired && rm /data/local/tmp/lorevelin-upgrade-prefs.xml"
+fi
 for name in "$id.txt" index.json; do
   adb push "$fixture/$name" "/data/local/tmp/lorevelin-upgrade-$name"
   adb shell "cp /data/local/tmp/lorevelin-upgrade-$name $library/$name && chown $owner $library/$name && chmod 600 $library/$name && restorecon $library/$name && rm /data/local/tmp/lorevelin-upgrade-$name"
@@ -61,6 +78,23 @@ adb root
 adb wait-for-device
 adb shell cat "$library/$id.txt" > "$fixture/restored.txt"
 cmp "$fixture/$id.txt" "$fixture/restored.txt"
+if [[ "$(basename "$previous")" == Lorevelin-0.0.16.apk ]]; then
+  adb shell cat "$library/index.json" > "$fixture/restored.json"
+  python3 - "$fixture/restored.json" <<'PYTHON'
+import json, sys
+from pathlib import Path
+article = json.loads(Path(sys.argv[1]).read_text())["articles"][0]
+assert article["voice"] == "nano:en:martha"
+assert article["progress"] == .37 and article["favorite"]
+PYTHON
+  # The candidate removes only obsolete staged model assets, never library files.
+  deadline=$((SECONDS+30))
+  while adb shell "test -d $retired"; do
+    (( SECONDS < deadline )) || { echo 'Retired Mini cache was not removed'; exit 1; }
+    sleep 1
+  done
+  echo '0.0.16 Mini-selected upgrade: original Nano voice, favorite, progress and cache cleanup verified.'
+fi
 adb unroot
 adb wait-for-device
 echo "Verified $(basename "$previous") -> $(basename "$candidate"): stored article, body and 37% checkpoint survived."

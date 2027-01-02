@@ -422,7 +422,6 @@ class ReaderActivity : ComponentActivity() {
                                                     currentArticle.complete,
                                                     voice.id,
                                                     activate = false,
-                                                    model = voice.model,
                                                 )
                                             } catch (e: CancellationException) {
                                                 throw e

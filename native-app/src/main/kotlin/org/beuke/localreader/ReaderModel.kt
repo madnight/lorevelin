@@ -108,36 +108,28 @@ internal fun readerVoiceLanguages(
 }).distinct()
 
 /** A speaker known to the selected model; lookup is case insensitive. */
-data class Voice(val language: VoiceLanguage, val name: String, val model: SpeechModel = SpeechModel.NANO) {
+data class Voice(val language: VoiceLanguage, val name: String) {
     init {
-        require(model.voices(language).any { it.equals(name, ignoreCase = true) })
+        require(language.voices.any { it.equals(name, ignoreCase = true) })
     }
 
     val id
-        get() = "${model.tag}:${language.tag}:${name.lowercase(Locale.ROOT)}"
+        get() = language.voice(name)
 
     companion object {
         private const val VOICE_ID_PARTS = 3
 
-        /** Resolve an exact installed voice ID, rejecting unknown model/language/name combinations. */
-        fun parse(id: String?): Voice? {
+        /**
+         * A valid explicit choice overrides [language]; otherwise use its first bundled speaker.
+         */
+        fun resolve(id: String?, language: VoiceLanguage): Voice {
             val parts = id.orEmpty().split(':')
-            if (parts.size != VOICE_ID_PARTS) return null
-            val model = SpeechModel.entries.firstOrNull { it.tag == parts[0] }
-            val language = VoiceLanguage.entries.firstOrNull { it.tag == parts[1] }
-            val name = if (model != null && language != null)
-                model.voices(language).firstOrNull { it.equals(parts[2], ignoreCase = true) }
-            else null
-            return if (model != null && language != null && name != null) Voice(language, name, model) else null
-        }
-
-        /** Preserve the chosen language and shared speakers when changing between model families. */
-        fun resolve(id: String?, language: VoiceLanguage, model: SpeechModel = SpeechModel.NANO): Voice {
-            val original = parse(id)
-            val selectedLanguage = original?.language ?: language
-            val available = model.voices(selectedLanguage)
-            val name = available.firstOrNull { it.equals(original?.name, ignoreCase = true) } ?: available.first()
-            return Voice(selectedLanguage, name, model)
+            if (parts.size == VOICE_ID_PARTS && parts[0] == "nano") {
+                val lang = VoiceLanguage.entries.firstOrNull { it.tag == parts[1] }
+                val known = lang?.voices?.firstOrNull { it.equals(parts[2], ignoreCase = true) }
+                if (lang != null && known != null) return Voice(lang, known)
+            }
+            return Voice(language, language.voices.first())
         }
     }
 }

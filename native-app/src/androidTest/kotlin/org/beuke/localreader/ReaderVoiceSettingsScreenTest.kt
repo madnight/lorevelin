@@ -96,47 +96,6 @@ class ReaderVoiceSettingsScreenTest {
         }
     }
 
-    /** The model control persists its choice, switches voice lists and restores the Nano default. */
-    @Test
-    fun modelSwitchPreservesPerModelVoiceDefaults() {
-        val context = compose.activity
-        val original = SpeechModelPreferences.get(context)
-        val language = VoiceLanguage.GERMAN
-        val nano = SystemTtsVoices.default(context, language, SpeechModel.NANO)
-        val mini = SystemTtsVoices.default(context, language, SpeechModel.MINI)
-        try {
-            compose.onNodeWithTag("VoiceSettings").performClick()
-            selectSpeechModel(SpeechModel.NANO)
-            selectSpeechModel(SpeechModel.MINI)
-            compose.onNodeWithTag("SystemVoiceList").performScrollToNode(hasTestTag("DefaultVoice:de"))
-            compose.onNodeWithTag("DefaultVoice:de").assertTextContains(mini.name, substring = true)
-                .performClick()
-            compose.onNodeWithTag("SystemVoiceList").performScrollToNode(hasTestTag("VoiceChoice:${mini.id}"))
-            compose.onNodeWithTag("VoiceChoice:${mini.id}").assertIsSelected()
-            selectSpeechModel(SpeechModel.NANO)
-            compose.onNodeWithTag("SystemVoiceList").performScrollToNode(hasTestTag("DefaultVoice:de"))
-            compose.onNodeWithTag("DefaultVoice:de").assertTextContains(nano.name, substring = true)
-            compose.onNodeWithText("Done").performClick()
-            compose.onNodeWithTag("VoiceSettings").performClick()
-            compose.onNodeWithTag("SystemVoiceList").performScrollToNode(hasTestTag("SpeechModel:NANO"))
-            compose.onNodeWithTag("SpeechModel:NANO").assertIsSelected()
-        } finally {
-            SpeechModelPreferences.set(context, original)
-        }
-    }
-
-    /** Wait for the serialized service command instead of assuming chip selection is synchronous. */
-    private fun selectSpeechModel(model: SpeechModel) {
-        val tag = "SpeechModel:${model.name}"
-        compose.onNodeWithTag("SystemVoiceList").performScrollToNode(hasTestTag(tag))
-        compose.waitUntil(15000) {
-            compose.onAllNodes(hasTestTag(tag) and isEnabled()).fetchSemanticsNodes().isNotEmpty()
-        }
-        compose.onNodeWithTag(tag).performClick()
-        compose.waitUntil(15000) { SpeechModelPreferences.get(compose.activity) == model }
-        compose.onNodeWithTag(tag).assertIsSelected()
-    }
-
     private fun capture(name: String) {
         compose.waitForIdle()
         val instrument = InstrumentationRegistry.getInstrumentation()
